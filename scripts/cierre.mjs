@@ -4,7 +4,7 @@
 // Usage: node scripts/cierre.mjs [--repo DIR] [--aplicar]
 //
 // Glosario corto:
-//   rama mergeada  = sus cambios ya están dentro de main (o master) y de la rama actual (HEAD).
+//   rama mergeada  = sus cambios ya están dentro de main (o master) y de la rama actual.
 //   worktree       = una carpeta extra donde git tiene otra rama abierta a la vez.
 //   dry-run        = modo por defecto: sólo muestra la lista, no borra nada.
 //
@@ -20,7 +20,7 @@
 //   se conserva si tiene CUALQUIER archivo ignorado, salvo basura que se regenera sola: lo que está dentro de
 //   node_modules, __pycache__, .pytest_cache, coverage, dist, .next, .turbo o .cache, y los .pyc. Aun dentro
 //   de esas carpetas, .mq5, .mqh, .env*, .key, .pem, .set e .ini siempre protegen. Si el worktree no se puede
-//   leer, también se conserva. Ante la duda, conservar.
+//   leer, también se conserva. La carpeta principal del repo nunca se borra. Ante la duda, conservar.
 //
 // Exit: 0 ok · 1 opción desconocida, falta un valor, no es repo git o no tiene main/master · 2 git se negó
 //   a borrar algo (queda listado como «no borrado»).
@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 const PROTEGIDAS = new Set(['main', 'master']);
 const SIETE_DIAS = 7 * 86400000;
-const JUNK = /(^|\/)(node_modules|__pycache__|\.pytest_cache|coverage|dist|\.next|\.turbo|\.cache)(\/|$)|\.pyc$/;
+const JUNK = /(^|\/)(node_modules|__pycache__|\.pytest_cache|coverage|dist|\.next|\.turbo|\.cache)(\/|$)|\.pyc$/i;
 const SIEMPRE_PROTEGE = /\.(mq5|mqh|key|pem|set|ini)$|(^|\/)\.env(\.[^/]*)?$/i;
 const OPCIONES = new Set(['--repo', '--aplicar']);
 
@@ -63,7 +63,7 @@ function leerRepo(repo) {
   const git = (...a) => spawnSync('git', a, { cwd: repo, encoding: 'utf8' });
   const out = (...a) => git(...a).stdout;
   if (!existsSync(repo) || git('rev-parse', '--git-dir').status !== 0) return { error: `no es un repo git: ${repo}` };
-  const base = ['main', 'master'].find((b) => out('rev-parse', '--verify', '--quiet', b));
+  const base = ['main', 'master'].find((b) => out('rev-parse', '--verify', '--quiet', `refs/heads/${b}`));
   if (!base) return { error: `el repo no tiene ni main ni master: ${repo}` };
   // `git branch -d` exige que la rama esté mergeada en HEAD (o en su upstream), no sólo en la base.
   const lista = (ref) => out('branch', '--format=%(refname:short)', '--merged', ref).split(/\r?\n/).filter(Boolean);

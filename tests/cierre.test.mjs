@@ -248,3 +248,22 @@ test('EGM1: el modo se imprime primero y la rama conservada se explica', () => {
     assert.match(r.stdout, /rama hecha también se conserva/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('EGM2: un tag llamado main no cuenta como rama base', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cierre-tag-'));
+  try {
+    spawnSync('git', ['init', '-q', '-b', 'trunk'], { cwd: dir });
+    spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'a'], { cwd: dir });
+    spawnSync('git', ['tag', 'main'], { cwd: dir });
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM2: carpetas basura sin distinguir mayúsculas (Dist/)', () => {
+  const { dir } = repoConIgnorado('Dist/app.js', 'Dist/\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /worktrees borrables: .*wt/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

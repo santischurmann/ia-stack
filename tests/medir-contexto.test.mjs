@@ -224,13 +224,59 @@ test('EGM1: opción desconocida sale 1', () => {
   assert.match(r.stderr, /opción desconocida: --chek/);
 });
 
-test('EGM1: .mcp.json sin mcpServers y contrato sin permitidos: todos dentro, exit 0', () => {
+test('EGM1: .mcp.json sin mcpServers y contrato con lista vacía: todos dentro, exit 0', () => {
   const f = fixture();
   try {
     writeFileSync(join(f.proyecto, '.mcp.json'), '{}');
-    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '{}');
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '{"permitidos":[]}');
     const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
     assert.equal(r.status, 0);
     assert.match(r.stdout, /todos dentro/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+for (const [nombre, contrato, mcp] of [
+  ['contrato sin «permitidos»', '{}', { mcpServers: { neon: {} } }],
+  ['contrato null', 'null', { mcpServers: { neon: {} } }],
+  ['mcpServers como lista', JSON.stringify({ permitidos: ['0'] }), { mcpServers: ['neon'] }],
+]) {
+  test(`EGM2: ${nombre} es inválido y --check sale 1`, () => {
+    const f = fixture();
+    try {
+      writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), contrato);
+      writeFileSync(join(f.proyecto, '.mcp.json'), JSON.stringify(mcp));
+      const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+      assert.equal(r.status, 1);
+      assert.match(r.stdout, /inválid/);
+    } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+  });
+}
+
+test('EGM2: import @~/ruta se resuelve contra el home', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, 'CLAUDE.md'), '@~/extra.md');
+    writeFileSync(join(f.home, 'extra.md'), 'h'.repeat(40));
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === 'imports @ de CLAUDE.md').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM2: un symlink roto .md en memory no rompe la medición', (t) => {
+  const f = fixture();
+  try {
+    const mem = join(f.proyecto, '.claude', 'memory');
+    mkdirSync(mem, { recursive: true });
+    try { symlinkSync(join(f.raiz, 'no-existe.md'), join(mem, 'roto.md')); } catch { t.skip('sin permiso para symlinks'); return; }
+    assert.ok(Number.isInteger(medir({ home: f.home, proyecto: f.proyecto }).total));
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM2: mcpServers como texto sin --check avisa y sale 0', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.mcp.json'), JSON.stringify({ mcpServers: 'neon' }));
+    const r = spawnSync(process.execPath, [script, '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /mcpServers.*debe ser un objeto/);
   } finally { rmSync(f.raiz, { recursive: true, force: true }); }
 });

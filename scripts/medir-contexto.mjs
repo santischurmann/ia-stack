@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// medir-contexto.mjs — estima cuántos tokens ocupan los archivos que una sesión nueva de Claude Code lee
-// antes del primer mensaje, y avisa si hay conectores MCP prendidos que el proyecto no declaró.
+// medir-contexto.mjs — estima cuántos tokens (la unidad que limita cuánto puede leer la IA) ocupan los archivos que una sesión nueva de Claude Code lee
+// antes del primer mensaje, y avisa si `.mcp.json` declara conectores MCP que el contrato del proyecto no permite.
 // Sólo lee: no borra ni cambia nada.
 //
 // Usage: node scripts/medir-contexto.mjs [--home DIR] [--proyecto DIR] [--check]
 //
 // Qué mide (cada archivo o carpeta es un «bloque»; tokens ≈ bytes / 4):
 //   ~/.claude/CLAUDE.md · CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md y AGENTS.md del proyecto ·
-//   los archivos que CLAUDE.md importa con @ruta (un nivel) · .claude/rules/*.md · .ia-stack/ESTADO.md ·
+//   los archivos que el CLAUDE.md raíz del proyecto importa con @ruta o @~/ruta (un nivel) · .claude/rules/*.md · .ia-stack/ESTADO.md ·
 //   la memoria automática (~/.claude/projects/<carpeta del proyecto con guiones>/memory/*.md) ·
 //   .claude/memory/*.md del proyecto.
 //
@@ -15,7 +15,8 @@
 // `.ia-stack/conectores.json` con {"permitidos": ["nombre", ...]}.
 //
 // Exit: 0 ok o sólo avisos · 1 opción desconocida o falta un valor · con --check, también 1 si hay conectores
-//   fuera del contrato, si un JSON está mal escrito o si «permitidos» no es una lista. Sin --check esos
+//   fuera del contrato, si un JSON está mal escrito, si el contrato no es un objeto con «permitidos» como lista
+//   o si «mcpServers» no es un objeto. Sin --check esos
 //   casos se avisan y sale 0.
 //
 // DECISION. Sin contrato de conectores no falla: avisa «sin contrato». Un proyecto recién instalado todavía
@@ -31,24 +32,25 @@ export const tokens = (texto) => Math.ceil(Buffer.byteLength(texto, 'utf8') / 4)
 export const slug = (ruta) => ruta.replace(/[^A-Za-z0-9]/g, '-');
 
 const OPCIONES = new Set(['--home', '--proyecto', '--check']);
+// existsSync da false para un symlink roto: se salta en vez de romper.
 const leer = (ruta) => (existsSync(ruta) && statSync(ruta).isFile() ? readFileSync(ruta, 'utf8') : null);
 
-// Devuelve null si no existe; { invalido: ruta } si no es JSON válido (no se disfraza de «sin contrato»).
+// Devuelve undefined si no existe (un JSON `null` es otra cosa: contrato inválido); { invalido: ruta } si no es JSON válido (no se disfraza de «sin contrato»).
 function leerJson(ruta) {
   const t = leer(ruta);
-  if (t === null) return null;
+  if (t === null) return undefined;
   try { return JSON.parse(t); } catch { return { invalido: ruta }; }
 }
 
 function carpeta(ruta) {
   if (!existsSync(ruta) || !statSync(ruta).isDirectory()) return null;
-  return readdirSync(ruta).filter((n) => n.endsWith('.md') && statSync(join(ruta, n)).isFile())
-    .map((n) => readFileSync(join(ruta, n), 'utf8')).join('');
+  return readdirSync(ruta).filter((n) => n.endsWith('.md')).map((n) => leer(join(ruta, n)) ?? '').join('');
 }
 
-function imports(texto, base) {
+function imports(texto, base, home) {
   if (!texto) return null;
-  return [...texto.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => leer(resolve(base, m[1])) ?? '').join('');
+  const ruta = (r) => (r.startsWith('~/') ? join(home, r.slice(2)) : resolve(base, r));
+  return [...texto.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => leer(ruta(m[1])) ?? '').join('');
 }
 
 export function medir({ home = homedir(), proyecto = process.cwd() } = {}) {
@@ -56,7 +58,7 @@ export function medir({ home = homedir(), proyecto = process.cwd() } = {}) {
   const fuentes = [
     ['CLAUDE.md global', leer(join(home, '.claude', 'CLAUDE.md'))],
     ['CLAUDE.md proyecto', claudeMd],
-    ['imports @ de CLAUDE.md', imports(claudeMd, proyecto)],
+    ['imports @ de CLAUDE.md', imports(claudeMd, proyecto, home)],
     ['.claude/CLAUDE.md proyecto', leer(join(proyecto, '.claude', 'CLAUDE.md'))],
     ['CLAUDE.local.md', leer(join(proyecto, 'CLAUDE.local.md'))],
     ['AGENTS.md proyecto', leer(join(proyecto, 'AGENTS.md'))],
@@ -92,12 +94,16 @@ function main(argv) {
   const mcp = leerJson(join(proyecto, '.mcp.json'));
   const contrato = leerJson(join(proyecto, '.ia-stack', 'conectores.json'));
   const roto = [mcp, contrato].find((j) => j?.invalido);
-  if (roto) { console.log(`JSON inválido: ${roto.invalido}`); return check ? 1 : 0; }
-  if (!mcp) { console.log('conectores: sin conectores declarados (no hay .mcp.json)'); return 0; }
-  if (!contrato) { console.log('conectores: sin contrato (.ia-stack/conectores.json)'); return 0; }
-  const permitidos = contrato.permitidos ?? [];
-  if (!Array.isArray(permitidos)) { console.log('conectores: contrato inválido («permitidos» debe ser una lista)'); return check ? 1 : 0; }
-  const fuera = conectoresFuera(Object.keys(mcp.mcpServers ?? {}), permitidos);
+  if (roto) { console.log(`JSON inválido: ${roto.invalido} (corregir la sintaxis)`); return check ? 1 : 0; }
+  if (mcp === undefined) { console.log('conectores: sin conectores declarados (no hay .mcp.json)'); return 0; }
+  if (contrato === undefined) { console.log('conectores: sin contrato (.ia-stack/conectores.json)'); return 0; }
+  if (contrato === null || !Array.isArray(contrato.permitidos)) {
+    console.log('conectores: contrato inválido (debe ser {"permitidos": [ ... ]})');
+    return check ? 1 : 0;
+  }
+  const servers = mcp.mcpServers ?? {};
+  if (typeof servers !== 'object' || Array.isArray(servers)) { console.log('conectores: .mcp.json inválido («mcpServers» debe ser un objeto)'); return check ? 1 : 0; }
+  const fuera = conectoresFuera(Object.keys(servers), contrato.permitidos);
   if (fuera.length === 0) { console.log('conectores: todos dentro del contrato'); return 0; }
   console.log(`conectores fuera del contrato: ${fuera.join(', ')}`);
   return check ? 1 : 0;
