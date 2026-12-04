@@ -26,7 +26,7 @@
 //   está en git, claves o configuración: si se pierden, no se recuperan). Si el worktree no se puede
 //   leer, también se conserva. La carpeta principal del repo nunca se borra. Ante la duda, conservar.
 //
-// Exit: 0 ok · 1 opción desconocida, falta un valor, no es repo git o no tiene main/master · 2 git se negó
+// Exit: 0 ok · 1 opción desconocida, argumento suelto, --repo repetido, falta un valor, no es repo git o no tiene main/master · 2 git se negó
 //   a borrar algo (queda listado como «no borrado»; el resto se borró igual y no se perdió nada).
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
@@ -40,7 +40,7 @@ const OPCIONES = new Set(['--repo', '--aplicar']);
 
 export function protegido(dir) {
   if (!existsSync(dir)) return { motivo: 'no se pudo leer el worktree' };
-  const r = spawnSync('git', ['-C', dir, 'status', '--ignored', '--untracked-files=all', '--porcelain=v1', '-z'], { encoding: 'utf8' });
+  const r = spawnSync('git', ['-C', dir, 'status', '--ignored', '--untracked-files=all', '--porcelain=v1', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0) return { motivo: 'no se pudo leer el worktree' };
   const ignorados = r.stdout.split('\0').filter((l) => l.startsWith('!! ')).map((l) => l.slice(3));
   // Con --untracked-files=all git lista archivo por archivo; una entrada que termina en / es un repo
@@ -73,12 +73,12 @@ function leerRepo(repo) {
   const base = ['main', 'master'].find((b) => out('rev-parse', '--verify', '--quiet', `refs/heads/${b}`));
   if (!base) return { error: `el repo no tiene ni main ni master: ${repo}` };
   // `git branch -d` exige que la rama esté mergeada en HEAD (o en su upstream), no sólo en la base.
-  const lista = (ref) => out('branch', '--format=%(refname:short)', '--merged', ref).split(/\r?\n/).filter(Boolean);
+  const lista = (ref) => out('branch', '--format=%(refname:lstrip=2)', '--merged', ref).split(/\r?\n/).filter(Boolean);
   const enHead = new Set(lista('HEAD'));
   const mergeadas = new Set(lista(base).filter((n) => enHead.has(n)));
   const actual = out('branch', '--show-current').trim();
   // Tab como separador: git permite | en nombres de rama, pero no tabs.
-  const ramas = out('for-each-ref', '--format=%(refname:short)%09%(committerdate:unix)', 'refs/heads')
+  const ramas = out('for-each-ref', '--format=%(refname:lstrip=2)%09%(committerdate:unix)', 'refs/heads')
     .split(/\r?\n/).filter(Boolean).map((l) => {
       const [nombre, t] = l.split('\t');
       return { nombre, mergeada: mergeadas.has(nombre), ultimo: Number(t) * 1000, actual: nombre === actual };
@@ -114,7 +114,10 @@ function main(argv) {
   console.log(`ramas a revisar a mano (sin mergear, >7 días): ${c.ramasRevisar.join(', ') || '—'}`);
   if (!aplicar) return 0;
   const negados = [];
-  for (const w of worktreesBorrables) {
+  // Se vuelve a mirar cada candidato justo antes de borrar (algo pudo aparecer desde el listado). Si ahora
+  // está protegido no se toca; su rama, que sigue en uso, la rechaza git y queda como «no borrado».
+  for (const w of c.worktreesBorrables) {
+    if (protegido(w.ruta)) continue;
     const r = git('worktree', 'remove', w.ruta);
     if (r.status !== 0) negados.push(`worktree ${w.ruta}: ${r.stderr.trim().split('\n')[0]}`);
   }

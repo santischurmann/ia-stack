@@ -320,3 +320,13 @@ test('EGM4: --repo repetido sale 1', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /--repo repetido/);
 });
+
+test('EGM5: un tag con el mismo nombre que la rama no impide borrarla', () => {
+  const { dir, git } = repoConWorktree(false);
+  git('tag', 'hecha');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout);
+    assert.doesNotMatch(git('branch', '--list', 'hecha').stdout, /hecha/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

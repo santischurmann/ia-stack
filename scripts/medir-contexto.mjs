@@ -18,7 +18,7 @@
 // `.mcp.json`. El contrato del proyecto es
 // `.ia-stack/conectores.json` con {"permitidos": ["nombre", ...]}.
 //
-// Exit: 0 ok o sólo avisos · 1 opción desconocida o falta un valor · con --check, también 1 si hay conectores
+// Exit: 0 ok o sólo avisos · 1 opción desconocida, argumento suelto o falta un valor · con --check, también 1 si hay conectores
 //   fuera del contrato, si un JSON está mal escrito, si el contrato no es un objeto con «permitidos» como lista
 //   o si «mcpServers» no es un objeto. Sin --check esos
 //   casos se avisan y sale 0.
