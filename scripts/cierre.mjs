@@ -2,6 +2,7 @@
 // cierre.mjs — limpia ramas y carpetas de trabajo de git que ya no hacen falta, sin perder archivos.
 //
 // Usage: node scripts/cierre.mjs [--repo DIR] [--aplicar]
+//   --repo: carpeta del repo a limpiar (por defecto, la carpeta actual).
 //
 // Glosario corto:
 //   rama mergeada  = sus cambios ya están dentro de main (o master) y de la rama actual.
@@ -19,7 +20,8 @@
 //   `git worktree remove` borra sin preguntar los archivos que git ignora (.gitignore). Por eso un worktree
 //   se conserva si tiene CUALQUIER archivo ignorado, salvo basura que se regenera sola: lo que está dentro de
 //   node_modules, __pycache__, .pytest_cache, coverage, dist, .next, .turbo o .cache, y los .pyc. Aun dentro
-//   de esas carpetas, .mq5, .mqh, .env*, .key, .pem, .set e .ini siempre protegen. Si el worktree no se puede
+//   de esas carpetas, .mq5, .mqh, .env*, .key, .pem, .set e .ini siempre protegen (son código fuente que no
+//   está en git, claves o configuración: si se pierden, no se recuperan). Si el worktree no se puede
 //   leer, también se conserva. La carpeta principal del repo nunca se borra. Ante la duda, conservar.
 //
 // Exit: 0 ok · 1 opción desconocida, falta un valor, no es repo git o no tiene main/master · 2 git se negó
@@ -31,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 const PROTEGIDAS = new Set(['main', 'master']);
 const SIETE_DIAS = 7 * 86400000;
 const JUNK = /(^|\/)(node_modules|__pycache__|\.pytest_cache|coverage|dist|\.next|\.turbo|\.cache)(\/|$)|\.pyc$/i;
-const SIEMPRE_PROTEGE = /\.(mq5|mqh|key|pem|set|ini)$|(^|\/)\.env(\.[^/]*)?$/i;
+const SIEMPRE_PROTEGE = /\.(mq5|mqh|key|pem|set|ini)$|(^|\/)\.env[^/]*$/i;
 const OPCIONES = new Set(['--repo', '--aplicar']);
 
 export function protegido(dir) {
@@ -79,8 +81,11 @@ function leerRepo(repo) {
 }
 
 function main(argv) {
-  const desconocida = argv.find((a, i) => a.startsWith('--') && !OPCIONES.has(a) && argv[i - 1] !== '--repo');
+  const esValor = (i) => argv[i - 1] === '--repo';
+  const desconocida = argv.find((a, i) => a.startsWith('--') && !OPCIONES.has(a) && !esValor(i));
   if (desconocida) { console.error(`opción desconocida: ${desconocida}`); return 1; }
+  const suelto = argv.find((a, i) => !a.startsWith('--') && !esValor(i));
+  if (suelto) { console.error(`argumento suelto: ${suelto} (¿faltó --repo?)`); return 1; }
   const i = argv.indexOf('--repo');
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith('--'))) { console.error('falta el valor de --repo'); return 1; }
   const repo = i >= 0 ? argv[i + 1] : process.cwd();
@@ -93,7 +98,7 @@ function main(argv) {
   const conservados = c.worktreesBorrables.map((w) => ({ ...w, p: protegido(w.ruta) })).filter((w) => w.p);
   for (const w of conservados) {
     console.log(`se conserva ${w.ruta}: ${w.p.motivo}`);
-    console.log(`  la rama ${w.rama} también se conserva (git no borra una rama con su worktree abierto)`);
+    console.log(`  la rama ${w.rama} también se conserva (git no borra una rama mientras tenga una carpeta de worktree usándola)`);
   }
   const worktreesBorrables = c.worktreesBorrables.filter((w) => !conservados.some((x) => x.ruta === w.ruta));
   const ramasBorrables = c.ramasBorrables.filter((r) => !conservados.some((w) => w.rama === r));

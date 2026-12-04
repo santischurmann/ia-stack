@@ -101,8 +101,10 @@ test('CLI: contrato cumplido sale 0; fuera del contrato sin --check avisa y sale
     assert.match(ok.stdout, /todos dentro/);
     rmSync(join(f.proyecto, '.mcp.json'));
     writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '{}');
+    // Un contrato sin «permitidos» es inválido aunque no haya .mcp.json (EGM3).
     const vacio = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
-    assert.equal(vacio.status, 0);
+    assert.equal(vacio.status, 1);
+    assert.match(vacio.stdout, /contrato inválido/);
   } finally { rmSync(f.raiz, { recursive: true, force: true }); }
 });
 
@@ -279,4 +281,43 @@ test('EGM2: mcpServers como texto sin --check avisa y sale 0', () => {
     assert.equal(r.status, 0);
     assert.match(r.stdout, /mcpServers.*debe ser un objeto/);
   } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+for (const valor of ['null', '[]', '3', '"x"']) {
+  test(`EGM3: .mcp.json con ${valor} es inválido: --check sale 1 sin stack`, () => {
+    const f = fixture();
+    try {
+      writeFileSync(join(f.proyecto, '.mcp.json'), valor);
+      const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+      assert.equal(r.status, 1);
+      assert.match(r.stdout, /\.mcp\.json inválido/);
+      assert.doesNotMatch(r.stderr, /TypeError/);
+    } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+  });
+}
+
+test('EGM3: contrato mal formado falla con --check aunque no haya .mcp.json', () => {
+  const f = fixture();
+  try {
+    rmSync(join(f.proyecto, '.mcp.json'));
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '[]');
+    const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /contrato inválido/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM3: los @ruta dentro de bloques de código o `comillas` no cuentan como imports', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, 'reglas'), 'a'.repeat(40));
+    writeFileSync(join(f.proyecto, 'CLAUDE.md'), '@reglas\n```\n@reglas\n```\nver `@reglas`');
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === 'imports @ de CLAUDE.md').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM3: argumento suelto sin -- sale 1', () => {
+  const r = spawnSync(process.execPath, [script, 'C:/algo'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /argumento suelto: C:\/algo/);
 });

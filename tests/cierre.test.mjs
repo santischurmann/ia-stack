@@ -267,3 +267,19 @@ test('EGM2: carpetas basura sin distinguir mayúsculas (Dist/)', () => {
     assert.match(r.stdout, /worktrees borrables: .*wt/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+for (const nombre of ['dist/.envrc', 'node_modules/.env_prod']) {
+  test(`EGM3: ${nombre} protege aun dentro de una carpeta basura`, () => {
+    const { dir } = repoConIgnorado(nombre, 'dist/\nnode_modules/\n');
+    try {
+      const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+      assert.match(r.stdout, /se conserva/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test('EGM3: argumento suelto sin -- (olvidar --repo) sale 1 sin borrar', () => {
+  const r = spawnSync(process.execPath, [script, 'C:/algo', '--aplicar'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /argumento suelto: C:\/algo/);
+});
