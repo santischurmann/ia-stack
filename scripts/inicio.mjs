@@ -8,21 +8,22 @@
 // Imprime en stdout (el host lo suma al contexto): la orden de seguir el protocolo IA Stack y leer
 // `.ia-stack/runtime/SKILL.md`, el contenido de `.ia-stack/ESTADO.md` y el archivo de la fase en curso
 // (`.ia-stack/runtime/phases/NN-*.md`, con NN deducido de `## Fase` de ESTADO.md vía parseEstado).
-// Tope total: 6K tokens (bytes/4). Si se pasa, se recorta la fase (y, si no alcanza, el final) y se avisa.
+// Tope total: 9.500 caracteres. Claude Code corta en 10.000 caracteres lo que un hook suma al contexto; el margen
+// evita ese corte. Si se pasa, se recorta la fase (y, si no alcanza, el final) y el aviso va en la primera línea,
+// también cuando la fase no se pudo deducir.
 // Sin `.ia-stack/` no imprime nada.
 //
-// LÍMITES HONESTOS: bytes/4 es una estimación, no el tokenizador del modelo. Deduce la fase por el primer
+// LÍMITES HONESTOS: cuenta unidades UTF-16 (String.length); el límite de 10.000 es del host y puede cambiar. Deduce la fase por el primer
 // número de la línea de `## Fase`; si no hay número o no existe el archivo, lo dice y sigue.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseEstado } from './estado.mjs';
 
-export const TOPE_TOKENS = 6000;
-const TOPE_BYTES = TOPE_TOKENS * 4;
-const AVISO = '\n[inicio: fase recortada por el tope de 6K tokens; leé el archivo completo]\n';
-const bytes = (s) => Buffer.byteLength(s, 'utf8');
-const recortar = (s, max) => Buffer.from(s, 'utf8').subarray(0, Math.max(0, max)).toString('utf8').replace(/�+$/u, '');
+export const TOPE_CARACTERES = 9500;
+const AVISO_FASE = '[inicio: fase recortada por el tope de 9.500 caracteres; leé el archivo completo]\n\n';
+const AVISO_SIN_FASE = '[inicio: recortado por el tope de 9.500 caracteres; fase en curso: no se pudo deducir; leé ESTADO.md completo]\n\n';
+const recortar = (s, max) => s.slice(0, Math.max(0, max)).replace(/[\uD800-\uDBFF]$/u, '');
 
 /** Ruta del archivo de la fase `NN-*.md` según el texto de la fase, o null. */
 export function faseArchivo(proyecto, fase) {
@@ -44,12 +45,15 @@ export function contexto(proyecto) {
   const ruta = estado === null ? null : faseArchivo(proyecto, parseEstado(estado).fase);
   let cabeza = 'OBLIGATORIO: este proyecto sigue el protocolo IA Stack. Antes de actuar, leé `.ia-stack/runtime/SKILL.md` y seguilo.\n\n';
   cabeza += estado === null ? '## ESTADO.md\n\n(sin ESTADO.md)\n\n' : `## ESTADO.md\n\n${estado.trimEnd()}\n\n`;
-  if (ruta === null) return recortar(`${cabeza}## Fase en curso: no se pudo deducir\n`, TOPE_BYTES);
+  if (ruta === null) {
+    const texto = `${cabeza}## Fase en curso: no se pudo deducir\n`;
+    return texto.length <= TOPE_CARACTERES ? texto : AVISO_SIN_FASE + recortar(texto, TOPE_CARACTERES - AVISO_SIN_FASE.length);
+  }
   cabeza += '## Fase en curso\n\n';
   const fase = readFileSync(ruta, 'utf8');
-  if (bytes(cabeza) + bytes(fase) <= TOPE_BYTES) return cabeza + fase;
-  const cuerpo = recortar(fase, TOPE_BYTES - bytes(cabeza) - bytes(AVISO));
-  return recortar(cabeza, TOPE_BYTES - bytes(AVISO)) + cuerpo + AVISO;
+  if (cabeza.length + fase.length <= TOPE_CARACTERES) return cabeza + fase;
+  const resto = TOPE_CARACTERES - AVISO_FASE.length;
+  return AVISO_FASE + recortar(cabeza, resto) + recortar(fase, resto - cabeza.length);
 }
 
 /** El CLI sin tocar el proceso: siempre devuelve 0. */

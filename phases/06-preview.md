@@ -16,7 +16,7 @@ aprobación.
 3. Mostrásela a la persona y pedí cambios por pantalla, no en general.
 4. Aplicá los cambios. Máximo 3 rondas de preview. En la tercera, ofrecé estas salidas:
    - aprobar con pendientes anotados;
-   - volver a la fase 5 o a la 1;
+   - volver a la especificación (5) o al pedido (1);
    - cortar el proyecto.
 5. En tamaño grande, corré el panel EGM sobre el preview (`skills/brainstorm-egm.md`) y
    registrá cada ronda con `node scripts/metricas.mjs egm --pieza preview ...`.
@@ -40,4 +40,4 @@ Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
 Nivel medio.
 
 ## Preguntas
-- ¿Tercera ronda de preview: cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la fase 5 o a la 1 | cortar el proyecto
+- ¿Tercera ronda de preview: cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto

@@ -4,6 +4,8 @@
 Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto cupo hay y qué
 sesiones quedaron colgadas.
 
+Glosario: cupo = uso que queda del plan; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = chico, medio o grande.
+
 ## Entra
 - `.ia-stack/ESTADO.md`, si el proyecto ya corrió el método.
 - Nada más. No leas las otras fases todavía.
@@ -11,8 +13,9 @@ sesiones quedaron colgadas.
 ## Pasos
 1. Corré `node scripts/arranque.mjs --sesion-activa <remote|keep-awake|ninguna> [--ventana <pct>]
    [--semana <pct>]`. Lee `ESTADO.md`, el cupo y las sesiones huérfanas, y te devuelve 5 líneas.
-   `--sesion-activa` sale de la configuración de la app: `remote` si Remote Control está prendido,
-   `keep-awake` si está «mantener la PC activa», si no `ninguna`. Sin ella o con `ninguna` sale 1,
+   `--sesion-activa` sale de la configuración de la app de Claude (Code), donde se prenden Remote
+   Control y «mantener la PC activa»: `remote` si Remote Control está prendido, `keep-awake` si está
+   «mantener la PC activa», si no `ninguna`. Sin ella o con `ninguna` el script se frena y avisa,
    también en proyecto nuevo: pedí que prendan una de las dos y volvé a correrlo.
    `--ventana` y `--semana` son el porcentaje usado que informa el host (`get_usage`); si no lo
    informa, se omiten.

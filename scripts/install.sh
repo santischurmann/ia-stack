@@ -252,7 +252,7 @@ if [ -n "$PROJECT_DIR" ]; then
   apartar_sobrantes "$STATE_DIR/runtime" "$ARCHIVO_DIR/runtime"
   sellar_runtime "$STATE_DIR/runtime"
   echo "OK: project runtime -> $STATE_DIR/runtime"
-  # LA VENTANA DE CONTEXTO Y LOS DOS HOOKS, con el ventana.mjs del runtime recien copiado. Va al final:
+  # LA VENTANA DE CONTEXTO Y LOS TRES HOOKS, con el ventana.mjs del runtime recien copiado. Va al final:
   # el runtime ya esta, asi que los hooks apuntan a archivos que existen. Si no se puede (sin node, o un
   # settings.local.json que no es JSON estricto) se avisa y la instalacion sigue: no falla por esto.
   if [ "$SIN_VENTANA" -eq 0 ]; then

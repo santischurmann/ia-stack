@@ -46,8 +46,11 @@ reescribe, porque es tuyo.
 Los comandos se ejecutan desde el proyecto:
 
 ```bash
-node .ia-stack/runtime/scripts/arranque.mjs
+node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote
 ```
+
+El valor de `--sesion-activa` sale de la configuración de la app de Claude (Code): `remote` si Remote
+Control está prendido, `keep-awake` si está «mantener la PC activa».
 
 ## Ventana de 300K y hooks de contexto
 
@@ -63,11 +66,13 @@ trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llen
   (plantilla `templates/estado/HANDOFF.md`, hasta 40 líneas). Una subsesión fija `IA_STACK_ROL=subsesion`.
 - Un hook `SessionStart` con matcher `compact` y `handoff.mjs mostrar`: después de compactar, el
   handoff vuelve al contexto.
+- Un hook `SessionStart` con matcher `startup|clear` y `inicio.mjs`: en cada sesión nueva carga el
+  protocolo, `ESTADO.md` y la fase en curso (hasta 9.500 caracteres).
 - `"effortLevel": "medium"` (`contracts/model-routing.json` § esfuerzo): es un setting, no la variable
   `CLAUDE_CODE_EFFORT_LEVEL`, así que `/effort` sigue mandando en la sesión. Un `effortLevel` distinto
   se reemplaza; si esa variable está puesta y difiere, `ventana.mjs` avisa.
 
-`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cuatro cosas, esfuerzo incluido. Si el archivo no es JSON
+`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido. Si el archivo no es JSON
 estricto, el instalador avisa `ventana no aplicada` y sigue. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o

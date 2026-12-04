@@ -11,8 +11,9 @@ Entender qué quiere la persona y dejarlo por escrito con criterios que se pueda
 1. Hacé una sola tanda de preguntas, cada una con opciones y la recomendada primero: qué quiere
    lograr, para quién, qué tiene hecho, qué no debe pasar y «¿toca plata, seguridad,
    autenticación o migra datos?».
-2. Si hay al menos dos enfoques razonables, brainstorming (`skills/brainstorm-egm.md`): mínimo,
-   equilibrado y ambicioso, cada uno con costo, riesgo y qué deja afuera. La persona elige o mezcla.
+2. Si hay al menos dos enfoques razonables, brainstorming (`skills/brainstorm-egm.md`), cada uno con costo,
+   riesgo y qué deja afuera; la persona elige o mezcla. **mínimo**: lo justo para que ande;
+   **equilibrado**: lo pedido sin extras; **ambicioso**: lo pedido más lo que conviene a futuro.
 3. Repetí el pedido en 3 líneas y pedí confirmación. Si no coincide, corregí y repetí una vez.
 4. Fijá el tamaño con las respuestas: `node scripts/tamano.mjs --archivos <n> [--pantalla-nueva]
    [--proyecto-nuevo] [--riesgo plata|seguridad|auth|migracion]`. Para un cambio ya hecho:

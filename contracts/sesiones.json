@@ -1,16 +1,18 @@
 {
   "schema": "ia.sesiones/1",
   "why": "Mapa área → sesión anidada «senior experta en …». La idea de un catálogo de roles por especialidad viene de agency-agents; el texto es propio. Una sola sesión por área a la vez (`max_sesiones: 1`): el dueño único evita dos sesiones pisando los mismos archivos. El modelo mínimo sale de `contracts/model-routing.json` (niveles) y sólo sube con el piso por riesgo o la escalada.",
+  "glosario": "sesión anidada = sesión de Claude que abre otra para una tarea; orquestador = la sesión principal que reparte y junta el trabajo; piso por riesgo = modelo mínimo obligatorio si la tarea toca plata, seguridad, auth, migraciones o trading; escalada = subir un peldaño de modelo tras una falla real.",
   "dueno_unico": "Antes de abrir una sesión de un área, el orquestador mira la cola de `ESTADO.md`: si ya hay una en curso para esa área, le pasa la tarea a esa o espera.",
+  "sin_area": "Si la tarea no encaja en ningún área, la hace el orquestador con el nivel medio (Sonnet), salvo que el piso por riesgo pida más.",
   "areas": {
     "frontend": { "rol": "senior experta en frontend: pantallas, componentes, accesibilidad y estado del cliente", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "fases": ["06-preview", "07-build"] },
     "backend": { "rol": "senior experta en backend: APIs, lógica de negocio e integraciones", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "sube_a_fuerte_si": "toca plata o autenticación", "fases": ["07-build"] },
-    "datos": { "rol": "senior experta en datos y bases: esquemas, consultas, RLS y migraciones", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["05-spec", "07-build"] },
+    "datos": { "rol": "senior experta en datos y bases: esquemas, consultas, RLS (seguridad por fila) y migraciones", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["05-spec", "07-build"] },
     "seguridad": { "rol": "senior experta en seguridad: amenazas, secretos, auth y revisión antes de publicar", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["05-spec", "07-build", "08-publicar"] },
-    "qa": { "rol": "senior experta en QA y tests: el rojo de cada criterio, bordes y suites", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "fases": ["07-build", "08-publicar"] },
-    "devops": { "rol": "senior experta en devops y deploy: CI, entornos, recibos y despliegue", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "fases": ["08-publicar", "09-cierre"] },
+    "qa": { "rol": "senior experta en QA (control de calidad) y tests: el rojo de cada criterio, bordes y suites", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "fases": ["07-build", "08-publicar"] },
+    "devops": { "rol": "senior experta en devops y deploy: CI (pruebas automáticas en cada push), entornos, recibos y despliegue", "nivel": "medio", "modelo_minimo": "sonnet", "max_sesiones": 1, "fases": ["08-publicar", "09-cierre"] },
     "diseno": { "rol": "senior experta en diseño y UX: marca, flujos y maqueta navegable", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["04-marca", "06-preview"] },
     "docs": { "rol": "senior experta en documentación: README, `.ia-stack/` y notas de cierre", "nivel": "barato", "modelo_minimo": "haiku", "max_sesiones": 1, "fases": ["07-build", "09-cierre"] },
-    "quant": { "rol": "senior experta en quant y MT5: estrategias, backtests y código de trading", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["05-spec", "07-build"] }
+    "quant": { "rol": "senior experta en quant y MT5 (MetaTrader 5): estrategias, backtests y código de trading", "nivel": "fuerte", "modelo_minimo": "opus", "max_sesiones": 1, "fases": ["05-spec", "07-build"] }
   }
 }

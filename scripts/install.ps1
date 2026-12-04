@@ -259,7 +259,7 @@ if ($ProjectDir) {
   Move-Sobrantes "$StateDir\runtime" (Join-Path $archivoDir 'runtime')
   Set-Sello "$StateDir\runtime"
   Write-Host "OK: project runtime -> $StateDir\runtime" -ForegroundColor Green
-  # LA VENTANA DE CONTEXTO Y LOS DOS HOOKS: ver el comentario equivalente en install.sh.
+  # LA VENTANA DE CONTEXTO Y LOS TRES HOOKS: ver el comentario equivalente en install.sh.
   if (-not $SinVentana) {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
       Write-Output 'aviso: ventana no aplicada (node no esta disponible)'

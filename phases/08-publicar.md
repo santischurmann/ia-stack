@@ -57,4 +57,4 @@ Scripts para los gates. Nivel fuerte para la revisión, en una sesión distinta 
 
 ## Preguntas
 - ¿Hay una tarea «en pausa»: publicamos igual? — no, terminarla antes (recomendada) | sí, publicar sin ella
-- ¿El CI de corrección también falló: qué hacemos? — frenar y revisar en local (recomendada) | otro push de corrección con lección anotada
+- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? — frenar y revisar en tu PC (recomendada) | subir otro arreglo, anotando la lección

@@ -458,3 +458,36 @@ test('el gate 6 nombra ventana.mjs y handoff.mjs, e INSTALL.md la bandera y el a
   for (const pedazo of ['--sin-ventana', '-SinVentana', '.claude/settings.local.json', 'ventana.mjs aplicar', '"effortLevel": "medium"', 'se reemplaza', 'model_reasoning_effort = "medium"']) assert.ok(install.includes(pedazo), pedazo);
   assert.doesNotMatch(install, /se agrega a mano|saltea las tres cosas/u);
 });
+
+test('EGM F2 r1 · cada hook se decide por su propio archivo del runtime', async () => {
+  const { hooksDisponibles, hayRuntime } = await import('../scripts/ventana.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'ia-ventana-hooks-'));
+  try {
+    const s = join(dir, '.ia-stack', 'runtime', 'scripts');
+    mkdirSync(s, { recursive: true });
+    assert.deepEqual(hooksDisponibles(dir), { contexto: false, handoff: false, inicio: false });
+    assert.equal(hayRuntime(dir), false);
+    writeFileSync(join(s, 'context-guard.mjs'), '');
+    writeFileSync(join(s, 'handoff.mjs'), '');
+    assert.deepEqual(hooksDisponibles(dir), { contexto: true, handoff: true, inicio: false });
+    assert.equal(hayRuntime(dir), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const p = planear(null, V, { contexto: true, handoff: true, inicio: false });
+  assert.deepEqual(p.faltan, ['ventana', 'hook-contexto', 'hook-handoff']);
+  assert.ok(!p.texto.includes('inicio.mjs'));
+  const solo = planear(null, V, { contexto: false, handoff: false, inicio: true });
+  assert.deepEqual(solo.faltan, ['ventana', 'hook-inicio']);
+});
+
+test('EGM F2 r1 · LÍMITES HONESTOS dice que no limpia hooks huérfanos', () => {
+  assert.match(readFileSync(script, 'utf8'), /LÍMITES HONESTOS[\s\S]*hu[eé]rfan/u);
+});
+
+test('main · si el plan lanza (contrato roto) devuelve 1 con REJECTED, en el mismo proceso', (t) => {
+  const errores = [];
+  t.mock.method(console, 'error', (m) => errores.push(m));
+  assert.equal(main(['check', '--proyecto', raiz], { planificar: () => { throw new Error('contrato sin contexto.ventana_max'); } }), 1);
+  assert.deepEqual(errores, ['REJECTED: contrato sin contexto.ventana_max']);
+});

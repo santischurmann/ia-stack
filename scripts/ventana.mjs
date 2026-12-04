@@ -16,15 +16,16 @@
 //      fase en curso en cada sesión nueva). Mismo criterio: sólo cuenta con el matcher `startup|clear` exacto.
 //   5. effortLevel = `esfuerzo` del contrato (setting, no la variable: `/effort` sigue mandando en la sesión). Uno distinto
 //      se reemplaza. Si CLAUDE_CODE_EFFORT_LEVEL existe y difiere, avisa por stderr tras aplicar o respetar: esa variable pisa todo.
-// Los hooks se registran sólo si el runtime está instalado en el proyecto: nunca apuntan a un
-// archivo que no está; sin runtime, toda salida OK (de `check` o de `aplicar`) agrega la línea
+// Cada hook se registra sólo si su propio archivo (context-guard.mjs, handoff.mjs, inicio.mjs) está en el runtime
+// del proyecto: nunca apunta a un archivo que no está; sin ninguno de los tres, toda salida OK (de `check` o de `aplicar`) agrega la línea
 // `hooks: sin runtime instalado, no se registran`. Una variable válida y menor que la ventana se respeta (gasta menos); los
 // hooks ajenos, las demás claves, su orden y el fin de línea del archivo se conservan.
 //
 // LÍMITES HONESTOS: no comprueba que el host lea el archivo ni que compacte. Un settings.local.json
 // con comentarios no es JSON estricto: se informa y no se toca; igual si existe y no se puede leer. No escribe en `settings.json`
 // compartido ni en la configuración global: eso impondría la ventana a otras personas o proyectos.
-// Los comandos de los hooks dependen de que el host los corra con bash (también en Windows).
+// Los comandos de los hooks dependen de que el host los corra con bash (también en Windows). No limpia los hooks
+// huérfanos: si un archivo del runtime desaparece, su hook queda registrado apuntando a la nada.
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -48,8 +49,8 @@ const tiene = (entrada, comando) => esObjeto(entrada) && Array.isArray(entrada.h
 const entrada = (comando, matcher) => ({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: comando }] });
 
 /**
- * Decide qué hacer con el settings.local.json. `texto` es su contenido o null; `conRuntime` dice si
- * los hooks aplican; `esfuerzo` (o null) es el del contrato. Devuelve { accion: 'crear'|'fijar'|'respetar'|'invalido', texto, faltan }.
+ * Decide qué hacer con el settings.local.json. `texto` es su contenido o null; `conRuntime` dice qué
+ * hooks aplican (booleano para los tres, u objeto { contexto, handoff, inicio }); `esfuerzo` (o null) es el del contrato. Devuelve { accion: 'crear'|'fijar'|'respetar'|'invalido', texto, faltan }.
  */
 export function planear(texto, ventana, conRuntime, esfuerzo = null) {
   let o = {};
@@ -65,11 +66,10 @@ export function planear(texto, ventana, conRuntime, esfuerzo = null) {
   const faltan = [];
   const valor = o.env?.[VARIABLE];
   if (!(typeof valor === 'string' && /^[1-9]\d*$/u.test(valor) && Number(valor) >= MINIMO_DEL_HOST && Number(valor) <= ventana)) faltan.push('ventana');
-  if (conRuntime) {
-    if (!(o.hooks?.UserPromptSubmit ?? []).some((e) => tiene(e, CMD_CONTEXTO))) faltan.push('hook-contexto');
-    if (!(o.hooks?.SessionStart ?? []).some((e) => e?.matcher === 'compact' && tiene(e, CMD_HANDOFF))) faltan.push('hook-handoff');
-    if (!(o.hooks?.SessionStart ?? []).some((e) => e?.matcher === 'startup|clear' && tiene(e, CMD_INICIO))) faltan.push('hook-inicio');
-  }
+  const hay = esObjeto(conRuntime) ? conRuntime : { contexto: conRuntime, handoff: conRuntime, inicio: conRuntime };
+  if (hay.contexto && !(o.hooks?.UserPromptSubmit ?? []).some((e) => tiene(e, CMD_CONTEXTO))) faltan.push('hook-contexto');
+  if (hay.handoff && !(o.hooks?.SessionStart ?? []).some((e) => e?.matcher === 'compact' && tiene(e, CMD_HANDOFF))) faltan.push('hook-handoff');
+  if (hay.inicio && !(o.hooks?.SessionStart ?? []).some((e) => e?.matcher === 'startup|clear' && tiene(e, CMD_INICIO))) faltan.push('hook-inicio');
   if (esfuerzo !== null && o.effortLevel !== esfuerzo) faltan.push('esfuerzo');
   if (texto !== null && faltan.length === 0) return { accion: 'respetar', texto, faltan };
   if (faltan.includes('ventana')) o.env = { ...o.env, [VARIABLE]: String(ventana) };
@@ -90,22 +90,25 @@ export function escribirAtomico(ruta, texto, { rename = renameSync, esperar = es
   const temporal = `${ruta}.${process.pid}.tmp`;
   try {
     writeFileSync(temporal, texto);
-    for (let intento = 1; ; intento += 1) {
+    for (let intento = 1; intento < INTENTOS; intento += 1) {
       try {
         rename(temporal, ruta);
         return;
-      } catch (error) {
-        if (intento === INTENTOS) throw error;
+      } catch {
         esperar();
       }
     }
+    rename(temporal, ruta); // último intento: si falla, lanza
   } finally {
     rmSync(temporal, { force: true });
   }
 }
 
 export const rutaSettings = (proyecto) => join(proyecto, '.claude', 'settings.local.json');
-export const hayRuntime = (proyecto) => ['context-guard.mjs', 'handoff.mjs', 'inicio.mjs'].every((f) => existsSync(join(proyecto, '.ia-stack', 'runtime', 'scripts', f)));
+const ARCHIVOS = Object.freeze({ contexto: 'context-guard.mjs', handoff: 'handoff.mjs', inicio: 'inicio.mjs' });
+/** Qué hooks tienen su archivo en el runtime del proyecto: cada uno por el suyo. */
+export const hooksDisponibles = (proyecto) => Object.fromEntries(Object.entries(ARCHIVOS).map(([k, f]) => [k, existsSync(join(proyecto, '.ia-stack', 'runtime', 'scripts', f))]));
+export const hayRuntime = (proyecto) => Object.values(hooksDisponibles(proyecto)).some(Boolean);
 
 /** `contexto.ventana_max` del contrato: un entero dentro del rango que acepta el host y no menor que los topes de relevo. Lanza si no. */
 export function leerVentana(ruta = CONTRATO) {
@@ -148,7 +151,7 @@ export function planDeProyecto(proyecto) {
       return INVALIDO;
     }
   }
-  return planear(texto, ventana, hayRuntime(proyecto), esfuerzo);
+  return planear(texto, ventana, hooksDisponibles(proyecto), esfuerzo);
 }
 
 /** Dos rutas ya resueltas son la misma carpeta: en Windows, sin distinguir mayúsculas. */
@@ -186,8 +189,8 @@ function avisarEsfuerzo(env) {
   if (valor && valor !== leerEsfuerzo()) console.error(`aviso: ${VARIABLE_ESFUERZO}=${valor} pisa effortLevel y /effort`);
 }
 
-/** El CLI sin tocar el proceso: devuelve el código de salida. `escribir` se inyecta para probar la falla. */
-export function main(argv, { escribir = escribirAtomico, env = process.env } = {}) {
+/** El CLI sin tocar el proceso: devuelve el código de salida. `escribir` y `planificar` se inyectan para probar la falla. */
+export function main(argv, { escribir = escribirAtomico, env = process.env, planificar = planDeProyecto } = {}) {
   let args;
   try {
     args = parsearArgs(argv);
@@ -197,7 +200,7 @@ export function main(argv, { escribir = escribirAtomico, env = process.env } = {
   }
   let plan;
   try {
-    plan = planDeProyecto(args.proyecto);
+    plan = planificar(args.proyecto);
   } catch (error) {
     console.error(`REJECTED: ${error.message}`);
     return 1;

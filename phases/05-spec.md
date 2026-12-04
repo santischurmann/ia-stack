@@ -38,4 +38,4 @@ Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectore
 chico esta fase no se recorre.
 
 ## Preguntas
-- ¿La ronda 10 no salió limpia: qué hacemos? — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec
+- ¿La revisión número 10 del documento de especificación todavía encontró problemas: qué hacemos? — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec

@@ -1,5 +1,5 @@
 // Gate F2: cada fase lleva el bloque «## Preguntas» con las decisiones que se le hacen a la persona
-// (AskUserQuestion): ≥2 opciones por pregunta y la primera marcada «(recomendada)». Sin decisión: «ninguna».
+// (AskUserQuestion): ≥2 opciones por pregunta y la primera marcada «(recomendada)». Sin decisión: `Ninguna.`
 // Formato de cada pregunta: `- ¿Pregunta? — opción (recomendada) | opción | …`.
 
 import assert from 'node:assert/strict';
