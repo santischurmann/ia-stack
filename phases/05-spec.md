@@ -19,7 +19,7 @@ pueda implementarlo.
 3. Marcala como borrador. No se congela hasta que la persona apruebe el preview (fase 6).
 4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte.
    EGM = revisión por lectores que no conocen el proyecto.
-5. Rondas de EGM con lectores de nivel fuerte: 2 en medio, 4 en grande. Cada lector recibe sólo la
+5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en medio o 4 en grande; cada uno recibe sólo la
    spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia; máximo 10.
 6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
 7. Registrá cada ronda: `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>

@@ -5,7 +5,7 @@
 ## Fase
 
 **Feature slug:** <nombre corto de la función, en minúsculas y con guiones; ej.: login-google>
-<número y nombre de la fase en curso>
+0 · Arranque
 
 ## Tamaño
 

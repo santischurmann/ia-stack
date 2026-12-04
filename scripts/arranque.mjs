@@ -55,6 +55,7 @@ export function resumenArranque({ estado, ventana, semana, repetidas, huerfanas:
   if (typeof ventana === 'number' && ventana >= UMBRAL_VENTANA) avisos.push(`límite de 5 h al ${ventana}% (no es la ventana de contexto): frenar todo lo no crítico hasta el reinicio`);
   if (repetidas.length > 0) avisos.push(`lecciones repetidas: ${lista(repetidas.map((r) => `${r.causa} (${r.veces})`), 2)}`);
   if (compactacion) avisos.push(compactacion);
+  if (estado.invalidas.length > 0) avisos.push(`${estado.invalidas.length} líneas de la cola con estado desconocido`);
   if (avisos.length > 0) lineas.push(`AVISO: ${avisos.join(' · ')}`);
   if (huer.length > 0) lineas.push(`Huérfanas (${huer.length}): ${lista(huer.map((h) => `${h.id} → ${h.tarea}`))}`);
   return lineas;
@@ -129,7 +130,7 @@ function main() {
   const textoEstado = existsSync(rutaEstado) ? readFileSync(rutaEstado, 'utf8') : null;
   // Sin ESTADO.md, o con la plantilla del instalador todavía sin llenar (conserva sus <marcadores>):
   // no hay nada que retomar.
-  if (textoEstado === null || textoEstado.includes('<número y nombre de la fase en curso>')) {
+  if (textoEstado === null || textoEstado.includes('**Feature slug:** <nombre corto de la función')) {
     console.log('proyecto nuevo: empezá por la fase 1');
     return;
   }

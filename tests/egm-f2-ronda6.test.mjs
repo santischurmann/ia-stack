@@ -19,7 +19,7 @@ const PLANTILLA = 'templates/estado/ESTADO.md';
 test('MAJOR: la plantilla real usa `**Feature slug:**` y parseEstado no la toma como fase', () => {
   const t = leer(PLANTILLA);
   assert.match(t, /^\*\*Feature slug:\*\* <nombre corto de la función, en minúsculas y con guiones; ej\.: login-google>$/mu);
-  const lleno = t.replace(/^\*\*Feature slug:\*\*.*$/mu, '**Feature slug:** login-google').replace('<número y nombre de la fase en curso>', '3 research');
+  const lleno = t.replace(/^\*\*Feature slug:\*\*.*$/mu, '**Feature slug:** login-google').replace('0 · Arranque', '3 research');
   const e = parseEstado(lleno);
   assert.equal(e.fase, '3 research');
   for (const s of ['## Recorrido', '## Pruebas', '## Preview']) assert.ok(t.includes(s), s);

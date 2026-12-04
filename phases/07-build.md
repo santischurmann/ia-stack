@@ -11,8 +11,9 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
 1. Escribí `docs/plan.md` con `templates/plan.md`: una tarea por fila, con su prueba y el nivel de
    modelo. Los archivos de cada tarea van en `docs/tasks.json` (`templates/tasks.json`); el campo
    `preview` de cada una dice la pieza aprobada (`preview`, `boceto`) o «no-aplica: <motivo>».
-2. Tarea de clase `alto_requisito` (`alto_requisito` = exige diseño revisado) o en área de riesgo (la clase sale de
-   su `description` (`description` = texto de la tarea en `docs/tasks.json`) con `scripts/clasificar-tarea.mjs`): ronda de brainstormings del diseño y EGM sobre su plan, es decir
+   Glosario: `alto_requisito` = clase de tarea que exige diseño revisado; `description` = texto de la tarea en `docs/tasks.json`.
+2. Tarea de clase `alto_requisito` o en área de riesgo (la clase sale de su `description` con
+   `scripts/clasificar-tarea.mjs`): ronda de brainstormings del diseño y EGM sobre su plan, es decir
    su fila de `docs/plan.md`, su entrada de `docs/tasks.json` y la spec que toca (en chico, `pedido.md`)
    (`skills/brainstorm-egm.md`), registrada con `--pieza plan-<id>`. Siempre nivel fuerte; una por
    tarea, no por paso. Si el cupo no alcanza, la tarea pasa a «en pausa» en la cola de
@@ -37,9 +38,9 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
 Código y pruebas en commits locales. Nada se publica todavía.
 
 ## Gate
-Gate 1 (test rojo visto antes del código): `node scripts/verify-red.mjs check` y el hook
+Gate 1 (test rojo visto antes del código): `node scripts/verify-red.mjs check --test <archivo de test> --command <comando de la suite>` y el hook
 `scripts/pretooluse-red.mjs`. Gate 2 (el diff toca sólo lo de la tarea):
-`node scripts/verify-scope-diff.mjs check`. Gate 3 por tarea: el paso 3. El gate 1 está protegido.
+`node scripts/verify-scope-diff.mjs check --tasks <docs/tasks.json> --task <id> --base <ref de git>`. Gate 3 por tarea: el paso 3. El gate 1 está protegido.
 
 ## Modelo
 Medio para rojo, verde y limpio (rojo = escribir la prueba que falla; verde = el código mínimo que la pasa;

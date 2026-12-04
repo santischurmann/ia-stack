@@ -238,11 +238,11 @@ test('F2 · cobertura: plan.json roto se ignora y avisoVentana nunca tira', () =
 });
 
 test('F2 · cobertura: resumen sin fase, sin tareas y con listas largas; CLI sin --proyecto y sesiones no-array', () => {
-  const vacio = resumenArranque({ estado: { fase: null, tamano: null, cola: [] }, ventana: null, semana: null, repetidas: [], huerfanas: [] });
+  const vacio = resumenArranque({ estado: { fase: null, tamano: null, cola: [], invalidas: [] }, ventana: null, semana: null, repetidas: [], huerfanas: [] });
   assert.match(vacio[0], /Fase desconocida · tamaño desconocido/u);
   assert.match(vacio[1], /En curso \(0\): ninguna · pendientes \(0\): ninguna/u);
   const cola = ['a', 'b', 'c', 'd'].map((t) => ({ estado: 'en curso', tarea: t, dueno: '' }));
-  assert.match(resumenArranque({ estado: { fase: '7', tamano: 'chico', cola }, ventana: null, semana: null, repetidas: [], huerfanas: [] })[1], /a; b; c; \+1/u);
+  assert.match(resumenArranque({ estado: { fase: '7', tamano: 'chico', cola, invalidas: [] }, ventana: null, semana: null, repetidas: [], huerfanas: [] })[1], /a; b; c; \+1/u);
   assert.deepEqual(huerfanas([{ estado: 'hecha', tarea: undefined }], [{ id: 'x', tarea: undefined }]).map((h) => h.id), ['x']);
   assert.equal(run(['--sesiones', '{}']).status, 2);
   const env = { ...process.env };

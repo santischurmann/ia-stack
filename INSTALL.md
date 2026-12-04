@@ -1,7 +1,7 @@
 # Instalar IA Stack
 
 Necesitás Claude Code (o Codex), Git, Node 20 o más y bash (Git Bash en Windows), que corre los
-hooks. Para el instalador y las entradas del gate rojo sirve bash o PowerShell.
+hooks. Para el instalador y para el control que frena el código escrito antes de ver fallar su test sirve bash o PowerShell.
 
 ## Instalación en un proyecto
 
@@ -139,7 +139,7 @@ node scripts/migrar.mjs /ruta/a/mi-proyecto
 ```
 
 Hace una copia de respaldo, pasa la carpeta de estado anterior a `.ia-stack/`, arma `ESTADO.md` en
-el formato nuevo y conserva las aprobaciones vigentes con su sha. Es idempotente: si no hay nada
+el formato nuevo; APROBACIONES.md se conserva sin cambios, con las aprobaciones vigentes y su sha. Es idempotente: si no hay nada
 que migrar, lo dice y sale con 0. Si `.ia-stack/` ya existe, no pisa nada.
 
 El runtime de la versión anterior no se reusa: se mueve entero a
@@ -154,7 +154,7 @@ reescriben: se cambian a mano.
   `~/.claude/skills/ia-stack/`. Un `.md` suelto en `skills/` no se carga.
 - **«file not found» al correr un comando:** ejecutalo desde el proyecto con
   `.ia-stack/runtime/scripts/...`, no `./scripts/...`.
-- **El gate rojo rechaza mi comando:** acepta runners con adaptador probado (Node, Vitest,
+- **El control del test que falla primero rechaza mi comando:** acepta runners con adaptador probado (Node, Vitest,
   pytest). Otro runner necesita un adaptador propio.
 
 ## Desinstalar

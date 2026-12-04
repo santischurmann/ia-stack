@@ -11,9 +11,9 @@
 //   4. Renombra .vibe a .ia-stack y adentro `ia-stack-archive` a `archivo`. El runtime anterior
 //      (`ia-stack-runtime`) se mueve a `archivo/runtime-anterior-DD-MM-AAAA`: `runtime/` queda libre
 //      para el instalador, que hay que correr después.
-//   5. Arma .ia-stack/ESTADO.md (≤60 líneas: ## Fase, ## Cola, ## Cómo retomar) con lo útil de
-//      SESSION.md, y manda el resto de SESSION.md a .ia-stack/historial.md. SESSION.md queda donde
-//      estaba: los gates leen el slug de la feature de ahí.
+//   5. Arma .ia-stack/ESTADO.md (≤60 líneas, con las secciones de la plantilla) con lo útil de
+//      SESSION.md: la cola en formato `- [pendiente] X` / `- [hecha] X`. El resto de SESSION.md va a
+//      .ia-stack/historial.md. SESSION.md queda como archivo viejo: los gates leen el slug de `.ia-stack/ESTADO.md`.
 //   APROBACIONES.md no se toca: viaja con la carpeta, byte a byte.
 //
 // Este archivo y tests/migrar.test.mjs son los únicos del repositorio que nombran la carpeta anterior.
@@ -41,14 +41,16 @@ export function armarEstado(texto) {
 
   const indicesDe = (re) => lineas.map((l, i) => (re.test(l) ? i : -1)).filter((i) => i >= 0);
 
-  // Fase: la cabecera de la sesión y el último renglón que habla de una fase.
-  const cabecera = indicesDe(/^\*\*(?:Feature slug|Goal|Status):\*\*/u).slice(0, 6);
-  const progreso = indicesDe(/\b(?:fase|phase)\s*\d+/iu).filter((i) => !cabecera.includes(i));
-  const ultimaFase = progreso.length > 0 ? [progreso[progreso.length - 1]] : [];
-  const fase = tomar([...cabecera, ...ultimaFase]);
+  // Fase: el último renglón que habla de una fase, sin viñeta, primero; después el slug (parseEstado
+  // lo saltea). Goal y Status quedan en el historial.
+  const TILDE = /^\s*[-*]\s*\[([ xX])\]\s*(.*)$/u;
+  const progreso = indicesDe(/\b(?:fase|phase)\s*:?\s*\d+/iu).filter((i) => !TILDE.test(lineas[i]) && !lineas[i].startsWith('**'));
+  const ultimaFase = tomar(progreso.slice(-1)).map((l) => l.replace(/^\s*[-*]\s*/u, ''));
+  const fase = [...ultimaFase, ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
 
-  // Cola: lo pendiente. Los últimos 20, que son los más cercanos al presente.
-  const cola = tomar(indicesDe(/^\s*[-*]\s*\[ \]/u).slice(-20));
+  // Cola: los últimos 20 renglones `- [ ]` / `- [x]`, con el estado que entiende parseEstado.
+  const cola = tomar(indicesDe(TILDE).slice(-20))
+    .map((l) => { const [, t, resto] = TILDE.exec(l); return `- [${t === ' ' ? 'pendiente' : 'hecha'}] ${resto}`; });
 
   // Cómo retomar: la sección «Interrumpido en» si existe; si no, el final de la sesión.
   let retomar = [];
@@ -57,18 +59,23 @@ export function armarEstado(texto) {
     const resto = lineas.slice(inicio + 1);
     const fin = resto.findIndex((l) => /^##\s/u.test(l));
     const indices = (fin < 0 ? resto : resto.slice(0, fin))
-      .map((l, k) => (l.trim() === '' ? -1 : inicio + 1 + k)).filter((i) => i >= 0);
+      .map((l, k) => (l.trim() === '' || usadas.has(inicio + 1 + k) ? -1 : inicio + 1 + k)).filter((i) => i >= 0);
     retomar = tomar(indices.slice(0, 12));
   } else {
     const ultimas = lineas.map((l, i) => (l.trim() === '' || usadas.has(i) ? -1 : i)).filter((i) => i >= 0).slice(-8);
     retomar = tomar(ultimas);
   }
 
-  const seccion = (titulo, contenido, vacio) => [titulo, '', ...(contenido.length > 0 ? contenido : [vacio]), ''];
+  const seccion = (titulo, contenido = [], vacio = null) => [titulo, '', ...(contenido.length > 0 ? contenido : vacio ? [vacio] : []), ''];
   const estado = [
     '# Estado del proyecto', '',
     ...seccion('## Fase', fase, '(sin fase registrada: completala a mano)'),
-    ...seccion('## Cola', cola, '(sin tareas pendientes registradas)'),
+    ...seccion('## Tamaño'),
+    ...seccion('## Recorrido'),
+    ...seccion('## Plan de Claude'),
+    ...seccion('## Cola', cola, '<!-- sin tareas registradas -->'),
+    ...seccion('## Pruebas'),
+    ...seccion('## Preview'),
     ...seccion('## Cómo retomar', retomar, '(sin punto de retome registrado)'),
   ];
   while (estado.length > 0 && estado[estado.length - 1] === '') estado.pop();

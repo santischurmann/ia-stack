@@ -14,7 +14,7 @@ Se hace antes de elegir tecnología.
    - ¿Se repite?
    - ¿Tiene una regla o fórmula clara?
    - ¿Qué volumen maneja?
-3. Antes del veredicto, ronda de brainstormings sobre qué automatizar (`skills/brainstorm-egm.md`): siempre Opus; la persona elige.
+3. Antes del veredicto, ronda de brainstormings sobre qué automatizar (`skills/brainstorm-egm.md`): siempre nivel fuerte; la persona elige.
 4. Dá un veredicto por proceso: código a medida, código con IA puntual, o queda manual.
    Si dos veredictos son razonables, usá `skills/brainstorm-egm.md`: tres alternativas y la
    persona elige.
@@ -33,7 +33,7 @@ Se hace antes de elegir tecnología.
 Ninguno propio. Se aprueba junto con el research, al final de la fase 3 (aprobación 2).
 
 ## Modelo
-Nivel medio.
+Nivel medio; la ronda de brainstormings, en nivel fuerte.
 
 ## Preguntas
 - ¿En el diagnóstico CAIO (decidir qué se programa, qué se hace con IA y qué queda manual), qué veredicto lleva el proceso «<nombre del proceso>»? (una pregunta por proceso) — código a medida (recomendada) | código con IA puntual | queda manual

@@ -178,3 +178,62 @@ test('el respaldo no depende del original: borrar uno no toca al otro', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---- EGM F2 ronda 7: el ESTADO.md migrado pasa por parseEstado sin líneas inválidas ----
+test('ronda 7 · armarEstado: cola con estados válidos, fase primero, secciones de la plantilla', async () => {
+  const { armarEstado } = await import('../scripts/migrar.mjs');
+  const { parseEstado } = await import('../scripts/estado.mjs');
+  const sesion = [
+    '# Session', '', '**Feature slug:** facturacion-ejemplo', '**Goal:** emitir facturas', '**Status:** in progress', '',
+    '- [ ] escribir el test', '- [x] armar el contrato', '* [X] revisar', '',
+    '## Interrumpido en', '', '- Fase: 6 — Build', '- Falta: correr la suite', '',
+  ].join('\n');
+  const { estado, historial } = armarEstado(sesion);
+  const e = parseEstado(estado);
+  assert.deepEqual(e.invalidas, []);
+  assert.deepEqual(e.cola.map((t) => t.estado), ['pendiente', 'hecha', 'hecha']);
+  assert.equal(e.fase, 'Fase: 6 — Build');
+  const fase = estado.split('## Fase')[1].split('## ')[0];
+  assert.doesNotMatch(fase, /Goal|Status/u);
+  assert.match(historial, /\*\*Goal:\*\*/u);
+  const titulos = estado.split('\n').filter((l) => l.startsWith('## '));
+  assert.deepEqual(titulos, ['## Fase', '## Tamaño', '## Recorrido', '## Plan de Claude', '## Cola', '## Pruebas', '## Preview', '## Cómo retomar']);
+  assert.equal((estado.match(/Fase: 6 — Build/gu) ?? []).length, 1);
+  assert.deepEqual(parseEstado(armarEstado('').estado).invalidas, []);
+  assert.doesNotMatch(readFileSync(script, 'utf8'), /los gates leen el slug de la feature de ahí/u);
+  assert.match(readFileSync(script, 'utf8'), /los gates leen el slug de `\.ia-stack\/ESTADO\.md`/u);
+});
+
+test('ronda 7 · migrar en proceso: respaldo y runtime ya apartados ese día, archivo previo y retome sin sección', async () => {
+  const { armarEstado, migrar: migrarEn } = await import('../scripts/migrar.mjs');
+  assert.match(armarEstado('**Feature slug:** x\n\n- [ ] a\notra').estado, /## Cómo retomar\n\notra/u);
+  const cortado = armarEstado('## Interrumpido en\n\n- seguir acá\n## Notas\n\n- no va').estado;
+  assert.match(cortado, /## Cómo retomar\n\n- seguir acá\n$/u);
+  const ahora = new Date(2026, 0, 2, 9, 5);
+  const root = proyecto();
+  try {
+    mkdirSync(join(root, VIEJA, 'ia-stack-archive'));
+    mkdirSync(join(root, VIEJA, 'archivo', 'runtime-anterior-02-01-2026'), { recursive: true });
+    mkdirSync(join(root, `${VIEJA}.respaldo-02-01-2026`));
+    const r = migrarEn(root, ahora);
+    assert.equal(r.codigo, 0, r.error);
+    assert.ok(existsSync(join(root, `${VIEJA}.respaldo-02-01-2026-0905`)));
+    assert.ok(existsSync(join(root, '.ia-stack', 'ia-stack-archive')), 'con archivo/ previo no se renombra');
+    assert.ok(existsSync(join(root, '.ia-stack', 'archivo', 'runtime-anterior-02-01-2026-0905', 'scripts', 'gate.mjs')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  const otro = proyecto();
+  try {
+    mkdirSync(join(otro, VIEJA, 'ia-stack-archive'));
+    mkdirSync(join(otro, `${VIEJA}.respaldo-02-01-2026`));
+    mkdirSync(join(otro, `${VIEJA}.respaldo-02-01-2026-0905`));
+    assert.match(migrarEn(otro, ahora).error, /ya existe el respaldo/u);
+    rmSync(join(otro, `${VIEJA}.respaldo-02-01-2026-0905`), { recursive: true });
+    assert.equal(migrarEn(otro, ahora).codigo, 0);
+    assert.ok(existsSync(join(otro, '.ia-stack', 'archivo', 'runtime-anterior-02-01-2026')));
+    assert.ok(!existsSync(join(otro, '.ia-stack', 'ia-stack-archive')));
+  } finally {
+    rmSync(otro, { recursive: true, force: true });
+  }
+});

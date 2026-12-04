@@ -10,7 +10,7 @@ Dejar el proyecto sin residuos y anotar lo que costó más de lo esperado.
 ## Pasos
 1. Respaldo verificado antes de borrar nada: `git bundle create <carpeta-fuera-del-repo>/respaldo.bundle
    --all` y después `git bundle verify <carpeta-fuera-del-repo>/respaldo.bundle`.
-2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar`.
+2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar --tests <raíz del proyecto>`.
    Muestra cada carpeta y borra sólo las viejas; las que tienen un fuente adentro no se tocan.
    Capturas y builds de prueba que creaste, borralos nombrándolos uno por uno. Nunca fuentes ni
    archivos de la persona.

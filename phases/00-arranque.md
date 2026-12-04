@@ -47,9 +47,9 @@ Al final, el paso siguiente lo agrega Claude. No se escribe ningún documento.
 ## Gate
 El control obligatorio n.º 6, cupo y contexto (lista de controles: `SKILL.md` § Gates):
 un aviso que corre con cada mensaje tuyo (el hook UserPromptSubmit que deja `ventana.mjs`, con `context-guard.mjs`)
-avisa al 70 % del tope de mensajes: 120.000 tokens en el orquestador y 60.000 en una sesión anidada
-(los dos roles se definen en `contracts/sesiones.json`). Al 85 % del límite de uso de 5 h (no es la ventana de contexto)
-se frena todo lo que no sea la tarea en curso.
+avisa al 70 % del tope de mensajes (orquestador y sesión anidada, en `contracts/sesiones.json`).
+Orden de los topes: 120K/60K de mensajes = aviso de relevo; 180K = orden de handoff; 300K de ventana = compactación.
+Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, no un script: deja todo salvo la tarea en curso.
 
 ## Modelo
 Script. Si hay que leer algo a mano, nivel barato.
