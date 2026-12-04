@@ -6,7 +6,7 @@
 //   Exit 0 siempre: un hook de arranque nunca tumba la sesión.
 //
 // Imprime en stdout (el host lo suma al contexto): la orden de seguir el protocolo IA Stack y leer
-// `.ia-stack/runtime/SKILL.md`, el contenido de `.ia-stack/ESTADO.md` y el archivo de la fase en curso
+// `.ia-stack/runtime/SKILL.md` (con la regla de que las rutas de las fases están en `.ia-stack/runtime/`), el contenido de `.ia-stack/ESTADO.md` y el archivo de la fase en curso
 // (`.ia-stack/runtime/phases/NN-*.md`, con NN deducido de `## Fase` de ESTADO.md vía parseEstado).
 // Tope total: 9.500 caracteres. Claude Code corta en 10.000 caracteres lo que un hook suma al contexto; el margen
 // evita ese corte. Si se pasa, se recorta la fase (si ESTADO.md solo ya no entra, se recorta ESTADO.md y el aviso lo dice) y el aviso va en la primera línea,
@@ -44,7 +44,7 @@ export function contexto(proyecto) {
   const rutaEstado = join(base, 'ESTADO.md');
   const estado = existsSync(rutaEstado) ? readFileSync(rutaEstado, 'utf8') : null;
   const ruta = estado === null ? null : faseArchivo(proyecto, parseEstado(estado).fase);
-  let cabeza = 'OBLIGATORIO: este proyecto sigue el protocolo IA Stack. Antes de actuar, leé `.ia-stack/runtime/SKILL.md` y seguilo.\n\n';
+  let cabeza = 'OBLIGATORIO: este proyecto sigue el protocolo IA Stack. Antes de actuar, leé `.ia-stack/runtime/SKILL.md` y seguilo. En este proyecto, las rutas `scripts/`, `templates/`, `contracts/`, `skills/` y `phases/` de las fases están en `.ia-stack/runtime/`.\n\n';
   cabeza += estado === null ? '## ESTADO.md\n\n(sin ESTADO.md)\n\n' : `## ESTADO.md\n\n${estado.trimEnd()}\n\n`;
   if (ruta === null) {
     const texto = `${cabeza}## Fase en curso: no se pudo deducir\n`;

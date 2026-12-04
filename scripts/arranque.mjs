@@ -9,7 +9,8 @@
 // `remote`; «mantener la PC activa» → `keep-awake`; ninguno → `ninguna`). Sin él o con `ninguna`, sale 1 antes de leer el proyecto
 // (el script se frena y avisa), también en un proyecto nuevo, porque la sesión se corta si la PC duerme.
 //
-// Lee `.ia-stack/ESTADO.md`, `plan.json` (opcional; la lista de tareas, `.ia-stack/` o `docs/`, no el plan de Claude) y `LECCIONES.md` (opcional). Imprime fase y tamaño,
+// Lee `.ia-stack/ESTADO.md`, `plan.json` (la lista de tareas, no el plan de Claude: esquema `{tasks:[{status}]}`, `status: "done"` = hecha;
+// opcional; lo escribe quien use una lista de tareas en JSON; primero `.ia-stack/`, si falta o es inválido, `docs/`) y `LECCIONES.md` (opcional). Imprime fase y tamaño,
 // tareas en curso y pendientes, cupo, avisos (ventana ≥85 % = frenar lo no crítico; causas de lecciones
 // repetidas en 30 días; ventana de contexto u hooks sin aplicar, según `ventana.mjs`) y sesiones huérfanas. `--sesiones` recibe `[{id, tarea}]`.
 // Exit 0 ok (también sin ESTADO.md, o con la plantilla sin llenar: proyecto nuevo), 1 si falta la sesión activa
@@ -58,14 +59,15 @@ export function resumenArranque({ estado, ventana, semana, repetidas, huerfanas:
   return lineas;
 }
 
-function leerPlan(proyecto) {
+/** Avance de la lista de tareas: el primer plan.json válido (`.ia-stack/`, después `docs/`), o null. */
+export function leerPlan(proyecto) {
   for (const ruta of [join(proyecto, '.ia-stack', 'plan.json'), join(proyecto, 'docs', 'plan.json')]) {
     if (!existsSync(ruta)) continue;
     try {
       const tareas = JSON.parse(readFileSync(ruta, 'utf8')).tasks;
       if (Array.isArray(tareas)) return { total: tareas.length, hechas: tareas.filter((t) => t.status === 'done').length };
     } catch {
-      return null;
+      // JSON inválido: se sigue con el siguiente
     }
   }
   return null;

@@ -57,4 +57,4 @@ Scripts para los gates. Nivel fuerte para la revisión, en una sesión distinta 
 
 ## Preguntas
 - ¿Hay una tarea «en pausa»: publicamos igual? — no, terminarla antes (recomendada) | sí, publicar sin ella
-- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? — frenar y revisar en tu PC (recomendada) | subir otro arreglo, anotando la lección
+- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? (Si elegís revisar en tu PC: corrés las pruebas ahí con Claude, se arregla y recién después se sube.) — frenar y revisar en tu PC (recomendada) | subir otro arreglo, anotando la lección

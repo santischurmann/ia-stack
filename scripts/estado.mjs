@@ -1,7 +1,7 @@
 // estado.mjs — lectura de `.ia-stack/ESTADO.md` y fechas argentinas, compartidas por los scripts del
 // protocolo (arranque, tamano, aprobar, metricas, leccion). Sin dependencias.
 //
-// Formato de ESTADO.md (≤60 líneas): `## Fase`, `## Tamaño`, `## Cola` con líneas
+// Formato de ESTADO.md (≤60 líneas): `## Fase`, `## Tamaño`, `## Plan de Claude`, `## Cola` con líneas
 // `- [estado] tarea — dueño`, `## Cómo retomar`. Lo viejo se mueve a `historial.md`.
 
 export const MAX_LINEAS = 60;

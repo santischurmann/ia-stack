@@ -13,9 +13,9 @@ No hay un número tope de reglas: el protocolo tiene tope de líneas, así que p
 - Nada más. No leas las otras fases todavía (la excepción es la fase en curso, que ya cargó el hook).
 
 ## Pasos
-Los pasos los corre Claude; vos sólo aprobás lo que te pregunta. Al abrir la sesión, el hook
-`inicio.mjs` ya cargó el protocolo, `ESTADO.md` y la fase en curso. Rutas: `.ia-stack/runtime/...`
-en tu proyecto; `scripts/...` sólo si trabajás dentro del repo de IA Stack.
+Automático: solo la carga del hook. Los pasos los corre Claude con tu primer mensaje, sin que se lo pidas.
+El hook `inicio.mjs` ya cargó el protocolo, `ESTADO.md` y la fase en curso; vos sólo aprobás lo que te pregunta.
+Rutas: `.ia-stack/runtime/...` en tu proyecto; `scripts/...` sólo si trabajás dentro del repo de IA Stack.
 
 ### Antes:
 Si la PC se duerme, la sesión se corta a mitad del trabajo. Prendé una de estas dos en la configuración
@@ -23,20 +23,20 @@ de la pestaña Code de la app de escritorio de Claude: «mantener la PC activa»
 la PC no se duerme; «Remote Control» = seguir la sesión desde otro dispositivo. Claude también puede prenderlas
 con las herramientas de la app, que te piden permiso.
 
-1. Claude corre: `node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`
+1. Claude corre (en bash): `node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`
    (`keep-awake` en vez de `remote` si está esa). Sin una de las dos prendida,
    el script se frena y avisa, también en proyecto nuevo. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
    de la app que Claude ve con sus herramientas de sesiones; sin `--sesiones` no se detecta ninguna huérfana. Opcionales: `--ventana <pct>` y
    `--semana <pct>`, el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Si no hay `.ia-stack/ESTADO.md`, o está la plantilla sin llenar (cuenta como proyecto nuevo),
-   copiá `.ia-stack/runtime/templates/estado/` a `.ia-stack/`. Si además el cupo es «desconocido» y
-   la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía, preguntá el plan una vez
-   (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y anotalo ahí; el cupo no se estima. Ojo: `.ia-stack/plan.json` o `docs/plan.json` es otra cosa, la lista de tareas que lee el script.
-3. Si el script avisa huérfanas, archivalas desde la lista de sesiones de la app; si no hay
+   copiá `.ia-stack/runtime/templates/estado/` a `.ia-stack/`; sus marcadores `<...>` los llena la fase 1.
+3. Si el cupo es «desconocido» y la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía (proyecto nuevo o no),
+   preguntá el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y anotalo ahí; el cupo no se estima. Ojo: `.ia-stack/plan.json` o `docs/plan.json` es otra cosa, la lista de tareas que lee el script.
+4. Si el script avisa huérfanas, archivalas desde la lista de sesiones de la app; si no hay
    forma, cerrá esa sesión. Las «en pausa» no se tocan.
-4. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay,
+5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay,
    preguntale a la persona cuál pasa a regla y qué regla sale a cambio. Es el único lugar donde se muestran.
-5. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
+6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
    a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente.
 
 ## Entrega
@@ -46,9 +46,9 @@ Al final, el paso siguiente lo agrega Claude. No se escribe ningún documento.
 
 ## Gate
 El control obligatorio n.º 6, cupo y contexto (lista de controles: `SKILL.md` § Gates):
-el hook UserPromptSubmit que deja `ventana.mjs` corre `context-guard.mjs` con cada mensaje y
+un aviso que corre con cada mensaje tuyo (el hook UserPromptSubmit que deja `ventana.mjs`, con `context-guard.mjs`)
 avisa al 70 % del tope de mensajes: 120.000 tokens en el orquestador y 60.000 en una sesión anidada
-(los dos roles se definen en `contracts/sesiones.json`). Al 85 % de la ventana de 5 h
+(los dos roles se definen en `contracts/sesiones.json`). Al 85 % del límite de uso de 5 h (no es la ventana de contexto)
 se frena todo lo que no sea la tarea en curso.
 
 ## Modelo

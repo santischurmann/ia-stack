@@ -83,7 +83,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
 
 | Archivo | Lo escribe | Qué guarda |
 |---|---|---|
-| `ESTADO.md` (≤60 líneas) | la sesión principal | fase, tamaño, cola de tareas con dueño, cómo retomar |
+| `ESTADO.md` (≤60 líneas) | la sesión principal | fase, tamaño, Plan de Claude, cola de tareas con dueño, cómo retomar |
 | `APROBACIONES.md` | `scripts/aprobar.mjs` | texto literal de la persona, fecha, sha, sello encadenado |
 | `metricas.jsonl` | `scripts/metricas.mjs` | cupo y modelo por bloque |
 | `LECCIONES.md` | `scripts/leccion.mjs` | cada escalada y cada retrabajo |

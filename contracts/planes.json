@@ -35,7 +35,7 @@
   },
   "sin_herramienta": {
     "pregunta": "una vez, cuál es el plan",
-    "guarda_en": ".ia-stack/plan.json",
+    "guarda_en": "ESTADO.md § Plan de Claude",
     "cupo": "desconocido",
     "gate": "sólo avisa"
   }

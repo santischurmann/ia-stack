@@ -43,7 +43,7 @@ Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador a
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
 reescribe, porque es tuyo.
 
-Los comandos se ejecutan desde el proyecto:
+Los comandos se ejecutan desde el proyecto, en bash (en PowerShell, `--sesiones` va igual entre comillas simples):
 
 ```bash
 node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'
@@ -59,6 +59,8 @@ sesión desde otro dispositivo.
 Sin `--sesion-activa` o con `ninguna` el script se frena y avisa: prendé una de las dos y volvé a correrlo.
 
 ## Ventana de 300K y hooks de contexto
+
+Orden de los topes: 120K/60K de mensajes = aviso de relevo; 180K = orden de handoff; 300K de ventana = compactación.
 
 Toda sesión abierta en un proyecto instalado trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llena
 (`contracts/model-routing.json` § contexto). Una sesión anidada también, pero sólo si la app le
