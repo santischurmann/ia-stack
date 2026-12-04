@@ -34,7 +34,7 @@ test('fase 0 · dónde se prende, sin «sale 1» y con glosario', () => {
 
 test('preguntas sin jerga en las fases 2, 5 y 8', () => {
   assert.match(leer('phases/02-caio.md'), /- ¿.*CAIO \(.*\).*proceso .*\?/u);
-  assert.match(leer('phases/05-spec.md'), /la revisión número 10 del documento de especificación todavía encontró problemas/iu);
+  assert.match(leer('phases/05-spec.md'), /Llegamos al tope de 10 rondas de revisión de la spec/u);
   assert.match(leer('phases/08-publicar.md'), /- ¿Las pruebas automáticas fallaron otra vez después del arreglo: ¿?frenamos y revisamos en tu PC|las pruebas automáticas fallaron otra vez después del arreglo/iu);
 });
 

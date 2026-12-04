@@ -14,7 +14,7 @@
 // repetidas en 30 días; ventana de contexto u hooks sin aplicar, según `ventana.mjs`) y sesiones huérfanas. `--sesiones` recibe `[{id, tarea}]`.
 // Exit 0 ok (también sin ESTADO.md, o con la plantilla sin llenar: proyecto nuevo), 1 si falta la sesión activa
 // o si ESTADO.md pasa de 60 líneas, 2 uso incorrecto.
-// Si ESTADO.md tiene más de 60 líneas: archivá las tareas hechas y resumí el resto hasta bajar de 60, y volvé a correrlo.
+// Si ESTADO.md tiene más de 60 líneas: archivá las tareas hechas en .ia-stack/historial.md y resumí el resto hasta bajar de 60, y volvé a correrlo.
 // LÍMITE HONESTO: el cupo es el que le pasan por argumento; sin argumento dice «desconocido», nunca
 // lo estima. Una sesión huérfana sólo se detecta si quien invoca la lista en `--sesiones`.
 
@@ -23,7 +23,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { MAX_LINEAS, parseEstado } from './estado.mjs';
 import { causasRepetidas } from './leccion.mjs';
-import { planDeProyecto } from './ventana.mjs';
+import { comandoAplicar, planDeProyecto } from './ventana.mjs';
 
 export const UMBRAL_VENTANA = 85;
 export const SESIONES_ACTIVAS = ['remote', 'keep-awake', 'ninguna'];
@@ -76,7 +76,7 @@ export function avisoVentana(proyecto) {
   try {
     const plan = planDeProyecto(proyecto);
     if (plan.accion === 'invalido') return 'ventana: settings.local.json inválido';
-    return plan.faltan.length > 0 ? `ventana: falta ${plan.faltan.join(', ')} (node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .)` : null;
+    return plan.faltan.length > 0 ? `ventana: falta ${plan.faltan.join(', ')} (${comandoAplicar(proyecto)})` : null;
   } catch {
     return null;
   }
@@ -132,7 +132,7 @@ function main() {
   }
   const estado = parseEstado(textoEstado);
   if (estado.lineas > MAX_LINEAS) {
-    console.error(`REJECTED: ESTADO.md tiene ${estado.lineas} líneas, tope ${MAX_LINEAS}: mové lo viejo a .ia-stack/historial.md`);
+    console.error(`REJECTED: ESTADO.md tiene ${estado.lineas} líneas, tope ${MAX_LINEAS}: archivá las tareas hechas en .ia-stack/historial.md y resumí el resto hasta bajar de 60`);
     process.exit(1);
   }
   const rutaLecciones = join(proyecto, '.ia-stack', 'LECCIONES.md');

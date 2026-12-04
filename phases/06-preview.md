@@ -40,4 +40,4 @@ Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
 Nivel medio.
 
 ## Preguntas
-- ¿Tercera ronda de preview: cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto
+- ¿Tercera ronda de preview (tope de 3): cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto

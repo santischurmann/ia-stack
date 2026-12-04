@@ -50,14 +50,18 @@ node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote
 ```
 
 El valor de `--sesion-activa` sale de la configuración de la app de Claude (Code): `remote` si Remote
-Control está prendido, `keep-awake` si está «mantener la PC activa». 
+Control está prendido, `keep-awake` si está «mantener la PC activa». Las dos se prenden en la
+configuración de la app, pestaña Code de la app de escritorio, y sirven para que la sesión no se corte
+si la PC se duerme: «mantener la PC activa» la deja despierta; Remote Control además deja seguir la
+sesión desde otro dispositivo.
 Sin `--sesion-activa` o con `ninguna` el script se frena y avisa: prendé una de las dos y volvé a correrlo.
 
 ## Ventana de 300K y hooks de contexto
 
-Toda sesión abierta en un proyecto instalado (una anidada, sólo si el host le pasa `CLAUDE_CODE_AUTO_COMPACT_WINDOW`)
-trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llena
-(`contracts/model-routing.json` § contexto). Al instalar en un proyecto, el instalador corre `node .ia-stack/runtime/scripts/ventana.mjs aplicar` y deja en
+Toda sesión abierta en un proyecto instalado trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llena
+(`contracts/model-routing.json` § contexto). Una sesión anidada también, pero sólo si la app le
+pasa esa variable. Al instalar, el instalador corre
+`node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto <proyecto>` y deja en
 `.claude/settings.local.json` (el local, no el compartido); cada hook se registra sólo si su archivo está en el runtime:
 - `"env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000" }`: Claude Code compacta ahí. Un valor
   válido más chico (desde 100000) se respeta.
@@ -83,7 +87,7 @@ del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un te
 estricto, el instalador avisa `ventana no aplicada` y sigue. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
-en un subagente sólo cubre la variable. Los hooks corren con bash, también en Windows. Fuera de un
+en un subagente sólo cubre la variable. Los hooks corren con bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
 proyecto instalado, la variable se fija a mano en el `settings.json` propio. Los scripts de contexto salen
 siempre con 0 y no cierran la sesión solos.
 - **Codex:** `model_auto_compact_token_limit = 300000` y `model_reasoning_effort = "medium"` en `config.toml`, a mano.

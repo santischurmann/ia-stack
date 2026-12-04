@@ -4,7 +4,7 @@
 // Usage:
 //   node scripts/ventana.mjs check   [--proyecto <dir>]   # 0 = está todo · 1 · 2 = uso
 //   node scripts/ventana.mjs aplicar [--proyecto <dir>]   # 0 = quedó aplicado (o ya estaba) · 1 · 2
-//   Exit 1 = falta algo (sólo `check`), settings inválido, contrato sin ventana_max o no se pudo escribir.
+//   Exit 1 = falta algo (sólo `check`), settings inválido, contrato sin ventana_max o sin esfuerzo válido, o no se pudo escribir.
 //
 // Escribe `<dir>/.claude/settings.local.json` (el local, no el compartido) con cinco cosas:
 //   1. env.CLAUDE_CODE_AUTO_COMPACT_WINDOW = contexto.ventana_max del contrato: el host compacta ahí;
@@ -39,6 +39,8 @@ export const NIVELES_DEL_HOST = Object.freeze(['low', 'medium', 'high', 'xhigh',
 export const CMD_CONTEXTO = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/context-guard.mjs"';
 export const CMD_INICIO = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/inicio.mjs"';
 export const CMD_HANDOFF = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/handoff.mjs" mostrar --proyecto "$CLAUDE_PROJECT_DIR"';
+/** El comando que deja la ventana y los hooks en ese proyecto (la ruta va entre comillas). */
+export const comandoAplicar = (proyecto) => `node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto "${proyecto}"`;
 const MINIMO_DEL_HOST = 100000;
 const MAXIMO_DEL_HOST = 1000000;
 const INTENTOS = 3;
@@ -216,7 +218,7 @@ export function main(argv, { escribir = escribirAtomico, env = process.env, plan
     return 0;
   }
   if (args.comando === 'check') {
-    console.error(`REJECTED: falta ${plan.faltan.join(', ')} (node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .)`);
+    console.error(`REJECTED: falta ${plan.faltan.join(', ')} (${comandoAplicar(args.proyecto)})`);
     return 1;
   }
   const ruta = rutaSettings(args.proyecto);

@@ -38,4 +38,4 @@ Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectore
 chico esta fase no se recorre.
 
 ## Preguntas
-- ¿La revisión número 10 del documento de especificación todavía encontró problemas: qué hacemos? — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec
+- ¿Qué hacemos? Llegamos al tope de 10 rondas de revisión de la spec y siguen apareciendo problemas — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec

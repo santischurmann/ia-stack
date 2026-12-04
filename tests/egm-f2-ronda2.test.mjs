@@ -9,16 +9,16 @@ import test from 'node:test';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
-const RUTA_VENTANA = 'node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .';
+const RUTA_VENTANA = 'node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto';
 
 test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cada uno', () => {
   const t = leer('phases/00-arranque.md');
   assert.match(t, /pestaña Code/u);
   assert.match(t, /keep awake/u);
-  assert.match(t, /si la PC se duerme, la sesión se corta/u);
+  assert.match(t, /si la PC se duerme, la sesión se corta/iu);
   assert.match(t, /si la persona lo aprueba/u);
   assert.ok(t.includes('node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote'));
-  assert.match(t, /`scripts\/\.\.\.` sirve sólo desde el clon del paquete/u);
+  assert.match(t, /`scripts\/\.\.\.` sólo si trabajás dentro del repo de IA Stack/u);
   assert.match(t, /inicio\.mjs.*ya cargó/u);
   assert.match(t, /porcentaje de uso que muestra la app/u);
   assert.match(t, /cerrá esa sesión|archiv/u);
@@ -31,8 +31,8 @@ test('fase 5 · el tope de 10 rondas explicado', () => {
 });
 
 test('arranque y ventana · mandan a la ruta del runtime', () => {
-  assert.ok(leer('scripts/arranque.mjs').includes(RUTA_VENTANA));
-  assert.ok(leer('scripts/ventana.mjs').includes(`(${RUTA_VENTANA})`));
+  assert.ok(leer('scripts/arranque.mjs').includes('comandoAplicar(proyecto)'));
+  assert.ok(leer('scripts/ventana.mjs').includes(RUTA_VENTANA));
 });
 
 test('INSTALL · hooks condicionados, ruta con CLAUDE_PROJECT_DIR, freno y frase por hook', () => {

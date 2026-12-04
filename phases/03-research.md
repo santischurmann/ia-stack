@@ -14,7 +14,7 @@ usar hoy sin romper nada.
    le falta y la fuente con su fecha.
 2. Sólo grande: buscá las mejores prácticas del tipo de producto. Cada afirmación lleva su fuente.
    Sin fuente, se marca como hipótesis.
-3. Elegí el tipo de producto en `skills/stack.md` (datos en `contracts/stack-matrix.json`).
+3. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
    Presentá el recomendado y las alternativas con su «cuándo».
 4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
    la última versión estable y compatible. Si el radar no responde, anotá «no verificado»: no

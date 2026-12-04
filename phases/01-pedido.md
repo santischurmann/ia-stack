@@ -38,6 +38,6 @@ Chico con cambio visible: mostrá un boceto, pedí **«apruebo boceto v1»** y d
 Sesión principal. Nada se delega: la conversación con la persona no se reparte.
 
 ## Preguntas
-- ¿Toca plata, seguridad, autenticación o migra datos? — sí, al menos una (recomendada) | no, ninguna
-- ¿Qué enfoque tomamos? (si hay dos razonables) — equilibrado (recomendada) | mínimo | ambicioso | mezcla
+- ¿Toca plata, seguridad, autenticación o migra datos? (ante la duda, sí: activa el piso por riesgo) — sí, al menos una (recomendada) | no, ninguna
+- ¿Qué enfoque tomamos? (si hay dos razonables) — equilibrado, lo justo con margen (recomendada) | mínimo, lo menos que resuelve | ambicioso, más completo y más caro | mezcla, partes de cada uno
 - ¿El pedido en 3 líneas es lo que querés? — sí, coincide (recomendada) | no, corregir
