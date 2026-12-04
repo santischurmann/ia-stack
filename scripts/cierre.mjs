@@ -3,9 +3,10 @@
 //
 // Usage: node scripts/cierre.mjs [--repo DIR] [--aplicar]
 //   --repo: carpeta del repo a limpiar (por defecto, la carpeta actual).
+//   --aplicar: borra de verdad; sin esto sólo muestra la lista.
 //
 // Glosario corto:
-//   rama mergeada  = sus cambios ya están dentro de main (o master) y de la rama actual.
+//   rama mergeada  = sus cambios ya están dentro de main (si no existe, master) y de la rama actual.
 //   worktree       = una carpeta extra donde git tiene otra rama abierta a la vez.
 //   dry-run        = modo por defecto: sólo muestra la lista, no borra nada.
 //
@@ -13,19 +14,20 @@
 //   - Sin --aplicar: lista lo que se podría borrar y lo que conviene revisar. No toca nada.
 //   - Con --aplicar: borra SÓLO ramas locales mergeadas (git branch -d) y sus worktrees
 //     (git worktree remove, sin --force). Nunca toca ramas del remoto (origin), ni main, master o la actual.
-//   - «Ramas a revisar»: sin mergear y sin commits hace más de 7 días. Nunca se borran solas; si ya no
+//   - «Ramas a revisar»: sin mergear y con su último cambio guardado hace más de 7 días. Nunca se borran solas; si ya no
 //     sirven, las borra una persona a mano.
 //
 // Qué NUNCA borra:
 //   `git worktree remove` borra sin preguntar los archivos que git ignora (.gitignore). Por eso un worktree
 //   se conserva si tiene CUALQUIER archivo ignorado, salvo basura que se regenera sola: lo que está dentro de
 //   node_modules, __pycache__, .pytest_cache, coverage, dist, .next, .turbo o .cache, y los .pyc. Aun dentro
-//   de esas carpetas, .mq5, .mqh, .env*, .key, .pem, .set e .ini siempre protegen (son código fuente que no
+//   de esas carpetas, los archivos de MetaTrader (.mq4, .mq5, .mqh, .ex4, .ex5, .set), .env*, .key, .pem e .ini
+//   siempre protegen, y también un repo git metido adentro (son código fuente que no
 //   está en git, claves o configuración: si se pierden, no se recuperan). Si el worktree no se puede
 //   leer, también se conserva. La carpeta principal del repo nunca se borra. Ante la duda, conservar.
 //
 // Exit: 0 ok · 1 opción desconocida, falta un valor, no es repo git o no tiene main/master · 2 git se negó
-//   a borrar algo (queda listado como «no borrado»).
+//   a borrar algo (queda listado como «no borrado»; el resto se borró igual y no se perdió nada).
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 const PROTEGIDAS = new Set(['main', 'master']);
 const SIETE_DIAS = 7 * 86400000;
 const JUNK = /(^|\/)(node_modules|__pycache__|\.pytest_cache|coverage|dist|\.next|\.turbo|\.cache)(\/|$)|\.pyc$/i;
-const SIEMPRE_PROTEGE = /\.(mq5|mqh|key|pem|set|ini)$|(^|\/)\.env[^/]*$/i;
+const SIEMPRE_PROTEGE = /\.(mq4|mq5|mqh|ex4|ex5|key|pem|set|ini)$|(^|\/)\.env[^/]*$/i;
 const OPCIONES = new Set(['--repo', '--aplicar']);
 
 export function protegido(dir) {
@@ -41,7 +43,9 @@ export function protegido(dir) {
   const r = spawnSync('git', ['-C', dir, 'status', '--ignored', '--untracked-files=all', '--porcelain=v1', '-z'], { encoding: 'utf8' });
   if (r.status !== 0) return { motivo: 'no se pudo leer el worktree' };
   const ignorados = r.stdout.split('\0').filter((l) => l.startsWith('!! ')).map((l) => l.slice(3));
-  const valioso = ignorados.find((p) => SIEMPRE_PROTEGE.test(p) || !JUNK.test(p));
+  // Con --untracked-files=all git lista archivo por archivo; una entrada que termina en / es un repo
+  // anidado, cuyo contenido git no muestra: se conserva siempre.
+  const valioso = ignorados.find((p) => p.endsWith('/') || SIEMPRE_PROTEGE.test(p) || !JUNK.test(p));
   return valioso ? { motivo: `contiene el archivo ignorado ${valioso}` } : null;
 }
 
@@ -54,7 +58,8 @@ export function parseWorktrees(salida) {
 }
 
 export function candidatos({ ramas, worktrees, hoy = Date.now() }) {
-  const libre = (r) => !PROTEGIDAS.has(r.nombre) && !r.actual;
+  const principal = worktrees[0]?.rama;
+  const libre = (r) => !PROTEGIDAS.has(r.nombre) && !r.actual && r.nombre !== principal;
   const ramasBorrables = ramas.filter((r) => libre(r) && r.mergeada).map((r) => r.nombre);
   const ramasRevisar = ramas.filter((r) => libre(r) && !r.mergeada && hoy - r.ultimo > SIETE_DIAS).map((r) => r.nombre);
   const worktreesBorrables = worktrees.slice(1).filter((w) => ramasBorrables.includes(w.rama));
@@ -72,9 +77,10 @@ function leerRepo(repo) {
   const enHead = new Set(lista('HEAD'));
   const mergeadas = new Set(lista(base).filter((n) => enHead.has(n)));
   const actual = out('branch', '--show-current').trim();
-  const ramas = out('for-each-ref', '--format=%(refname:short)|%(committerdate:unix)', 'refs/heads')
+  // Tab como separador: git permite | en nombres de rama, pero no tabs.
+  const ramas = out('for-each-ref', '--format=%(refname:short)%09%(committerdate:unix)', 'refs/heads')
     .split(/\r?\n/).filter(Boolean).map((l) => {
-      const [nombre, t] = l.split('|');
+      const [nombre, t] = l.split('\t');
       return { nombre, mergeada: mergeadas.has(nombre), ultimo: Number(t) * 1000, actual: nombre === actual };
     });
   return { ramas, worktrees: parseWorktrees(out('worktree', 'list', '--porcelain')), git };
@@ -86,6 +92,7 @@ function main(argv) {
   if (desconocida) { console.error(`opción desconocida: ${desconocida}`); return 1; }
   const suelto = argv.find((a, i) => !a.startsWith('--') && !esValor(i));
   if (suelto) { console.error(`argumento suelto: ${suelto} (¿faltó --repo?)`); return 1; }
+  if (argv.filter((a, j) => a === '--repo' && !esValor(j)).length > 1) { console.error('--repo repetido: pasarlo una sola vez'); return 1; }
   const i = argv.indexOf('--repo');
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith('--'))) { console.error('falta el valor de --repo'); return 1; }
   const repo = i >= 0 ? argv[i + 1] : process.cwd();

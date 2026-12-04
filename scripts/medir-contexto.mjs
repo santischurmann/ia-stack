@@ -6,11 +6,12 @@
 // Usage: node scripts/medir-contexto.mjs [--home DIR] [--proyecto DIR] [--check]
 //   --home: carpeta personal donde está .claude (por defecto, la del usuario actual).
 //   --proyecto: carpeta del proyecto a medir (por defecto, la carpeta actual).
+//   --check: con problemas en los conectores sale 1 (útil en automatizaciones); sin esto sólo avisa.
 //
 // Qué mide (cada archivo o carpeta es un «bloque»; tokens ≈ bytes / 4):
 //   ~/.claude/CLAUDE.md · CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md y AGENTS.md del proyecto ·
 //   los archivos que el CLAUDE.md raíz del proyecto importa con @ruta o @~/ruta (un nivel) · .claude/rules/*.md · .ia-stack/ESTADO.md ·
-//   la memoria automática (~/.claude/projects/<ruta del proyecto con guiones>/memory/*.md; ej. C:\\x\\y → C--x-y) ·
+//   la memoria automática (sólo el índice ~/.claude/projects/<ruta del proyecto con guiones>/memory/MEMORY.md; ej. C:\\x\\y → C--x-y) ·
 //   .claude/memory/*.md del proyecto.
 //
 // Conectores: un conector es un servidor MCP (un programa que le suma herramientas a la IA) declarado en
@@ -46,34 +47,44 @@ const leer = (ruta) => {
 function leerJson(ruta) {
   const t = leer(ruta);
   if (t === null) return undefined;
-  try { return JSON.parse(t); } catch { return { invalido: ruta }; }
+  // El Bloc de notas de Windows puede guardar un BOM al principio: no es un error de sintaxis.
+  try { return JSON.parse(t.replace(/^﻿/, '')); } catch { return { invalido: ruta }; }
 }
 
 function carpeta(ruta) {
-  if (!existsSync(ruta) || !statSync(ruta).isDirectory()) return null;
-  return readdirSync(ruta).filter((n) => n.endsWith('.md')).map((n) => leer(join(ruta, n)) ?? '').join('');
+  let nombres;
+  try { nombres = readdirSync(ruta); } catch { return null; }
+  return nombres.filter((n) => /\.md$/i.test(n)).map((n) => leer(join(ruta, n)) ?? '').join('');
 }
 
-function imports(texto, base, home) {
+// `yaContados`: rutas que ya son un bloque propio; importarlas no las suma dos veces.
+function imports(texto, base, home, yaContados) {
   if (!texto) return null;
-  const ruta = (r) => (r.startsWith('~/') ? join(home, r.slice(2)) : resolve(base, r));
+  const ruta = (r) => (/^~[\\/]/.test(r) ? join(home, r.slice(2)) : resolve(base, r));
   // Lo que está en bloques de código o entre comillas invertidas es ejemplo, no import.
   const limpio = texto.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
-  return [...limpio.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => leer(ruta(m[1])) ?? '').join('');
+  const rutas = [...limpio.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => ruta(m[1].replace(/[,;:.)]+$/, '')));
+  return [...new Set(rutas)].filter((r) => !yaContados.includes(r)).map((r) => leer(r) ?? '').join('');
 }
 
 export function medir({ home = homedir(), proyecto = process.cwd() } = {}) {
-  const claudeMd = leer(join(proyecto, 'CLAUDE.md'));
+  const p = (...r) => resolve(proyecto, ...r);
+  const propios = {
+    global: join(home, '.claude', 'CLAUDE.md'), claude: p('CLAUDE.md'), dotClaude: p('.claude', 'CLAUDE.md'),
+    local: p('CLAUDE.local.md'), agents: p('AGENTS.md'), estado: p('.ia-stack', 'ESTADO.md'),
+  };
+  const claudeMd = leer(propios.claude);
   const fuentes = [
-    ['CLAUDE.md global', leer(join(home, '.claude', 'CLAUDE.md'))],
+    ['CLAUDE.md global', leer(propios.global)],
     ['CLAUDE.md proyecto', claudeMd],
-    ['imports @ de CLAUDE.md', imports(claudeMd, proyecto, home)],
-    ['.claude/CLAUDE.md proyecto', leer(join(proyecto, '.claude', 'CLAUDE.md'))],
-    ['CLAUDE.local.md', leer(join(proyecto, 'CLAUDE.local.md'))],
-    ['AGENTS.md proyecto', leer(join(proyecto, 'AGENTS.md'))],
-    ['.claude/rules', carpeta(join(proyecto, '.claude', 'rules'))],
-    ['ESTADO.md', leer(join(proyecto, '.ia-stack', 'ESTADO.md'))],
-    ['memoria automática', carpeta(join(home, '.claude', 'projects', slug(resolve(proyecto)), 'memory'))],
+    ['imports @ de CLAUDE.md', imports(claudeMd, proyecto, home, Object.values(propios))],
+    ['.claude/CLAUDE.md proyecto', leer(propios.dotClaude)],
+    ['CLAUDE.local.md', leer(propios.local)],
+    ['AGENTS.md proyecto', leer(propios.agents)],
+    ['.claude/rules', carpeta(p('.claude', 'rules'))],
+    ['ESTADO.md', leer(propios.estado)],
+    // Al arrancar se carga sólo el índice MEMORY.md; los demás archivos de memoria se leen bajo demanda.
+    ['memoria automática', leer(join(home, '.claude', 'projects', slug(resolve(proyecto)), 'memory', 'MEMORY.md'))],
     ['memoria del proyecto', carpeta(join(proyecto, '.claude', 'memory'))],
   ];
   const bloques = fuentes

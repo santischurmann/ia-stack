@@ -283,3 +283,40 @@ test('EGM3: argumento suelto sin -- (olvidar --repo) sale 1 sin borrar', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /argumento suelto: C:\/algo/);
 });
+
+test('EGM4: un .ex5 compilado dentro de dist/ protege el worktree', () => {
+  const { dir } = repoConIgnorado('dist/EA.ex5', 'dist/\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /se conserva .*dist\/EA\.ex5/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM4: un repo anidado dentro de node_modules protege (git no muestra su contenido)', () => {
+  const { dir } = repoConIgnorado(null, 'node_modules/\n');
+  const anidado = join(dir, 'wt', 'node_modules', 'pkg');
+  mkdirSync(anidado, { recursive: true });
+  spawnSync('git', ['init', '-q'], { cwd: anidado });
+  writeFileSync(join(anidado, 'EA.mq5'), '//');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /se conserva .*node_modules\/pkg\//);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM4: desde un worktree secundario, la rama del worktree principal no es borrable', () => {
+  const { dir, git } = repoConIgnorado(null, 'x\n');
+  git('branch', 'x');
+  git('checkout', '-q', 'x');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', join(dir, 'wt')], { encoding: 'utf8' });
+    assert.match(r.stdout, /mergeadas\): (?!.*\bx\b)/);
+    assert.doesNotMatch(r.stdout, /mergeadas\):.*\bx\b/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM4: --repo repetido sale 1', () => {
+  const r = spawnSync(process.execPath, [script, '--repo', 'a', '--repo', 'b'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--repo repetido/);
+});

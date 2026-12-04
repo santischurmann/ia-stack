@@ -321,3 +321,43 @@ test('EGM3: argumento suelto sin -- sale 1', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /argumento suelto: C:\/algo/);
 });
+
+test('EGM4: un JSON con BOM (Bloc de notas) se lee bien', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '﻿' + JSON.stringify({ permitidos: ['neon', 'vercel', 'notion'] }));
+    const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /todos dentro/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM4: la memoria automática cuenta sólo MEMORY.md (lo demás se lee bajo demanda)', () => {
+  const f = fixture();
+  try {
+    const mem = join(f.home, '.claude', 'projects', slug(f.proyecto), 'memory');
+    mkdirSync(mem, { recursive: true });
+    writeFileSync(join(mem, 'MEMORY.md'), 'm'.repeat(40));
+    writeFileSync(join(mem, 'otra.md'), 'o'.repeat(4000));
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === 'memoria automática').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM4: un import de un archivo que ya es bloque propio no se cuenta dos veces; la puntuación final no rompe el import', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, 'AGENTS.md'), 'g'.repeat(40));
+    writeFileSync(join(f.proyecto, 'reglas'), 'r'.repeat(40));
+    writeFileSync(join(f.proyecto, 'CLAUDE.md'), 'ver @AGENTS.md y @reglas,');
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === 'imports @ de CLAUDE.md').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM4: .claude/rules cuenta también .MD en mayúsculas', () => {
+  const f = fixture();
+  try {
+    mkdirSync(join(f.proyecto, '.claude', 'rules'), { recursive: true });
+    writeFileSync(join(f.proyecto, '.claude', 'rules', 'A.MD'), 'a'.repeat(40));
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === '.claude/rules').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
