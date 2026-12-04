@@ -11,6 +11,10 @@
 
 <chico | medio | grande>
 
+## Plan de Claude
+
+<!-- free | pro | max | team | api (contracts/planes.json); lo anota la fase 0 si el host no lo informa -->
+
 ## Cola
 
 <!-- Una línea por tarea: - [estado] tarea — dueño

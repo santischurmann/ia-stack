@@ -46,8 +46,10 @@ reescribe, porque es tuyo.
 Los comandos se ejecutan desde el proyecto:
 
 ```bash
-node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote
+node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'
 ```
+
+`--sesiones` es opcional: es la lista de sesiones de la app (plantilla); sin ella no se detectan huérfanas.
 
 El valor de `--sesion-activa` sale de la configuración de la app de Claude (Code): `remote` si Remote
 Control está prendido, `keep-awake` si está «mantener la PC activa». Las dos se prenden en la
@@ -60,8 +62,8 @@ Sin `--sesion-activa` o con `ninguna` el script se frena y avisa: prendé una de
 
 Toda sesión abierta en un proyecto instalado trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llena
 (`contracts/model-routing.json` § contexto). Una sesión anidada también, pero sólo si la app le
-pasa esa variable. Al instalar, el instalador corre
-`node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto <proyecto>` y deja en
+pasa esa variable. Al instalar, el instalador corre `ventana.mjs aplicar`:
+`node "<proyecto>/.ia-stack/runtime/scripts/ventana.mjs" aplicar --proyecto "<proyecto>"` y deja en
 `.claude/settings.local.json` (el local, no el compartido); cada hook se registra sólo si su archivo está en el runtime:
 - `"env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000" }`: Claude Code compacta ahí. Un valor
   válido más chico (desde 100000) se respeta.

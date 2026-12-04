@@ -17,8 +17,8 @@ test('fase 0 · MAJOR: Gate 6 con el hook y el tope; huérfanas con --sesiones',
   const t = leer('phases/00-arranque.md');
   assert.doesNotMatch(t, /node scripts\/context-guard\.mjs/u);
   assert.match(t, /hook UserPromptSubmit que deja `?ventana\.mjs`?/u);
-  assert.match(t, /70 % del tope de mensajes \(orquestador 120K, sesión anidada 60K\)/u);
-  assert.ok(t.includes("--sesiones '[{id,tarea}]'"));
+  assert.match(t, /70 % del tope de mensajes: 120\.000 tokens en el orquestador y 60\.000 en una sesión anidada/u);
+  assert.ok(t.includes(`--sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`));
   assert.match(t, /sin `--sesiones` no se detecta ninguna/u);
 });
 
@@ -53,7 +53,7 @@ test('arranque y ventana · cabecera y mensaje iguales, sugerencia con la ruta p
   const a = leer('scripts/arranque.mjs');
   const frase = 'archivá las tareas hechas en .ia-stack/historial.md y resumí el resto hasta bajar de 60';
   assert.equal(a.split(frase).length - 1, 2, 'cabecera y mensaje');
-  assert.equal(comandoAplicar('/x y/p'), 'node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto "/x y/p"');
+  assert.equal(comandoAplicar('/x y/p'), 'node "/x y/p/.ia-stack/runtime/scripts/ventana.mjs" aplicar --proyecto "/x y/p"');
   assert.doesNotMatch(a, /aplicar --proyecto \.\)/u);
   const v = leer('scripts/ventana.mjs');
   assert.doesNotMatch(v, /aplicar --proyecto \.\)/u);
@@ -62,7 +62,7 @@ test('arranque y ventana · cabecera y mensaje iguales, sugerencia con la ruta p
 
 test('INSTALL · ventana como en los instaladores, opciones, paréntesis simple y bash explicado', () => {
   const t = leer('INSTALL.md');
-  assert.ok(t.includes('node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto <proyecto>'));
+  assert.ok(t.includes('node "<proyecto>/.ia-stack/runtime/scripts/ventana.mjs" aplicar --proyecto "<proyecto>"'));
   assert.ok(leer('scripts/install.sh').includes('ventana.mjs" aplicar --proyecto'));
   assert.match(t, /pestaña Code/u);
   assert.match(t, /para que la sesión no se corte/u);

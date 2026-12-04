@@ -9,14 +9,14 @@ import test from 'node:test';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
-const RUTA_VENTANA = 'node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto';
+const RUTA_VENTANA = '/.ia-stack/runtime/scripts/ventana.mjs\" aplicar --proyecto';
 
 test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cada uno', () => {
   const t = leer('phases/00-arranque.md');
   assert.match(t, /pestaña Code/u);
   assert.match(t, /keep awake/u);
   assert.match(t, /si la PC se duerme, la sesión se corta/iu);
-  assert.match(t, /si la persona lo aprueba/u);
+  assert.match(t, /que te piden permiso/u);
   assert.ok(t.includes('node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote'));
   assert.match(t, /`scripts\/\.\.\.` sólo si trabajás dentro del repo de IA Stack/u);
   assert.match(t, /inicio\.mjs.*ya cargó/u);

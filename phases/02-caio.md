@@ -36,4 +36,4 @@ Ninguno propio. Se aprueba junto con el research, al final de la fase 3 (aprobac
 Nivel medio.
 
 ## Preguntas
-- ¿En el diagnóstico CAIO (decidir qué se programa, qué se hace con IA y qué queda manual), qué veredicto lleva el proceso «<nombre del proceso>»? — código a medida (recomendada) | código con IA puntual | queda manual
+- ¿En el diagnóstico CAIO (decidir qué se programa, qué se hace con IA y qué queda manual), qué veredicto lleva el proceso «<nombre del proceso>»? (una pregunta por proceso) — código a medida (recomendada) | código con IA puntual | queda manual

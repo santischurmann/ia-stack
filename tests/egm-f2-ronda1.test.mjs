@@ -26,7 +26,7 @@ test('instaladores · el comentario dice tres hooks', () => {
 
 test('fase 0 · dónde se prende, sin «sale 1» y con glosario', () => {
   const t = leer('phases/00-arranque.md');
-  assert.match(t, /configuración de la app de Claude \(Code\)/u);
+  assert.match(t, /configuración\s+de la pestaña Code de la app de escritorio de Claude/u);
   assert.match(t, /el script se frena y avisa/u);
   assert.doesNotMatch(t, /sale 1/u);
   assert.match(t, /Glosario: .*cupo.*huérfana.*tamaño/u);

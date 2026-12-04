@@ -21,6 +21,8 @@
 // `hooks: sin runtime instalado, no se registran`. Una variable válida y menor que la ventana se respeta (gasta menos); los
 // hooks ajenos, las demás claves, su orden y el fin de línea del archivo se conservan.
 //
+// Lee la copia del contrato que tiene el runtime (`contracts/model-routing.json` junto al script); se actualiza al reinstalar.
+//
 // LÍMITES HONESTOS: no comprueba que el host lea el archivo ni que compacte. Un settings.local.json
 // con comentarios no es JSON estricto: se informa y no se toca; igual si existe y no se puede leer. No escribe en `settings.json`
 // compartido ni en la configuración global: eso impondría la ventana a otras personas o proyectos.
@@ -40,7 +42,7 @@ export const CMD_CONTEXTO = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts
 export const CMD_INICIO = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/inicio.mjs"';
 export const CMD_HANDOFF = 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/handoff.mjs" mostrar --proyecto "$CLAUDE_PROJECT_DIR"';
 /** El comando que deja la ventana y los hooks en ese proyecto (la ruta va entre comillas). */
-export const comandoAplicar = (proyecto) => `node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto "${proyecto}"`;
+export const comandoAplicar = (proyecto) => `node "${proyecto}/.ia-stack/runtime/scripts/ventana.mjs" aplicar --proyecto "${proyecto}"`;
 const MINIMO_DEL_HOST = 100000;
 const MAXIMO_DEL_HOST = 1000000;
 const INTENTOS = 3;

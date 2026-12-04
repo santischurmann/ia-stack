@@ -9,11 +9,11 @@
 // `remote`; «mantener la PC activa» → `keep-awake`; ninguno → `ninguna`). Sin él o con `ninguna`, sale 1 antes de leer el proyecto
 // (el script se frena y avisa), también en un proyecto nuevo, porque la sesión se corta si la PC duerme.
 //
-// Lee `.ia-stack/ESTADO.md`, `plan.json` (opcional) y `LECCIONES.md` (opcional). Imprime fase y tamaño,
+// Lee `.ia-stack/ESTADO.md`, `plan.json` (opcional; la lista de tareas, `.ia-stack/` o `docs/`, no el plan de Claude) y `LECCIONES.md` (opcional). Imprime fase y tamaño,
 // tareas en curso y pendientes, cupo, avisos (ventana ≥85 % = frenar lo no crítico; causas de lecciones
 // repetidas en 30 días; ventana de contexto u hooks sin aplicar, según `ventana.mjs`) y sesiones huérfanas. `--sesiones` recibe `[{id, tarea}]`.
 // Exit 0 ok (también sin ESTADO.md, o con la plantilla sin llenar: proyecto nuevo), 1 si falta la sesión activa
-// o si ESTADO.md pasa de 60 líneas, 2 uso incorrecto.
+// o si ESTADO.md pasa de 60 líneas, 2 uso incorrecto. Los errores de uso (exit 2) tienen prioridad: se informan antes que el 1.
 // Si ESTADO.md tiene más de 60 líneas: archivá las tareas hechas en .ia-stack/historial.md y resumí el resto hasta bajar de 60, y volvé a correrlo.
 // LÍMITE HONESTO: el cupo es el que le pasan por argumento; sin argumento dice «desconocido», nunca
 // lo estima. Una sesión huérfana sólo se detecta si quien invoca la lista en `--sesiones`.

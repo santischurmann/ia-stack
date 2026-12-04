@@ -73,7 +73,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
 
 ## Cupo
 - La fase 0 lee plan y cupo con la herramienta del host. Si no hay, pregunta el plan una vez
-  (`.ia-stack/plan.json`) y el cupo queda «desconocido»: nunca se estima.
+  y lo anota en `## Plan de Claude` de `ESTADO.md` (`plan.json` es la lista de tareas), y el cupo queda «desconocido»: nunca se estima.
 - Al 85 % de la ventana de 5 horas se frena lo que no sea la tarea en curso y se avisa la hora de reinicio.
 - Ritmo (`ritmoPresupuesto`): va encima si lo gastado de la semana pasa de 14 % por día desde el
   reinicio semanal, o lo de la ventana de 5 h, de 20 % por hora. Encima, medio baja a barato o espera,
