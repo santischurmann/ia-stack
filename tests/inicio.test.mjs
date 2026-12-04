@@ -12,7 +12,7 @@ import test from 'node:test';
 import { TOPE_TOKENS, contexto, faseArchivo, main } from '../scripts/inicio.mjs';
 
 const script = join(dirname(dirname(fileURLToPath(import.meta.url))), 'scripts', 'inicio.mjs');
-const ESTADO = '# Estado\n\n## Fase\n\n**Feature slug:** demo\n7 — build\n\n## Tamaño\n\nchico\n\n## Cola\n\n- [en curso] hacer algo — Santi\n';
+const ESTADO = '# Estado\n\n## Fase\n\n**Feature slug:** demo\n7 — build\n\n## Tamaño\n\nchico\n\n## Cola\n\n- [en curso] hacer algo — ana\n';
 const tokens = (s) => Math.ceil(Buffer.byteLength(s, 'utf8') / 4);
 
 function conProyecto(cb, { estado = ESTADO, fase = '# Fase 7 — build\nconstruí con test rojo\n', ia = true } = {}) {
@@ -43,7 +43,7 @@ test('contexto · incluye la orden de protocolo, ESTADO y la fase, y entra en 6K
     const c = contexto(dir);
     assert.match(c, /protocolo IA Stack/u);
     assert.ok(c.includes('.ia-stack/runtime/SKILL.md'));
-    assert.ok(c.includes('- [en curso] hacer algo — Santi'));
+    assert.ok(c.includes('- [en curso] hacer algo — ana'));
     assert.ok(c.includes('construí con test rojo'));
     assert.ok(tokens(c) <= TOPE_TOKENS);
     assert.equal(TOPE_TOKENS, 6000);
