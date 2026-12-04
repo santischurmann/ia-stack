@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { candidatos, parseWorktrees, tieneIrremplazables } from '../scripts/cierre.mjs';
+import { candidatos, parseWorktrees, protegido } from '../scripts/cierre.mjs';
 
 const script = join(dirname(dirname(fileURLToPath(import.meta.url))), 'scripts', 'cierre.mjs');
 const HOY = Date.parse('2026-12-04T12:00:00Z');
@@ -34,15 +34,6 @@ test('candidatos: ramas mergeadas y ramas sin commits hace >7 días; nunca main 
   assert.deepEqual(r.worktreesBorrables, ['/r/wt/a']);
 });
 
-test('tieneIrremplazables detecta .mq5, .mqh y .env aunque estén ignorados por git', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'cierre-irr-'));
-  try {
-    assert.equal(tieneIrremplazables(dir), false);
-    mkdirSync(join(dir, 'sub', 'hondo'), { recursive: true });
-    writeFileSync(join(dir, 'sub', 'hondo', 'EA.mq5'), '//');
-    assert.equal(tieneIrremplazables(dir), true);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
 
 test('CLI en un repo real sin basura: dry-run y sale 0', () => {
   const dir = mkdtempSync(join(tmpdir(), 'cierre-'));
@@ -65,18 +56,6 @@ test('parseWorktrees: HEAD separado no tiene rama', () => {
   assert.deepEqual(parseWorktrees('worktree /r\nHEAD a\ndetached\n'), [{ ruta: '/r', rama: null }]);
 });
 
-test('tieneIrremplazables: carpeta inexistente es false; salta node_modules; ve .env', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'cierre-irr2-'));
-  try {
-    assert.equal(tieneIrremplazables(join(dir, 'no')), false);
-    mkdirSync(join(dir, 'node_modules'));
-    writeFileSync(join(dir, 'node_modules', 'x.mq5'), '');
-    writeFileSync(join(dir, 'a.txt'), '');
-    assert.equal(tieneIrremplazables(dir), false);
-    writeFileSync(join(dir, '.env.local'), '');
-    assert.equal(tieneIrremplazables(dir), true);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
 
 function repoConWorktree(fuente) {
   const dir = mkdtempSync(join(tmpdir(), 'cierre-ap-'));
@@ -131,4 +110,92 @@ test('CLI: rama mergeada en la base pero no en la rama actual no figura como bor
     const linea = r.stdout.split('\n').find((l) => l.startsWith('ramas borrables'));
     assert.doesNotMatch(linea, /solo-en-master/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+function repoConIgnorado(nombre, contenidoIgnore) {
+  const dir = mkdtempSync(join(tmpdir(), 'cierre-ig-'));
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  writeFileSync(join(dir, '.gitignore'), contenidoIgnore);
+  git('add', '.');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'a');
+  git('worktree', 'add', '-q', '-b', 'hecha', join(dir, 'wt'));
+  if (nombre) { mkdirSync(dirname(join(dir, 'wt', nombre)), { recursive: true }); writeFileSync(join(dir, 'wt', nombre), 'x'); }
+  return { dir, git };
+}
+
+test('P0: cualquier ignorado que no sea junk regenerable protege el worktree (ej. .key)', () => {
+  const { dir, git } = repoConIgnorado('config/cliente.key', '*.key\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+    assert.match(r.stdout, /CONSERVADOS.*config\/cliente\.key/s);
+    assert.ok(existsSync(join(dir, 'wt', 'config', 'cliente.key')));
+    assert.notEqual(git('branch', '--list', 'hecha').stdout.trim(), '');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('P0: junk regenerable ignorado (node_modules, __pycache__) no protege', () => {
+  const { dir } = repoConIgnorado('node_modules/x/i.js', 'node_modules/\n__pycache__/\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /worktrees borrables: .*wt/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('P0: si no se puede leer el worktree, se conserva', () => {
+  assert.deepEqual(protegido(join(tmpdir(), 'no-existe-' + Date.now())), { motivo: 'no se pudo leer el worktree' });
+});
+
+test('P1: si git se niega a borrar, lo informa y sale 2', () => {
+  const { dir, git } = repoConIgnorado(null, '');
+  try {
+    writeFileSync(join(dir, 'wt', 'sucio.txt'), 'x');
+    git('-C', join(dir, 'wt'), 'add', 'sucio.txt');
+    const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+    assert.match(r.stdout, /CONSERVADOS|no borrado/);
+    assert.notEqual(git('branch', '--list', 'hecha').stdout.trim(), '');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('P1: --repo que no es un repo git sale 1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cierre-nogit-'));
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no es un repo git/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('P1: --repo sin valor sale 1 sin borrar', () => {
+  const r = spawnSync(process.execPath, [script, '--repo', '--aplicar'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /falta el valor de --repo/);
+});
+
+test('P1: corre aunque la ruta del script venga con la unidad en minúscula', { skip: process.platform !== 'win32' }, () => {
+  const ruta = script[0].toLowerCase() + script.slice(1);
+  const r = spawnSync(process.execPath, [ruta, '--repo', '--x'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+});
+
+test('P0: carpeta existente que git no puede leer se conserva', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cierre-ng-'));
+  try { assert.deepEqual(protegido(dir), { motivo: 'no se pudo leer el worktree' }); }
+  finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('P1: worktree bloqueado (git worktree lock) → «no borrado» y exit 2', () => {
+  const { dir, git } = repoConIgnorado(null, '');
+  try {
+    git('worktree', 'lock', join(dir, 'wt'));
+    const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stdout, /no borrado: .*wt/);
+  } finally { git('worktree', 'unlock', join(dir, 'wt')); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('guarda de main: importado con argv[1] inexistente no ejecuta main', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)}); console.log('ok')`, 'no-existe'], { encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /^ok/);
 });

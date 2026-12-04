@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { medir, conectoresFuera, tokens } from '../scripts/medir-contexto.mjs';
@@ -113,4 +113,69 @@ test('CLI sin --proyecto ni --home mide la carpeta actual', () => {
     assert.equal(r.status, 0);
     assert.match(r.stdout, /TOTAL/);
   } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('P1: contrato con permitidos no-array es inválido y --check sale 1', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), JSON.stringify({ permitidos: 'neon,vercel,notion' }));
+    const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /contrato inválido/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('P1: JSON roto da mensaje claro; con --check sale 1, sin --check 0', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.mcp.json'), '{');
+    const c = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(c.status, 1);
+    assert.match(c.stdout, /JSON inválido/);
+    assert.doesNotMatch(c.stderr, /SyntaxError/);
+    const s = spawnSync(process.execPath, [script, '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(s.status, 0);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('P1: un directorio llamado x.md en memory no rompe la medición', () => {
+  const f = fixture();
+  try {
+    mkdirSync(join(f.proyecto, '.claude', 'memory', 'x.md'), { recursive: true });
+    assert.ok(Number.isInteger(medir({ home: f.home, proyecto: f.proyecto }).total));
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('P1: cuenta CLAUDE.local.md y .claude/CLAUDE.md del proyecto', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, 'CLAUDE.local.md'), 'l'.repeat(40));
+    mkdirSync(join(f.proyecto, '.claude'), { recursive: true });
+    writeFileSync(join(f.proyecto, '.claude', 'CLAUDE.md'), 'c'.repeat(80));
+    const r = medir({ home: f.home, proyecto: f.proyecto });
+    assert.equal(r.bloques.find((b) => b.nombre === 'CLAUDE.local.md').tokens, 10);
+    assert.equal(r.bloques.find((b) => b.nombre === '.claude/CLAUDE.md proyecto').tokens, 20);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('P1: flag sin valor sale 1', () => {
+  const r = spawnSync(process.execPath, [script, '--proyecto', '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /falta el valor de --proyecto/);
+});
+
+test('P1: contrato inválido sin --check avisa y sale 0', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), JSON.stringify({ permitidos: 'neon' }));
+    const r = spawnSync(process.execPath, [script, '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /contrato inválido/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('guarda de main: importado con argv[1] inexistente no ejecuta main', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)}); console.log('ok')`, 'no-existe'], { encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /^ok/);
 });
