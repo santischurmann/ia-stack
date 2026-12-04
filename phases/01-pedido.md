@@ -35,3 +35,8 @@ Chico con cambio visible: mostrá un boceto, pedí **«apruebo boceto v1»** y d
 
 ## Modelo
 Sesión principal. Nada se delega: la conversación con la persona no se reparte.
+
+## Preguntas
+- ¿Toca plata, seguridad, autenticación o migra datos? — sí, al menos una (recomendada) | no, ninguna
+- ¿Qué enfoque tomamos? (si hay dos razonables) — equilibrado (recomendada) | mínimo | ambicioso | mezcla
+- ¿El pedido en 3 líneas es lo que querés? — sí, coincide (recomendada) | no, corregir

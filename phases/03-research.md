@@ -36,3 +36,6 @@ contracts/stack-matrix.json`. Más la aprobación 2.
 
 ## Modelo
 Script para el radar. Nivel barato para leer y resumir fuentes.
+
+## Preguntas
+- ¿Qué tipo de producto y stack usamos? — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas

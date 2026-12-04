@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { parseEstado, fechaAR } from '../scripts/estado.mjs';
-import { huerfanas, resumenArranque } from '../scripts/arranque.mjs';
+import { avisoVentana, huerfanas, resumenArranque } from '../scripts/arranque.mjs';
 import { PLANTILLA, agregarLeccion, hoyAR } from '../scripts/leccion.mjs';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -30,10 +30,10 @@ medio
 Abrir la pantalla de login y seguir con el test rojo.
 `;
 
-function run(args) {
+function run(args, { sesion = ['--sesion-activa', 'remote'] } = {}) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env });
+  const r = spawnSync(process.execPath, [script, ...sesion, ...args], { encoding: 'utf8', env });
   assert.equal(r.error, undefined);
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
@@ -200,4 +200,59 @@ test('3.4.5 · arranque avisa si falta la ventana, el esfuerzo o los hooks, o si
   });
   const lineas = resumenArranque({ estado: parseEstado(ESTADO), ventana: 90, semana: null, repetidas: [], huerfanas: [], compactacion: 'ventana: falta ventana' });
   assert.match(lineas.join('\n'), /AVISO: .*frenar.* · ventana: falta ventana/u);
+});
+
+// ---- F2 · aviso de fase 0: Remote Control o «mantener la PC activa» ----
+test('F2 · arranque sale 1 sin --sesion-activa o con ninguna, también en proyecto nuevo', () => {
+  const aviso = /Prendé Remote Control o "mantener la PC activa" antes de seguir \(la sesión se corta si la PC duerme\)/u;
+  conProyecto(null, (root) => {
+    const sin = run(['--proyecto', root], { sesion: [] });
+    assert.equal(sin.status, 1, sin.out);
+    assert.match(sin.out, aviso);
+    assert.doesNotMatch(sin.out, /proyecto nuevo/u);
+    const ninguna = run(['--proyecto', root], { sesion: ['--sesion-activa', 'ninguna'] });
+    assert.equal(ninguna.status, 1, ninguna.out);
+    assert.match(ninguna.out, aviso);
+    const keep = run(['--proyecto', root], { sesion: ['--sesion-activa', 'keep-awake'] });
+    assert.equal(keep.status, 0, keep.out);
+    assert.match(keep.out, /proyecto nuevo/u);
+  });
+  conProyecto(ESTADO, (root) => {
+    assert.equal(run(['--proyecto', root], { sesion: [] }).status, 1);
+    assert.equal(run(['--proyecto', root], { sesion: ['--sesion-activa', 'remote'] }).status, 0);
+  });
+});
+
+test('F2 · --sesion-activa con un valor desconocido es uso incorrecto (2)', () => {
+  assert.equal(run([], { sesion: ['--sesion-activa', 'otra'] }).status, 2);
+  assert.equal(run(['--zzz'], { sesion: [] }).status, 2);
+});
+
+test('F2 · cobertura: plan.json roto se ignora y avisoVentana nunca tira', () => {
+  conProyecto(ESTADO, (root) => {
+    const r = run(['--proyecto', root]);
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /plan \d/u);
+  }, { 'plan.json': '{ roto' });
+  assert.equal(avisoVentana(null), null);
+});
+
+test('F2 · cobertura: resumen sin fase, sin tareas y con listas largas; CLI sin --proyecto y sesiones no-array', () => {
+  const vacio = resumenArranque({ estado: { fase: null, tamano: null, cola: [] }, ventana: null, semana: null, repetidas: [], huerfanas: [] });
+  assert.match(vacio[0], /Fase desconocida · tamaño desconocido/u);
+  assert.match(vacio[1], /En curso \(0\): ninguna · pendientes \(0\): ninguna/u);
+  const cola = ['a', 'b', 'c', 'd'].map((t) => ({ estado: 'en curso', tarea: t, dueno: '' }));
+  assert.match(resumenArranque({ estado: { fase: '7', tamano: 'chico', cola }, ventana: null, semana: null, repetidas: [], huerfanas: [] })[1], /a; b; c; \+1/u);
+  assert.deepEqual(huerfanas([{ estado: 'hecha', tarea: undefined }], [{ id: 'x', tarea: undefined }]).map((h) => h.id), ['x']);
+  assert.equal(run(['--sesiones', '{}']).status, 2);
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const root = mkdtempSync(join(tmpdir(), 'ia-arranque-cwd-'));
+  try {
+    const r = spawnSync(process.execPath, [script, '--sesion-activa', 'remote'], { encoding: 'utf8', env, cwd: root });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /proyecto nuevo/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

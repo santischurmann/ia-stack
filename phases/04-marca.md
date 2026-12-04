@@ -31,3 +31,6 @@ registrar --tipo marca --ref v1 --texto "<lo que escribió>"`). No hay otro scri
 
 ## Modelo
 Nivel fuerte. La marca se decide una vez y condiciona todo lo que sigue.
+
+## Preguntas
+Ninguna.

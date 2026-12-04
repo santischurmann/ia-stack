@@ -34,3 +34,6 @@ Ninguno propio. Se aprueba junto con el research, al final de la fase 3 (aprobac
 
 ## Modelo
 Nivel medio.
+
+## Preguntas
+- ¿Qué veredicto lleva el proceso en duda? — código a medida (recomendada) | código con IA puntual | queda manual

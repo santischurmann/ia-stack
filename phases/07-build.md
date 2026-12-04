@@ -44,3 +44,6 @@ Gate 1 (test rojo visto antes del código): `node scripts/verify-red.mjs check` 
 ## Modelo
 Medio para rojo, verde y limpio (roles `red`, `green` y `refactor`); barato sólo para edición mecánica
 y documentación; fuerte en alto requisito o área de riesgo. Sube un nivel por falla.
+
+## Preguntas
+Ninguna.

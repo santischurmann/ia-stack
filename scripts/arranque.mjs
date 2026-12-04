@@ -2,12 +2,18 @@
 // arranque.mjs — fase 0: resumen de arranque en 5 líneas como máximo (IA Stack 3.4.7).
 //
 // Usage:
-//   node scripts/arranque.mjs [--proyecto <dir>] [--ventana <pct>] [--semana <pct>] [--sesiones <json>]
+//   node scripts/arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>]
+//                             [--semana <pct>] [--sesiones <json>]
+//
+// `--sesion-activa` es obligatorio: la IA lo lee de la configuración de la app (Remote Control prendido →
+// `remote`; «mantener la PC activa» → `keep-awake`; ninguno → `ninguna`). Sin él o con `ninguna`, sale 1
+// antes de todo, también en un proyecto nuevo, porque la sesión se corta si la PC duerme.
 //
 // Lee `.ia-stack/ESTADO.md`, `plan.json` (opcional) y `LECCIONES.md` (opcional). Imprime fase y tamaño,
 // tareas en curso y pendientes, cupo, avisos (ventana ≥85 % = frenar lo no crítico; causas de lecciones
 // repetidas en 30 días; ventana de contexto u hooks sin aplicar, según `ventana.mjs`) y sesiones huérfanas. `--sesiones` recibe `[{id, tarea}]`.
-// Exit 0 ok (también sin ESTADO.md, o con la plantilla sin llenar: proyecto nuevo), 1 si ESTADO.md pasa de 60 líneas, 2 uso incorrecto.
+// Exit 0 ok (también sin ESTADO.md, o con la plantilla sin llenar: proyecto nuevo), 1 si falta la sesión activa
+// o si ESTADO.md pasa de 60 líneas, 2 uso incorrecto.
 // LÍMITE HONESTO: el cupo es el que le pasan por argumento; sin argumento dice «desconocido», nunca
 // lo estima. Una sesión huérfana sólo se detecta si quien invoca la lista en `--sesiones`.
 
@@ -19,6 +25,8 @@ import { causasRepetidas } from './leccion.mjs';
 import { planDeProyecto } from './ventana.mjs';
 
 export const UMBRAL_VENTANA = 85;
+export const SESIONES_ACTIVAS = ['remote', 'keep-awake', 'ninguna'];
+export const AVISO_SESION = 'Prendé Remote Control o "mantener la PC activa" antes de seguir (la sesión se corta si la PC duerme)';
 
 const norm = (t) => String(t ?? '').trim().toLowerCase();
 
@@ -74,7 +82,7 @@ export function avisoVentana(proyecto) {
 }
 
 function usage() {
-  console.error('usage: arranque.mjs [--proyecto <dir>] [--ventana <pct>] [--semana <pct>] [--sesiones <json>]');
+  console.error('usage: arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>] [--semana <pct>] [--sesiones <json>]');
   process.exit(2);
 }
 
@@ -89,12 +97,14 @@ function main() {
   try {
     ({ values: v } = parseArgs({
       args: process.argv.slice(2),
-      options: { proyecto: { type: 'string' }, ventana: { type: 'string' }, semana: { type: 'string' }, sesiones: { type: 'string' } },
+      options: { 'sesion-activa': { type: 'string' }, proyecto: { type: 'string' }, ventana: { type: 'string' }, semana: { type: 'string' }, sesiones: { type: 'string' } },
       strict: true,
     }));
   } catch {
     usage();
   }
+  const sesionActiva = v['sesion-activa'];
+  if (sesionActiva !== undefined && !SESIONES_ACTIVAS.includes(sesionActiva)) usage();
   const ventana = pctArg(v.ventana);
   const semana = pctArg(v.semana);
   let sesiones = [];
@@ -105,6 +115,10 @@ function main() {
       usage();
     }
     if (!Array.isArray(sesiones)) usage();
+  }
+  if (sesionActiva === undefined || sesionActiva === 'ninguna') {
+    console.error(`REJECTED: ${AVISO_SESION}`);
+    process.exit(1);
   }
   const proyecto = v.proyecto ?? process.cwd();
   const rutaEstado = join(proyecto, '.ia-stack', 'ESTADO.md');

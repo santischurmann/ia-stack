@@ -38,3 +38,6 @@ Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
 
 ## Modelo
 Nivel medio.
+
+## Preguntas
+- ¿Tercera ronda de preview: cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la fase 5 o a la 1 | cortar el proyecto

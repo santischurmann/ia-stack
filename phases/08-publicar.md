@@ -6,16 +6,14 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 ## Entra
 - Todas las tareas del plan hechas y con commit local; con una «en pausa», decide la persona.
 - Árbol de trabajo limpio.
-- El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si
-  falta, se frena y se le pregunta a la persona.
+- El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si falta, se frena y se le pregunta a la persona.
 
 ## Pasos
 1. Corré las suites completas en local; si van a la vez, cada una con su puerto y su base de prueba
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
    hace frenar el paso 6; lo que ya está con `git add` no.
-2. Seguridad base: `node scripts/verify-security-baseline.mjs check`. Revisá a mano los
-   hallazgos nuevos.
+2. Seguridad base: `node scripts/verify-security-baseline.mjs check`. Revisá a mano los hallazgos nuevos.
 3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales
    ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
@@ -56,3 +54,7 @@ Los gates 4 y 5 están protegidos.
 
 ## Modelo
 Scripts para los gates. Nivel fuerte para la revisión, en una sesión distinta de la que construyó.
+
+## Preguntas
+- ¿Hay una tarea «en pausa»: publicamos igual? — no, terminarla antes (recomendada) | sí, publicar sin ella
+- ¿El CI de corrección también falló: qué hacemos? — frenar y revisar en local (recomendada) | otro push de corrección con lección anotada

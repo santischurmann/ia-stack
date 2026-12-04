@@ -32,3 +32,6 @@ Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta.
 
 ## Modelo
 Script. Nivel barato para redactar la lección.
+
+## Preguntas
+Ninguna.

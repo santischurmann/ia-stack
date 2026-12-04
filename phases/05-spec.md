@@ -36,3 +36,6 @@ pueda implementarlo.
 ## Modelo
 Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectores EGM. En tamaño
 chico esta fase no se recorre.
+
+## Preguntas
+- ¿La ronda 10 no salió limpia: qué hacemos? — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec
