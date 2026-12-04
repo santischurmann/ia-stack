@@ -116,3 +116,19 @@ test('CLI sin --repo usa la carpeta actual', () => {
     assert.match(r.stdout, /hecha/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('CLI: rama mergeada en la base pero no en la rama actual no figura como borrable', () => {
+  const { dir, git } = repoConWorktree(false);
+  try {
+    git('checkout', '-q', '-b', 'otra', 'master');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'b');
+    git('checkout', '-q', 'master');
+    git('branch', 'solo-en-master', 'master');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'c');
+    git('branch', 'solo-en-master', '-f', 'master');
+    git('checkout', '-q', 'otra');
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    const linea = r.stdout.split('\n').find((l) => l.startsWith('ramas borrables'));
+    assert.doesNotMatch(linea, /solo-en-master/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

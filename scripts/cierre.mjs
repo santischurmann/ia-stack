@@ -51,7 +51,11 @@ export function candidatos({ ramas, worktrees, hoy = Date.now() }) {
 function leerRepo(repo) {
   const git = (...a) => spawnSync('git', a, { cwd: repo, encoding: 'utf8' }).stdout;
   const base = git('rev-parse', '--verify', '--quiet', 'main') ? 'main' : 'master';
-  const mergeadas = new Set(git('branch', '--format=%(refname:short)', '--merged', base).split(/\r?\n/).filter(Boolean));
+  // `git branch -d` exige que la rama esté mergeada en HEAD (o en su upstream), no sólo en la base:
+  // se cuenta como mergeada sólo si lo está en las dos, para que el dry-run diga lo mismo que hará git.
+  const lista = (ref) => git('branch', '--format=%(refname:short)', '--merged', ref).split(/\r?\n/).filter(Boolean);
+  const enHead = new Set(lista('HEAD'));
+  const mergeadas = new Set(lista(base).filter((n) => enHead.has(n)));
   const actual = git('branch', '--show-current').trim();
   const ramas = git('for-each-ref', '--format=%(refname:short)|%(committerdate:unix)', 'refs/heads')
     .split(/\r?\n/).filter(Boolean).map((l) => {
