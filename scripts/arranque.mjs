@@ -3,6 +3,7 @@
 //
 // Usage:
 //   node scripts/arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>]
+//   --ventana = % usado del límite de uso de 5 h, no la ventana de contexto.
 //                             [--semana <pct>] [--sesiones <json>]
 //
 // `--sesion-activa` es obligatorio: la IA lo lee de la configuración de la app (Remote Control prendido →
@@ -49,9 +50,9 @@ export function resumenArranque({ estado, ventana, semana, repetidas, huerfanas:
   const lineas = [];
   lineas.push(`Fase ${estado.fase ?? 'desconocida'} · tamaño ${estado.tamano ?? 'desconocido'}${plan ? ` · plan ${plan.hechas}/${plan.total}` : ''}`);
   lineas.push(`En curso (${enCurso.length}): ${enCurso.length ? lista(enCurso.map((t) => `${t.tarea}${t.dueno ? ` [${t.dueno}]` : ''}`)) : 'ninguna'} · pendientes (${pendientes.length}): ${pendientes.length ? lista(pendientes.map((t) => t.tarea)) : 'ninguna'}`);
-  lineas.push(`Cupo: ventana ${pct(ventana)} · semana ${pct(semana)}`);
+  lineas.push(`Cupo: límite de 5 h ${pct(ventana)} usado · semana ${pct(semana)}`);
   const avisos = [];
-  if (typeof ventana === 'number' && ventana >= UMBRAL_VENTANA) avisos.push(`ventana al ${ventana}%: frenar todo lo no crítico hasta el reinicio`);
+  if (typeof ventana === 'number' && ventana >= UMBRAL_VENTANA) avisos.push(`límite de 5 h al ${ventana}% (no es la ventana de contexto): frenar todo lo no crítico hasta el reinicio`);
   if (repetidas.length > 0) avisos.push(`lecciones repetidas: ${lista(repetidas.map((r) => `${r.causa} (${r.veces})`), 2)}`);
   if (compactacion) avisos.push(compactacion);
   if (avisos.length > 0) lineas.push(`AVISO: ${avisos.join(' · ')}`);

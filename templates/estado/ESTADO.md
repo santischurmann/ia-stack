@@ -4,12 +4,16 @@
 
 ## Fase
 
-**Función:** <nombre corto de la función, en minúsculas y con guiones (ej.: login-google)>
+**Feature slug:** <nombre corto de la función, en minúsculas y con guiones; ej.: login-google>
 <número y nombre de la fase en curso>
 
 ## Tamaño
 
 <chico | medio | grande>
+
+## Recorrido
+
+<qué fases se corren según el tamaño; lo anota la fase 1>
 
 ## Plan de Claude
 
@@ -20,6 +24,14 @@
 <!-- Una línea por tarea: - [estado] tarea — dueño
      estado: pendiente | en curso | en pausa | hecha
      dueño = área de contracts/sesiones.json u orquestador -->
+
+## Pruebas
+
+<!-- el comando de cada suite, uno por línea -->
+
+## Preview
+
+<!-- versión aprobada del preview (v1, v2...); la anota la fase 6 -->
 
 ## Cómo retomar
 

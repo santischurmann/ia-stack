@@ -78,7 +78,7 @@ test('INSTALL, plantilla, sesiones y fases 1, 3 y 8', () => {
   assert.match(inst, /en bash/u);
   assert.match(inst, /120K\/60K.*aviso.*180K.*orden de handoff.*300K.*compactación/u);
   const plantilla = leer('templates/estado/ESTADO.md');
-  assert.match(plantilla, /nombre corto de la función, en minúsculas y con guiones \(ej\.: login-google\)/u);
+  assert.match(plantilla, /nombre corto de la función, en minúsculas y con guiones; ej\.: login-google/u);
   assert.match(plantilla, /la app de Claude/u);
   assert.doesNotMatch(plantilla, /\bhost\b/u);
   assert.match(plantilla, /dueño = área de contracts\/sesiones\.json u orquestador/u);

@@ -17,7 +17,7 @@ test('MAJOR: el plan de Claude vive en ESTADO.md; plan.json es sólo la lista de
   const skill = leer('SKILL.md');
   assert.match(leer('templates/estado/ESTADO.md'), /^## Plan de Claude$/mu);
   assert.match(f0, /`## Plan de Claude` de `\.ia-stack\/ESTADO\.md`/u);
-  assert.match(f0, /`\.ia-stack\/plan\.json` o `docs\/plan\.json`.*lista de tareas/su);
+  assert.match(f0, /`plan\.json` \(opcional\).*lista de tareas/su);
   assert.doesNotMatch(f0, /no hay `?\.?i?a?-?s?t?a?c?k?\/?plan\.json`?/u);
   assert.doesNotMatch(skill, /pregunta el plan una vez\s*\(`\.ia-stack\/plan\.json`\)/u);
   assert.match(skill, /`## Plan de Claude` de `ESTADO\.md`/u);
@@ -59,5 +59,5 @@ test('sesiones.json, fases 2, 5 y 6', () => {
   assert.match(s.why, /`nivel`.*`modelo_minimo`/su);
   assert.doesNotMatch(JSON.stringify(s), /\bauth\b/u);
   assert.match(leer('phases/02-caio.md'), /\(una pregunta por proceso\)/u);
-  for (const f of ['phases/05-spec.md', 'phases/06-preview.md']) assert.match(leer(f), /metricas\.jsonl/u, f);
+  assert.match(leer('phases/05-spec.md'), /metricas\.jsonl/u); // ronda 6: el preview no se cuenta en metricas.jsonl
 });

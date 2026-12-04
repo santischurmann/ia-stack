@@ -40,4 +40,4 @@ Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
 Nivel medio.
 
 ## Preguntas
-- ¿Tercera ronda de preview (tope de 3) (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`): cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto
+- ¿Tercera ronda de preview (tope de 3) (la IA las cuenta con los retrabajos del paso 6 en `LECCIONES.md`): cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto

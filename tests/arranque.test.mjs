@@ -124,7 +124,7 @@ test('arranque · CLI imprime el resumen con cupo por argumento', () => {
     const r = run(['--proyecto', root, '--ventana', '90', '--semana', '30']);
     assert.equal(r.status, 0, r.out);
     assert.ok(r.out.trim().split(/\r?\n/).length <= 5);
-    assert.match(r.out, /ventana 90%/);
+    assert.match(r.out, /límite de 5 h 90% usado/);
     assert.match(r.out, /frenar/);
     const sin = run(['--proyecto', root]);
     assert.match(sin.out, /desconocido/);

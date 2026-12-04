@@ -20,7 +20,7 @@ Entender qué quiere la persona y dejarlo por escrito con criterios que se pueda
    `--diff <base>`. Ante la duda, el tamaño mayor.
 5. Escribí `docs/pedido.md` con `templates/pedido.md`: qué, para quién, qué no, y criterios de
    aceptación numerados, cada uno con una forma de comprobarlo.
-6. Anotá tamaño y recorrido en `.ia-stack/ESTADO.md`.
+6. Anotá tamaño y recorrido (recorrido = qué fases se corren según el tamaño) en `.ia-stack/ESTADO.md`.
 7. Pedí la aprobación 1: que la persona escriba en el chat **«apruebo pedido v1»**. El hook
    `node scripts/aprobar.mjs hook` la registra en `.ia-stack/APROBACIONES.md`. Sin hook:
    `node scripts/aprobar.mjs registrar --tipo pedido --ref v1 --texto "<lo que escribió>"`.
@@ -32,7 +32,7 @@ los criterios con el mismo detalle que llevaría una spec.
 ## Gate
 Aprobación 1, registrada en `APROBACIONES.md`. No hay script que frene acá.
 Chico con cambio visible: mostrá un boceto, pedí **«apruebo boceto v1»** y declaralo en el campo
-`preview` de la tarea en `docs/tasks.json` (valor `boceto`). Sin eso la fase 7 no arranca.
+`preview` de la tarea en `docs/tasks.json` (valor `boceto`; el archivo se crea en ese momento desde `templates/tasks.json`). Sin eso la fase 7 no arranca.
 
 ## Modelo
 Sesión principal. Nada se delega: la conversación con la persona no se reparte.

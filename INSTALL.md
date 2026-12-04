@@ -33,11 +33,11 @@ Además crea `.ia-stack/` con los archivos de estado (`ESTADO.md` y las plantill
 
 ## Después
 
-1. Agregá los dos hooks a mano (§ Hooks a mano). Sin el de aprobaciones, registrá cada una con
+1. Pedile a Claude: «agregá los dos hooks de INSTALL § Hooks a mano». Sin el de aprobaciones, registrá cada una con
    `aprobar.mjs registrar`; el del gate 1 no tiene reemplazo.
 2. Reiniciá Claude Code.
 3. Abrí el proyecto.
-4. Invocá `/ia-stack`. Arranca la fase 0.
+4. Mandá cualquier mensaje: el hook arranca la fase 0 (`/ia-stack` es opcional).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
@@ -105,7 +105,7 @@ instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"h
   registradas, un hook `UserPromptSubmit` (evento de mensaje del usuario). Sin él,
   `aprobar.mjs registrar` lo hace a mano.
 - **Gate 1:** un hook `PreToolUse` con matcher `Write|Edit`, que frena la escritura de código sin
-  test rojo visto.
+  test rojo visto (rojo = la prueba que falla antes de escribir el código).
 
 ```json
 "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/aprobar.mjs\" hook" } ] } ],

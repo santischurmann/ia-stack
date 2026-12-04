@@ -29,15 +29,15 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 6. Armá el recibo en `.ia-stack/receipts/` (la evidencia de los comandos reales corridos), en el
    orden de `skills/recibo-y-seguridad.md`: lo verifica con `--require-clean-worktree` y lo commitea
    junto con lo que está con `git add`.
-7. Antes del push: `node scripts/verify-ci-push.mjs check`. Hacé un solo push. Nunca dispares
-   CI «para probar». `/ship` y `/steward` no se usan: pushean sin recibo ni gate 8, el watch empuja
-   arreglos solo y la revisión de `/ship` es de la misma sesión que construyó.
+7. Antes del push: `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
+   `/ship` y `/steward` no se usan: pushean sin recibo ni gate 8, su watch empuja arreglos solo y `/ship` se revisa en la misma sesión.
+   Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la rama en un solo archivo; push = subir
+   commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia.
 8. Si el CI falla, corregí en local, armá un recibo nuevo y hacé un único push de corrección.
    Es retrabajo: `node scripts/leccion.mjs anotar --tipo retrabajo --sintoma <t> --causa <t> --archivo
    <ruta>`, y `LECCIONES.md` entra en el commit de la corrección. Si el CI de corrección también
    falla, se frena y decide la persona.
-9. Producción sólo con la orden de la persona: **«apruebo produccion <sha>»**, con el sha del último
-   commit pusheado con el CI en verde (el de corrección, si lo hubo). Verificala
+9. Producción sólo con la orden **«apruebo produccion <sha>»** (sha del último commit pusheado con CI en verde). Verificala
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
