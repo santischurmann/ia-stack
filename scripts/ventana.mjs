@@ -216,7 +216,7 @@ export function main(argv, { escribir = escribirAtomico, env = process.env, plan
     return 0;
   }
   if (args.comando === 'check') {
-    console.error(`REJECTED: falta ${plan.faltan.join(', ')} (node scripts/ventana.mjs aplicar)`);
+    console.error(`REJECTED: falta ${plan.faltan.join(', ')} (node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .)`);
     return 1;
   }
   const ruta = rutaSettings(args.proyecto);

@@ -23,7 +23,7 @@ pueda implementarlo.
 6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
 7. Registrá cada ronda: `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
-8. Si la ronda 10 no sale limpia, decide la persona: se registra con `--decide-persona`.
+8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
 9. Actualizá `.ia-stack/ESTADO.md`.
 
 ## Entrega

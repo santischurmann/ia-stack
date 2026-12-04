@@ -66,7 +66,7 @@ test('contexto · ESTADO enorme: la fase queda vacía y el total igual se recort
   conProyecto((dir) => {
     const c = contexto(dir);
     assert.ok(c.length <= TOPE_CARACTERES, String(c.length));
-    assert.match(c, /recortad/u);
+    assert.match(c, /falta parte de ESTADO.md/u);
   }, { estado: `${ESTADO}${'x'.repeat(40000)}\n` });
 });
 
@@ -138,4 +138,13 @@ test('EGM F2 r1 · tope en caracteres ≤9.500 (el host corta en 10.000) y aviso
     assert.match(c, /no se pudo deducir/u);
   }, { estado: `## Fase\n\nsin número\n${'x'.repeat(40000)}\n` });
   conProyecto((dir) => assert.doesNotMatch(contexto(dir), /^\[inicio/u));
+});
+
+test('contexto · ESTADO enorme con fase: el aviso dice que falta parte de ESTADO.md', () => {
+  conProyecto((dir) => {
+    const c = contexto(dir);
+    assert.ok(c.length <= TOPE_CARACTERES, String(c.length));
+    assert.match(c.split('\n')[0], /falta parte de ESTADO\.md/u);
+    assert.doesNotMatch(c, /fase recortada/u);
+  }, { estado: `${ESTADO}${'x'.repeat(40000)}\n` });
 });

@@ -9,7 +9,7 @@
 // `.ia-stack/runtime/SKILL.md`, el contenido de `.ia-stack/ESTADO.md` y el archivo de la fase en curso
 // (`.ia-stack/runtime/phases/NN-*.md`, con NN deducido de `## Fase` de ESTADO.md vía parseEstado).
 // Tope total: 9.500 caracteres. Claude Code corta en 10.000 caracteres lo que un hook suma al contexto; el margen
-// evita ese corte. Si se pasa, se recorta la fase (y, si no alcanza, el final) y el aviso va en la primera línea,
+// evita ese corte. Si se pasa, se recorta la fase (si ESTADO.md solo ya no entra, se recorta ESTADO.md y el aviso lo dice) y el aviso va en la primera línea,
 // también cuando la fase no se pudo deducir.
 // Sin `.ia-stack/` no imprime nada.
 //
@@ -22,6 +22,7 @@ import { parseEstado } from './estado.mjs';
 
 export const TOPE_CARACTERES = 9500;
 const AVISO_FASE = '[inicio: fase recortada por el tope de 9.500 caracteres; leé el archivo completo]\n\n';
+const AVISO_ESTADO = '[inicio: falta parte de ESTADO.md por el tope de 9.500 caracteres; leé ESTADO.md completo]\n\n';
 const AVISO_SIN_FASE = '[inicio: recortado por el tope de 9.500 caracteres; fase en curso: no se pudo deducir; leé ESTADO.md completo]\n\n';
 const recortar = (s, max) => s.slice(0, Math.max(0, max)).replace(/[\uD800-\uDBFF]$/u, '');
 
@@ -52,8 +53,8 @@ export function contexto(proyecto) {
   cabeza += '## Fase en curso\n\n';
   const fase = readFileSync(ruta, 'utf8');
   if (cabeza.length + fase.length <= TOPE_CARACTERES) return cabeza + fase;
-  const resto = TOPE_CARACTERES - AVISO_FASE.length;
-  return AVISO_FASE + recortar(cabeza, resto) + recortar(fase, resto - cabeza.length);
+  if (cabeza.length > TOPE_CARACTERES - AVISO_FASE.length) return AVISO_ESTADO + recortar(cabeza, TOPE_CARACTERES - AVISO_ESTADO.length);
+  return AVISO_FASE + cabeza + recortar(fase, TOPE_CARACTERES - AVISO_FASE.length - cabeza.length);
 }
 
 /** El CLI sin tocar el proceso: siempre devuelve 0. */

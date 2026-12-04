@@ -180,7 +180,7 @@ test('3.4.5 · arranque avisa si falta la ventana, el esfuerzo o los hooks, o si
   conProyecto(ESTADO, (root) => {
     const falta = run(['--proyecto', root]);
     assert.equal(falta.status, 0, falta.out);
-    assert.ok(falta.out.includes('ventana: falta ventana, esfuerzo (node scripts/ventana.mjs aplicar --proyecto .)'), falta.out);
+    assert.ok(falta.out.includes('ventana: falta ventana, esfuerzo (node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .)'), falta.out);
     assert.ok(falta.out.trim().split(/\r?\n/).length <= 5);
     mkdirSync(join(root, '.claude'), { recursive: true });
     writeFileSync(join(root, '.claude', 'settings.local.json'), '{ // mío\n}');

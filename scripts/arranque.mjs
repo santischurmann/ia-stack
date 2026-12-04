@@ -76,7 +76,7 @@ export function avisoVentana(proyecto) {
   try {
     const plan = planDeProyecto(proyecto);
     if (plan.accion === 'invalido') return 'ventana: settings.local.json inválido';
-    return plan.faltan.length > 0 ? `ventana: falta ${plan.faltan.join(', ')} (node scripts/ventana.mjs aplicar --proyecto .)` : null;
+    return plan.faltan.length > 0 ? `ventana: falta ${plan.faltan.join(', ')} (node .ia-stack/runtime/scripts/ventana.mjs aplicar --proyecto .)` : null;
   } catch {
     return null;
   }
