@@ -12,16 +12,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { CMD_CONTEXTO, CMD_HANDOFF, VARIABLE, escribirAtomico, leerVentana, main, mismaCarpeta, planear } from '../scripts/ventana.mjs';
+import { CMD_CONTEXTO, CMD_HANDOFF, CMD_INICIO, VARIABLE, escribirAtomico, leerVentana, main, mismaCarpeta, planear } from '../scripts/ventana.mjs';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(raiz, 'scripts', 'ventana.mjs');
 const V = 300000;
-const TODO = ['ventana', 'hook-contexto', 'hook-handoff'];
+const TODO = ['ventana', 'hook-contexto', 'hook-handoff', 'hook-inicio'];
+const INICIO = { matcher: 'startup|clear', hooks: [{ type: 'command', command: CMD_INICIO }] };
 const hook = (command) => ({ type: 'command', command });
 const completo = (extra = {}) => ({
   env: { [VARIABLE]: '300000' },
-  hooks: { UserPromptSubmit: [{ hooks: [hook(CMD_CONTEXTO)] }], SessionStart: [{ matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }] },
+  hooks: { UserPromptSubmit: [{ hooks: [hook(CMD_CONTEXTO)] }], SessionStart: [{ matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }, INICIO] },
   effortLevel: 'medium',
   ...extra,
 });
@@ -44,7 +45,7 @@ function conProyecto(cb, { runtime = true, settings = null } = {}) {
     mkdirSync(join(dir, '.ia-stack'));
     if (runtime) {
       mkdirSync(join(dir, '.ia-stack', 'runtime', 'scripts'), { recursive: true });
-      for (const f of ['context-guard.mjs', 'handoff.mjs']) writeFileSync(join(dir, '.ia-stack', 'runtime', 'scripts', f), '');
+      for (const f of ['context-guard.mjs', 'handoff.mjs', 'inicio.mjs']) writeFileSync(join(dir, '.ia-stack', 'runtime', 'scripts', f), '');
     }
     const ruta = join(dir, '.claude', 'settings.local.json');
     if (settings !== null) {
@@ -61,6 +62,7 @@ test('los comandos de los hooks son los del runtime del proyecto, con $CLAUDE_PR
   assert.equal(VARIABLE, 'CLAUDE_CODE_AUTO_COMPACT_WINDOW');
   assert.equal(CMD_CONTEXTO, 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/context-guard.mjs"');
   assert.equal(CMD_HANDOFF, 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/handoff.mjs" mostrar --proyecto "$CLAUDE_PROJECT_DIR"');
+  assert.equal(CMD_INICIO, 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/inicio.mjs"');
 });
 
 test('planear · sin archivo crea las cuatro cosas, con la forma anidada exacta, en LF y con salto final', () => {
@@ -96,7 +98,7 @@ test('planear · la variable se fija si falta o no sirve, y se respeta si es vá
 test('planear · variable válida sin hooks los agrega; aplicado dos veces da los mismos bytes', () => {
   const p = planear(json({ env: { [VARIABLE]: '200000', OTRA: 'x' }, permissions: { allow: ['a'] } }), V, true);
   assert.equal(p.accion, 'fijar');
-  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff']);
+  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff', 'hook-inicio']);
   const o = JSON.parse(p.texto);
   assert.deepEqual(o.env, { [VARIABLE]: '200000', OTRA: 'x' });
   assert.deepEqual(o.permissions, { allow: ['a'] });
@@ -113,22 +115,23 @@ test('planear · conserva hooks ajenos y entradas de forma rara, y no las cuenta
   const rota = { hooks: 'no es lista' };
   const sinMatcher = { hooks: [hook(CMD_HANDOFF)] };
   const p = planear(json({ env: { [VARIABLE]: '300000' }, hooks: { UserPromptSubmit: [ajeno, rara, rota], SessionStart: [sinMatcher], Stop: [ajeno] } }), V, true);
-  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff']);
+  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff', 'hook-inicio']);
   const h = JSON.parse(p.texto).hooks;
   assert.deepEqual(h.UserPromptSubmit, [ajeno, rara, rota, { hooks: [hook(CMD_CONTEXTO)] }]);
-  assert.deepEqual(h.SessionStart, [sinMatcher, { matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }]);
+  assert.deepEqual(h.SessionStart, [sinMatcher, { matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }, INICIO]);
   assert.deepEqual(h.Stop, [ajeno]);
-  const conMatcher = planear(json({ env: { [VARIABLE]: '300000' }, hooks: { UserPromptSubmit: [{ matcher: 'x', hooks: [hook('otro'), hook(CMD_CONTEXTO)] }], SessionStart: [{ matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }] } }), V, true);
+  const conMatcher = planear(json({ env: { [VARIABLE]: '300000' }, hooks: { UserPromptSubmit: [{ matcher: 'x', hooks: [hook('otro'), hook(CMD_CONTEXTO)] }], SessionStart: [{ matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }, INICIO] } }), V, true);
   assert.equal(conMatcher.accion, 'respetar', 'el mismo comando en una entrada con matcher cuenta');
 });
 
 test('planear · sólo cuenta el matcher "compact" exacto: con "compact|startup" agrega el suyo y conserva el otro', () => {
   const o = completo();
-  o.hooks.SessionStart = [{ matcher: 'compact|startup', hooks: [hook(CMD_HANDOFF)] }];
+  o.hooks.SessionStart = [{ matcher: 'compact|startup', hooks: [hook(CMD_HANDOFF)] }, INICIO];
   const p = planear(json(o), V, true);
   assert.deepEqual(p.faltan, ['hook-handoff']);
   assert.deepEqual(JSON.parse(p.texto).hooks.SessionStart, [
     { matcher: 'compact|startup', hooks: [hook(CMD_HANDOFF)] },
+    INICIO,
     { matcher: 'compact', hooks: [hook(CMD_HANDOFF)] },
   ]);
 });
@@ -201,15 +204,24 @@ test('CLI · settings.local.json que no se puede leer (es una carpeta) es invál
   });
 });
 
+test('planear · hook-inicio sólo cuenta con el matcher "startup|clear" exacto: con otro agrega el suyo y conserva el ajeno', () => {
+  const o = completo();
+  const ajeno = { matcher: 'startup', hooks: [hook(CMD_INICIO)] };
+  o.hooks.SessionStart = [o.hooks.SessionStart[0], ajeno];
+  const p = planear(json(o), V, true);
+  assert.deepEqual(p.faltan, ['hook-inicio']);
+  assert.deepEqual(JSON.parse(p.texto).hooks.SessionStart, [{ matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }, ajeno, INICIO]);
+});
+
 test('planear · un hook con el mismo comando y otro type no cuenta: se agrega el propio y el ajeno queda', () => {
   const o = completo();
   o.hooks.UserPromptSubmit = [{ hooks: [{ type: 'otro', command: CMD_CONTEXTO }] }];
   o.hooks.SessionStart = [{ matcher: 'compact', hooks: [{ command: CMD_HANDOFF }] }];
   const p = planear(json(o), V, true);
-  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff']);
+  assert.deepEqual(p.faltan, ['hook-contexto', 'hook-handoff', 'hook-inicio']);
   const n = JSON.parse(p.texto);
   assert.deepEqual(n.hooks.UserPromptSubmit, [{ hooks: [{ type: 'otro', command: CMD_CONTEXTO }] }, { hooks: [hook(CMD_CONTEXTO)] }]);
-  assert.deepEqual(n.hooks.SessionStart, [{ matcher: 'compact', hooks: [{ command: CMD_HANDOFF }] }, { matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }]);
+  assert.deepEqual(n.hooks.SessionStart, [{ matcher: 'compact', hooks: [{ command: CMD_HANDOFF }] }, { matcher: 'compact', hooks: [hook(CMD_HANDOFF)] }, INICIO]);
 });
 
 test('planear · sin runtime exige y deja sólo la variable', () => {
@@ -266,6 +278,9 @@ test('escribirAtomico · falla dos veces y anda la tercera: escribe; y sin inyec
     assert.equal(readFileSync(ruta, 'utf8'), 'nuevo');
     escribirAtomico(ruta, 'otro');
     assert.equal(readFileSync(ruta, 'utf8'), 'otro');
+    n = 1;
+    escribirAtomico(ruta, 'reintento', { rename });
+    assert.equal(readFileSync(ruta, 'utf8'), 'reintento', 'la espera por defecto también reintenta');
     assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp')), []);
   });
 });

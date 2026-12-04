@@ -271,7 +271,7 @@ export function assertVentana(project, presente) {
   assert.equal(s.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, '300000');
   assert.equal(s.effortLevel, 'medium', 'el esfuerzo del contrato');
   assert.deepEqual(s.hooks.UserPromptSubmit, [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/context-guard.mjs"' }] }]);
-  assert.deepEqual(s.hooks.SessionStart, [{ matcher: 'compact', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/handoff.mjs" mostrar --proyecto "$CLAUDE_PROJECT_DIR"' }] }]);
+  assert.deepEqual(s.hooks.SessionStart, [{ matcher: 'compact', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/handoff.mjs" mostrar --proyecto "$CLAUDE_PROJECT_DIR"' }] }, { matcher: 'startup|clear', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/inicio.mjs"' }] }]);
 }
 
 export const SETTINGS_INVALIDO = '{\n  // comentario de la persona\n  "env": {}\n}\n';

@@ -194,9 +194,9 @@ test('3.4.5 · arranque avisa si falta la ventana, el esfuerzo o los hooks, o si
     const bien = run(['--proyecto', root]);
     assert.doesNotMatch(bien.out, /ventana: (falta|settings)/u);
     mkdirSync(join(root, '.ia-stack', 'runtime', 'scripts'), { recursive: true });
-    for (const f of ['context-guard.mjs', 'handoff.mjs']) writeFileSync(join(root, '.ia-stack', 'runtime', 'scripts', f), '');
+    for (const f of ['context-guard.mjs', 'handoff.mjs', 'inicio.mjs']) writeFileSync(join(root, '.ia-stack', 'runtime', 'scripts', f), '');
     const conRuntime = run(['--proyecto', root]);
-    assert.ok(conRuntime.out.includes('ventana: falta hook-contexto, hook-handoff ('), conRuntime.out);
+    assert.ok(conRuntime.out.includes('ventana: falta hook-contexto, hook-handoff, hook-inicio ('), conRuntime.out);
   });
   const lineas = resumenArranque({ estado: parseEstado(ESTADO), ventana: 90, semana: null, repetidas: [], huerfanas: [], compactacion: 'ventana: falta ventana' });
   assert.match(lineas.join('\n'), /AVISO: .*frenar.* · ventana: falta ventana/u);
