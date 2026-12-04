@@ -31,7 +31,7 @@ test('candidatos: ramas mergeadas y ramas sin commits hace >7 días; nunca main 
   const r = candidatos({ ramas, worktrees, hoy: HOY });
   assert.deepEqual(r.ramasBorrables, ['vieja-mergeada']);
   assert.deepEqual(r.ramasRevisar, ['abandonada']);
-  assert.deepEqual(r.worktreesBorrables, ['/r/wt/a']);
+  assert.deepEqual(r.worktreesBorrables.map((w) => w.ruta), ['/r/wt/a']);
 });
 
 
@@ -83,7 +83,7 @@ test('CLI --aplicar conserva el worktree con .mq5 ignorado y su rama', () => {
   const { dir, git } = repoConWorktree(true);
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
-    assert.match(r.stdout, /CONSERVADOS/);
+    assert.match(r.stdout, /se conserva/);
     assert.notEqual(git('branch', '--list', 'hecha').stdout.trim(), '');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -107,7 +107,7 @@ test('CLI: rama mergeada en la base pero no en la rama actual no figura como bor
     git('branch', 'solo-en-master', '-f', 'master');
     git('checkout', '-q', 'otra');
     const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
-    const linea = r.stdout.split('\n').find((l) => l.startsWith('ramas borrables'));
+    const linea = r.stdout.split('\n').find((l) => l.startsWith('ramas locales borrables'));
     assert.doesNotMatch(linea, /solo-en-master/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -128,7 +128,7 @@ test('P0: cualquier ignorado que no sea junk regenerable protege el worktree (ej
   const { dir, git } = repoConIgnorado('config/cliente.key', '*.key\n');
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
-    assert.match(r.stdout, /CONSERVADOS.*config\/cliente\.key/s);
+    assert.match(r.stdout, /se conserva.*config\/cliente\.key/s);
     assert.ok(existsSync(join(dir, 'wt', 'config', 'cliente.key')));
     assert.notEqual(git('branch', '--list', 'hecha').stdout.trim(), '');
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -152,7 +152,7 @@ test('P1: si git se niega a borrar, lo informa y sale 2', () => {
     writeFileSync(join(dir, 'wt', 'sucio.txt'), 'x');
     git('-C', join(dir, 'wt'), 'add', 'sucio.txt');
     const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
-    assert.match(r.stdout, /CONSERVADOS|no borrado/);
+    assert.match(r.stdout, /se conserva|no borrado/);
     assert.notEqual(git('branch', '--list', 'hecha').stdout.trim(), '');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -190,7 +190,7 @@ test('P1: worktree bloqueado (git worktree lock) → «no borrado» y exit 2', (
     git('worktree', 'lock', join(dir, 'wt'));
     const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
     assert.equal(r.status, 2);
-    assert.match(r.stdout, /no borrado: .*wt/);
+    assert.match(r.stdout, /no borrado — worktree .*wt/);
   } finally { git('worktree', 'unlock', join(dir, 'wt')); rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -198,4 +198,53 @@ test('guarda de main: importado con argv[1] inexistente no ejecuta main', () => 
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)}); console.log('ok')`, 'no-existe'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^ok/);
+});
+
+test('EGM1: un .mq5 o .key ignorado dentro de una carpeta coverage/ o dist/ igual protege', () => {
+  const { dir } = repoConIgnorado('datos/coverage/x.mq5', 'datos/coverage/*.mq5\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout, /se conserva .*x\.mq5/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM1: --aplicar no desregistra worktrees ajenos (sin prune)', () => {
+  const { dir, git } = repoConIgnorado(null, '');
+  try {
+    git('worktree', 'add', '-q', '-b', 'viva2', join(dir, 'wt2'));
+    git('-C', join(dir, 'wt2'), '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'v');
+    rmSync(join(dir, 'wt2'), { recursive: true, force: true }); // disco desmontado
+    spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+    assert.match(git('worktree', 'list').stdout, /wt2/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM1: opción desconocida sale 1', () => {
+  const r = spawnSync(process.execPath, [script, '--aplicr'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /opción desconocida: --aplicr/);
+});
+
+test('EGM1: repo sin main ni master sale 1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cierre-sinbase-'));
+  try {
+    spawnSync('git', ['init', '-q', '-b', 'trunk'], { cwd: dir });
+    spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'a'], { cwd: dir });
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /ni main ni master/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('EGM1: parseWorktrees ignora bloques sin línea worktree', () => {
+  assert.deepEqual(parseWorktrees('basura\n\nworktree /r\nHEAD a\n'), [{ ruta: '/r', rama: null }]);
+});
+
+test('EGM1: el modo se imprime primero y la rama conservada se explica', () => {
+  const { dir } = repoConIgnorado('a.key', '*.key\n');
+  try {
+    const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+    assert.match(r.stdout.split('\n')[0], /^modo:/);
+    assert.match(r.stdout, /rama hecha también se conserva/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

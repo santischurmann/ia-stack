@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { medir, conectoresFuera, tokens } from '../scripts/medir-contexto.mjs';
+import { medir, conectoresFuera, tokens, slug } from '../scripts/medir-contexto.mjs';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(repoRoot, 'scripts', 'medir-contexto.mjs');
@@ -178,4 +178,59 @@ test('guarda de main: importado con argv[1] inexistente no ejecuta main', () => 
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)}); console.log('ok')`, 'no-existe'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^ok/);
+});
+
+test('EGM1: mide la memoria automática en ~/.claude/projects/<slug>/memory', () => {
+  const f = fixture();
+  try {
+    const mem = join(f.home, '.claude', 'projects', slug(f.proyecto), 'memory');
+    mkdirSync(mem, { recursive: true });
+    writeFileSync(join(mem, 'MEMORY.md'), 'm'.repeat(40));
+    assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === 'memoria automática').tokens, 10);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM1: slug reemplaza todo lo no alfanumérico por guiones', () => {
+  assert.equal(slug(String.raw`D:\proyectos\mi app`), 'D--proyectos-mi-app');
+});
+
+test('EGM1: suma los imports @archivo de CLAUDE.md y .claude/rules/*.md', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, 'CLAUDE.md'), 'ver @docs/extra.md y @falta.md');
+    mkdirSync(join(f.proyecto, 'docs'));
+    writeFileSync(join(f.proyecto, 'docs', 'extra.md'), 'e'.repeat(400));
+    mkdirSync(join(f.proyecto, '.claude', 'rules'), { recursive: true });
+    writeFileSync(join(f.proyecto, '.claude', 'rules', 'r.md'), 'r'.repeat(80));
+    const r = medir({ home: f.home, proyecto: f.proyecto });
+    assert.equal(r.bloques.find((b) => b.nombre === 'imports @ de CLAUDE.md').tokens, 100);
+    assert.equal(r.bloques.find((b) => b.nombre === '.claude/rules').tokens, 20);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM1: sin .mcp.json dice «sin conectores declarados»', () => {
+  const f = fixture();
+  try {
+    rmSync(join(f.proyecto, '.mcp.json'));
+    const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /sin conectores declarados/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
+});
+
+test('EGM1: opción desconocida sale 1', () => {
+  const r = spawnSync(process.execPath, [script, '--chek'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /opción desconocida: --chek/);
+});
+
+test('EGM1: .mcp.json sin mcpServers y contrato sin permitidos: todos dentro, exit 0', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.proyecto, '.mcp.json'), '{}');
+    writeFileSync(join(f.proyecto, '.ia-stack', 'conectores.json'), '{}');
+    const r = spawnSync(process.execPath, [script, '--check', '--home', f.home, '--proyecto', f.proyecto], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /todos dentro/);
+  } finally { rmSync(f.raiz, { recursive: true, force: true }); }
 });
