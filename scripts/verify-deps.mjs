@@ -10,7 +10,8 @@
 // `npm audit --omit=dev --json` y lee el conteo por severidad.
 //
 // Exit: 0 sin críticas ni altas (las moderadas y bajas salen como AVISO), o sin lockfile de npm
-//   (AVISO: no hay qué auditar) · 1 alguna crítica o alta · 2 uso incorrecto · 3 needs_validation:
+//   (AVISO: no hay qué auditar) · 1 alguna crítica o alta · 2 uso incorrecto (también una `--dir`
+//   que no existe o no es carpeta) · 3 needs_validation:
 //   npm no corrió, no hubo red o la salida no se pudo leer. «No pude mirar» nunca es verde.
 //
 // LO QUE NO CUBRE: lockfiles de pnpm, yarn o bun (sin lockfile de npm sale AVISO y 0, nombrando el
@@ -21,7 +22,7 @@
 // needs_validation.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export const USAGE = 'usage: verify-deps.mjs check [--dir <carpeta>]';
@@ -30,6 +31,15 @@ const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
 const OTHER_LOCKFILES = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const AUDIT_ARGS = ['audit', '--omit=dev', '--json'];
 const SEVERE = ['critical', 'high'];
+
+/** Una `--dir` que no existe o es un archivo es un error de uso, no «no hay qué auditar». */
+export function defaultIsDirectory(path) {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
 
 const isObject = (value) => Object.prototype.toString.call(value) === '[object Object]';
 
@@ -83,7 +93,13 @@ export function main(args = process.argv.slice(2), options = {}) {
   }
   const exists = options.exists ?? existsSync;
   const runner = options.runner ?? defaultRunner;
+  const isDirectory = options.isDirectory ?? defaultIsDirectory;
   const dir = resolve(parsed.dir);
+  if (!isDirectory(dir)) {
+    writeError(`${parsed.dir} no es una carpeta (no existe o es un archivo): revisá --dir.`);
+    writeError(USAGE);
+    return 2;
+  }
   if (!NPM_LOCKFILES.some((name) => exists(join(dir, name)))) {
     const other = OTHER_LOCKFILES.filter((name) => exists(join(dir, name)));
     const unaudited = other.length > 0 ? `; ${other.join(', ')} no se audita` : '';

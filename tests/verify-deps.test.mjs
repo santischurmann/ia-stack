@@ -34,6 +34,7 @@ test('sin lockfile npm: aviso y 0, sin correr npm', () => {
 test('corre npm audit --omit=dev --json en la carpeta pedida', () => {
   const calls = [];
   const r = capture(['check', '--dir', 'web'], {
+    isDirectory: () => true,
     exists: withLock('npm-shrinkwrap.json'),
     runner: (args, opts) => { calls.push([args, opts.cwd]); return audit(zeros)(); },
   });
@@ -140,4 +141,15 @@ test('en Windows npm corre por cmd.exe sin shell: true (sin DEP0190 en Node 24)'
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stderr, /DEP0190/u);
   assert.match(readFileSync(script, 'utf8'), /'cmd\.exe', \['\/d', '\/s', '\/c', 'npm\.cmd'/u);
+});
+
+test('--dir que no existe o no es carpeta: uso incorrecto (2), no «no hay qué auditar»', () => {
+  const r = capture(['check', '--dir', 'no-existe'], { isDirectory: () => false, exists: () => false, runner: () => { throw new Error('no debía correr'); } });
+  assert.equal(r.status, 2);
+  assert.match(r.err, /no-existe.*no es una carpeta/u);
+  assert.equal(r.out, '');
+  // Sin inyectar: el chequeo real de carpeta.
+  const real = capture(['check', '--dir', join(tmpdir(), 'ia-deps-no-existe-' + process.pid)]);
+  assert.equal(real.status, 2);
+  assert.equal(capture(['check', '--dir', script]).status, 2);
 });

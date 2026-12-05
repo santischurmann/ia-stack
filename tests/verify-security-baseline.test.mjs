@@ -1121,3 +1121,28 @@ test('FALSIFICACIÓN · la comilla opcional no afloja el detector: lo benigno si
   // este parche, en .js. Se deja dicho
   // en vez de afirmar una precision que el detector no tiene.
 });
+
+test('cada hallazgo bloqueante imprime su finding_id (para aceptarlo en --baseline) sin el valor del secreto', () => {
+  const root = fixture();
+  try {
+    write(root, 'src/leak.js', SECRET_SOURCE);
+    write(root, 'src/run.js', EVAL_SOURCE);
+    const result = check(root);
+    assert.equal(result.status, 1, result.output);
+    for (const [path, content] of [['src/leak.js', SECRET_SOURCE], ['src/run.js', EVAL_SOURCE]]) {
+      const expected = acceptedFinding(path, content).finding_id;
+      assert.ok(result.output.includes(`finding_id ${expected}`), result.output);
+    }
+    assert.doesNotMatch(result.output, /abcdefghijklmno/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('la cabecera del gate nombra la fase 8 y no cita rutas locales no versionadas', SOLO_FUENTE, () => {
+  const source = readFileSync(gate, 'utf8');
+  assert.doesNotMatch(source, /Phase 6\.2/u);
+  assert.match(source.split('\n').slice(0, 5).join('\n'), /fase 8/u);
+  assert.doesNotMatch(source, /\(research\/adversarial-productivity-audit/u);
+  assert.doesNotMatch(source, /false positive on research\/sources\/paperclip\.md/u);
+});

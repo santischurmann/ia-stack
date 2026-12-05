@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Ideas adaptadas de Hainrixz/cyber-neo (MIT), mukul975/Anthropic-Cybersecurity-Skills (Apache-2.0), cloudflare/security-audit-skill (MIT) y msitarzewski/agency-agents (MIT); código propio.
-// Self-contained security floor for Phase 6.2. It scans the actual release surface: merge-base
+// Self-contained security floor for fase 8 (publicar). It scans the actual release surface: merge-base
 // delta plus staged, unstaged, and untracked files. It deliberately redacts secret values.
 //
 // With `--baseline` it also reads a list of reviewed, accepted findings and stops blocking on
@@ -38,7 +38,7 @@ const ENV_FILE = /(?:^|\/)\.env(?:\.[^/]*)?$/iu;
 // Backtick included alongside `'`/`"`: a credential-shaped value assigned via a template
 // literal (with or without `${}` interpolation mixed into literal text) is just as much a
 // hardcoded secret as one in a plain string — found evading this exact detector during the
-//  adversarial audit (research/adversarial-productivity-audit-2026-08-23.md).
+// adversarial audit.
 // La comilla opcional antes del separador es lo que hace visible el caso JSON: `{ "api_key": "..." }`
 // tenia una comilla de cierre entre el nombre y los dos puntos, y el detector exigia que estuvieran
 // pegados. La MISMA credencial en .js, .env y .yaml si disparaba, asi que el archivo se escaneaba y
@@ -62,7 +62,7 @@ const PRIVATE_KEY = /-----BEGIN(?: [A-Z0-9]+)? PRIVATE KEY-----/u;
 // base64-encoded body immediately after BEGIN and/or a matching END marker. Requiring one of
 // those nearby is a general, demonstrable distinction (not a file/path exclusion): it still
 // blocks any real key committed anywhere, while no longer flagging a prose mention of the
-// header text alone. Closes a confirmed false positive on research/sources/paperclip.md, which
+// header text alone. Closes a confirmed false positive on a research note in prose, which
 // quotes the header as an example without ever including key material.
 // A single 20+ char alphanumeric line — the previous version of this rule — is exactly what a
 // SHA-1/SHA-256 hash, a git commit id, or a UUID-without-dashes looks like, so a doc that quotes
@@ -813,7 +813,9 @@ export function main(args = process.argv.slice(2), options = {}) {
   // Only acceptances whose file was actually scanned can be judged: elsewhere there is no evidence.
   const stale = accepted.filter((entry) => scanned.has(entry.path) && !liveIds.has(entry.finding_id));
   for (const item of blocking) {
-    writeError(`${item.severity.toUpperCase()} ${item.category} ${item.location} — ${item.evidence}`);
+    // El finding_id es el hash de categoría, ruta y evidencia (ya redactada): no lleva el valor del
+    // secreto, y sin él no hay forma de aceptar el hallazgo en --baseline.
+    writeError(`${item.severity.toUpperCase()} ${item.category} ${item.location} — ${item.evidence} (finding_id ${findingId(item)})`);
   }
   for (const item of report.findings.filter((candidate) => candidate.severity === 'medium')) {
     write(`AVISO MEDIUM ${item.category} ${item.location} — ${item.evidence}`);
