@@ -28,7 +28,7 @@ se corre como `node .ia-stack/runtime/scripts/<script>.mjs` desde la raíz del p
 
 ## Recorrido
 `node scripts/tamano.mjs` calcula el tamaño (`contracts/tamano.json`). Ante la duda, el mayor.
-Plata, seguridad, autenticación y migraciones de datos nunca son «chico».
+Plata, seguridad, autenticación, migraciones de datos y trading nunca son «chico».
 
 | Tamaño | Qué es | Fases |
 |---|---|---|
@@ -117,4 +117,4 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 ## Automejora
 Cada escalada y cada retrabajo queda en `LECCIONES.md`; la fase 0 muestra las repetidas y la persona
 decide cuál pasa a regla. El protocolo no crece: un test falla si este archivo pasa de 120 líneas o
-una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con `Tope de la doc viva: <N> líneas` (sin esa línea no hay tope).
+una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con `Tope de la doc viva: <N> líneas` antes del primer `## R-`, con <N> reemplazado por un número (sin esa línea no hay tope).

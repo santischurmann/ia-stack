@@ -53,7 +53,7 @@
   },
   "piso_por_riesgo": {
     "nivel": "fuerte",
-    "areas": ["plata", "seguridad", "autenticación", "migraciones de datos"],
+    "areas": ["plata", "seguridad", "autenticación", "migraciones de datos", "trading"],
     "para": "Lo que toca estas áreas arranca en el nivel fuerte, sin pasar por los de abajo."
   },
   "escalada": {

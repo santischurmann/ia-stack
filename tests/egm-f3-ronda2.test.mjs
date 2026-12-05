@@ -36,7 +36,7 @@ test('M2: promover sólo escribe REGLAS.md; Claude agrega el Texto con su R-NNN 
 test('M3: salidas de promover REJECTED y AVISO con acción', () => {
   const t = plano(leer('phases/00-arranque.md'));
   assert.match(t, /REJECTED: no escribió nada; corregí el campo que nombra y volvé a correr/u);
-  assert.match(t, /AVISO: Detector sin archivo o inexistente; corregilo o usá «manual» con OK de la persona/u);
+  assert.match(t, /AVISO: la regla ya quedó escrita; no vuelvas a correr promover\. Corregí a mano el Detector del R-NNN que nombra el aviso/u);
 });
 
 test('M4: una lección promovida sigue en repetidas hasta 30 días', () => {
