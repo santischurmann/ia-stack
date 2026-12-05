@@ -7,19 +7,23 @@ El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, ne
 
 `<dirección-del-repo>` es la dirección del repositorio de IA Stack: si lo ves en GitHub, copiala del
 botón verde «Code» (termina en `.git`) y pegala en lugar de `<dirección-del-repo>`, sin los `< >`.
+El clon va fuera de tu proyecto: antes de clonar, andá a tu carpeta personal con `cd ~`.
 
 ```bash
+cd ~
 git clone <dirección-del-repo>
 cd ia-stack
 ./scripts/install.sh --project /ruta/a/mi-proyecto
 ```
 
-Windows PowerShell:
+Windows PowerShell (sólo el instalador: los hooks igual necesitan bash, así que Git Bash tiene que
+estar instalado):
 
 ```powershell
+cd ~
 git clone <dirección-del-repo>
 cd ia-stack
-.\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto
 ```
 
 El instalador escribe tres cosas:
@@ -39,10 +43,12 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
 ## Después
 
 1. Reiniciá Claude Code.
-2. Abrí el proyecto.
+2. Abrí el proyecto: en la app de escritorio de Claude, pestaña Code, elegí la carpeta del proyecto.
+   Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» (ver más abajo) para
+   que la sesión no se corte si la PC se duerme.
 3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)
-   y pedile que lo sume. Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
-4. Mandá cualquier mensaje: al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0 (`/ia-stack` es opcional).
+   y pedile que lo sume. Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md`. Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
+4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido (`/ia-stack` es opcional).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
@@ -106,7 +112,7 @@ siempre con 0 y no cierran la sesión solos.
 
 El instalador no deja estos dos; van en `.claude/settings.local.json`, sumados a los que ya haya en
 `"hooks"`: el objeto de aprobaciones entra en el arreglo `UserPromptSubmit` que ya dejó el
-instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"hooks"` y el arreglo).
+instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"hooks"` y el arreglo; si se lo pedís a Claude, pedile que cree la clave).
 - **Aprobaciones:** para que tus frases `apruebo pedido v1`, `apruebo preview v1`, etc. queden
   registradas, un hook `UserPromptSubmit` (evento de mensaje del usuario). Sin él,
   `aprobar.mjs registrar` lo hace a mano.
