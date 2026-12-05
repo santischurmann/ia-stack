@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { parseEstado } from '../scripts/estado.mjs';
-import { armarEstado, migrar } from '../scripts/migrar.mjs';
+import { armarEstado } from '../scripts/migrar.mjs';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
@@ -42,25 +42,7 @@ test('A2 y B: fase 0 dice «si no pasaste --ventana/--semana» y «Claude le pre
   assert.doesNotMatch(t, /preguntale a la persona/u);
 });
 
-test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo dice', () => {
-  const correr = (session) => {
-    const dir = mkdtempSync(join(tmpdir(), 'ia-r12-mig-'));
-    try {
-      mkdirSync(join(dir, '.vibe'));
-      writeFileSync(join(dir, '.vibe', 'SESSION.md'), session);
-      return migrar(dir, new Date(2026, 11, 4, 10, 0));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  };
-  const sin = correr('# Session\n\n- [ ] a\n');
-  assert.equal(sin.codigo, 0);
-  assert.match(sin.salida, /SESSION\.md no tenía `\*\*Feature slug:\*\*`: agregalo a mano en \.ia-stack\/ESTADO\.md § Fase/u);
-  const con = correr('**Feature slug:** x\n- [ ] a\n');
-  assert.doesNotMatch(con.salida, /no tenía/u);
-  assert.ok(seccion(leer('INSTALL.md'), 'Migrar un proyecto de una versión anterior')
-    .includes('Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: agregalo a mano en `ESTADO.md` § Fase.'));
-});
+// A3 (aviso de migrar sin slug) vive en tests/migrar.test.mjs: es el único test que puede nombrar la carpeta anterior.
 
 test('A4: el relleno sin fase lleva número de fase y parseEstado lo toma', () => {
   const e = armarEstado('- [ ] a\n').estado;

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { migrar as migrarEnProceso } from '../scripts/migrar.mjs';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(repoRoot, 'scripts', 'migrar.mjs');
@@ -236,4 +237,25 @@ test('ronda 7 · migrar en proceso: respaldo y runtime ya apartados ese día, ar
   } finally {
     rmSync(otro, { recursive: true, force: true });
   }
+});
+
+// EGM ronda 12 sobre F2 (A3).
+test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo dice', () => {
+  const correr = (session) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ia-r12-mig-'));
+    try {
+      mkdirSync(join(dir, VIEJA));
+      writeFileSync(join(dir, VIEJA, 'SESSION.md'), session);
+      return migrarEnProceso(dir, new Date(2026, 11, 4, 10, 0));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const sin = correr('# Session\n\n- [ ] a\n');
+  assert.equal(sin.codigo, 0);
+  assert.match(sin.salida, /SESSION\.md no tenía `\*\*Feature slug:\*\*`: agregalo a mano en \.ia-stack\/ESTADO\.md § Fase/u);
+  const con = correr('**Feature slug:** x\n- [ ] a\n');
+  assert.doesNotMatch(con.salida, /no tenía/u);
+  assert.ok(readFileSync(join(repoRoot, 'INSTALL.md'), 'utf8').split('## Migrar un proyecto de una versión anterior')[1].split(/\n## /u)[0]
+    .includes('Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: agregalo a mano en `ESTADO.md` § Fase.'));
 });
