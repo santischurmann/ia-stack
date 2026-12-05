@@ -88,8 +88,8 @@ test('sesiones · skills/encargo.md pide el checklist del área y el tope de int
 // si toca código, se delega por encargo a un subagente de nivel medio (el orquestador no construye código).
 test('sesiones · tarea sin área: sin código la hace el orquestador; con código va por encargo y define su CHECKLIST', () => {
   const s = sesiones.sin_area;
-  assert.match(s, /no toca código ([^)]*), la hace el orquestador/u);
-  assert.match(s, /toca código[^.]*encargo[^.]*subagente de nivel medio/u);
+  assert.match(s, /no toca código \([^)]*\), la hace el orquestador/u);
+  assert.match(s, /Si toca código, el orquestador no la construye: la delega por encargo \(`skills\/encargo\.md`\) a un subagente de nivel medio/u);
   assert.match(s, /CHECKLIST/u);
   assert.match(s, /criterios de aceptación/u);
   assert.match(s, /model-routing.json` § piso_por_riesgo/u);
