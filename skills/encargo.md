@@ -19,7 +19,7 @@ ARCHIVOS: <hasta 3 rutas>
 NO TOCAR: <rutas o áreas prohibidas>
 CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento del código>
 VERIFICAR: <comando exacto y salida esperada>
-CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea>
+CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea>
 NIVEL: barato | medio | fuerte
 REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
 ```
@@ -34,6 +34,8 @@ REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
   y preguntale a la persona. Un error de cupo no es una falla: se espera.
 - Tope por área: `max_intentos` en `contracts/sesiones.json` (sale de esa escalada; nunca más de 3).
   Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone.
+- Sin área (`contracts/sesiones.json` § sin_area): nivel medio y 2 intentos; si el piso por riesgo sube el nivel
+  (`contracts/model-routing.json` § piso_por_riesgo), los intentos se cuentan desde el nivel nuevo.
 - El área trabaja con el modo y el permiso de su `herramientas` (lectura o escritura).
 
 ```

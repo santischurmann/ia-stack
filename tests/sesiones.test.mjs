@@ -83,3 +83,18 @@ test('sesiones · skills/encargo.md pide el checklist del área y el tope de int
   assert.match(t, /`max_intentos`/u);
   assert.match(t, /qué se intentó, por qué falló y qué se propone/u);
 });
+
+test('sesiones · una tarea sin área se delega por encargo (el orquestador no construye) y define su CHECKLIST', () => {
+  const s = sesiones.sin_area;
+  assert.doesNotMatch(s, /la hace el orquestador/u);
+  assert.match(s, /subagente/u);
+  assert.match(s, /encargo/u);
+  assert.match(s, /nivel medio/u);
+  assert.match(s, /CHECKLIST/u);
+  assert.match(s, /criterios de aceptación/u);
+  assert.match(s, /model-routing\.json` § piso_por_riesgo/u);
+  const e = leer('skills/encargo.md');
+  assert.match(e, /sin área/u);
+  assert.match(e, /sesiones\.json` § sin_area/u);
+  assert.match(e, /model-routing\.json` § piso_por_riesgo/u);
+});
