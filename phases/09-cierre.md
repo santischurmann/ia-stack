@@ -22,7 +22,10 @@ Rutas: `scripts/...` de los pasos 2, 6 y 7 (en un proyecto instalado: `.ia-stack
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
    anotá sólo lo que no se anotó en su fase: `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
    --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0 y pasan a regla con
-   `node scripts/leccion.mjs promover` si la persona ya lo decidió.
+   `node scripts/leccion.mjs promover` si la persona ya lo decidió. Validá los dos archivos (cuentan las ediciones a mano):
+   `node scripts/verify-lessons.mjs check .ia-stack/LECCIONES.md` y
+   `node scripts/verify-lessons.mjs check-reglas .ia-stack/REGLAS.md`. Si sale REJECTED, corregí el
+   bloque que nombra y volvé a correr.
 7. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
    línea en `metricas.jsonl`.
 8. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.

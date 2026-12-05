@@ -215,3 +215,10 @@ test('reglas · la plantilla aclara que una regla retirada sale de la doc viva y
   assert.match(PLANTILLA_REGLAS, /queda como historia/u);
   assert.match(readFileSync(join(repoRoot, 'phases', '00-arranque.md'), 'utf8'), /sale de la doc viva[^\n]*REGLAS\.md/u);
 });
+
+test('reglas · la fase 9 manda validar LECCIONES.md y REGLAS.md y corregir si sale REJECTED', () => {
+  const nueve = readFileSync(join(repoRoot, 'phases', '09-cierre.md'), 'utf8');
+  assert.match(nueve, /verify-lessons\.mjs check \.ia-stack\/LECCIONES\.md/u);
+  assert.match(nueve, /verify-lessons\.mjs check-reglas \.ia-stack\/REGLAS\.md/u);
+  assert.match(nueve, /REJECTED[^\n]*(corrig|arregl)/iu);
+});
