@@ -14,7 +14,7 @@ node scripts/verify-deps.mjs check --dir <carpeta>   # una vez por carpeta con l
 
 En un proyecto instalado: `.ia-stack/runtime/scripts/...` en lugar de `scripts/...`.
 
-Sin `git remote` (proyecto sin remoto), frená: la persona crea el repo remoto y te da la URL; `git remote add origin <url>` y es primer push. Primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` en lugar de `origin/main`, sólo si el remoto no tiene ninguna rama; una rama nueva con `origin/main` existente usa `origin/main`; con el árbol vacío, `--history` mira todos los commits (no hay base que los excluya).
+Sin `git remote` (proyecto sin remoto), frená: la persona crea el repo remoto VACÍO (sin README, licencia ni `.gitignore`) y te da la URL; `git remote add origin <url>`, `git fetch origin` y `git ls-remote --heads origin`: sin salida, es primer push; con ramas e historia ajena, frená y decide la persona. Sin remoto por decisión de la persona (p. ej. un script personal): se saltean el push, el CI y el gate 8, `--base` es el árbol vacío y va anotado en `limits`. Primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` en lugar de `origin/main`, sólo si el remoto no tiene ninguna rama; una rama nueva con `origin/main` existente usa `origin/main`; con el árbol vacío, `--history` mira todos los commits (no hay base que los excluya).
 
 El primero bloquea (crítico o alto, sale 1) secretos y claves privadas, archivos sensibles
 (`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de
@@ -40,7 +40,7 @@ Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credenc
 reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en
 `--baseline` sabiendo que el valor sube igual. El sha del commit está en la evidencia del hallazgo
 (`added in commit <12 hex>`), no en el `finding_id`, que es un hash. La entrada se borra después del push, recién cuando
-`git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la rama remota del `--base`, `origin/main` arriba; si `--base` fue el árbol vacío (primer push), `<base>` es la rama remota recién creada), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar. Cómo se arma esa entrada y de dónde sale su `finding_id`:
+`git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: `origin/<rama de trabajo>` tras el push (ese push ya subió el secreto), también en el primer push: con rama de trabajo, el secreto llega a `origin/main` sólo tras el merge, y con squash nunca; sin remoto, la entrada queda), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar. Cómo se arma esa entrada y de dónde sale su `finding_id`:
 `skills/recibo-y-seguridad.md`.
 
 ## Información externa

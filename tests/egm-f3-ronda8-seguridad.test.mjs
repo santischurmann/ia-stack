@@ -24,7 +24,7 @@ const paso = (n) => {
   const t = plano(fase8().split('## Pasos')[1].split('## Entrega')[0]);
   return t.split(new RegExp(` ${n}\\. `, 'u'))[1].split(new RegExp(` ${n + 1}\\. `, 'u'))[0];
 };
-const CRITERIO = /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`; cualquier otro cambio: frená y decide la persona/u;
+const CRITERIO = /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`(?:, y los archivos del instalador [^]*?)?[;.] [Cc]ualquier otro cambio: frená y decide la persona/u;
 
 test('hallazgo 1: el criterio de la doc viva cubre la doc nueva, lo indexado y el borrado, igual en 8 y 9', () => {
   assert.match(paso(5), CRITERIO);

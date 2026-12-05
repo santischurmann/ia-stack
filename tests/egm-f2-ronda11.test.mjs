@@ -30,7 +30,7 @@ test('MAJOR: INSTALL § Después abre el proyecto antes de pegar el bloque JSON 
 });
 
 test('MAJOR: la fase 8 dice que Claude muestra la frase exacta con el sha para copiarla', () => {
-  assert.ok(leer('phases/08-publicar.md').includes('Claude te muestra la frase exacta con el sha (el código del último commit subido con CI en verde) para que la copies'));
+  assert.ok(leer('phases/08-publicar.md').includes('Claude te muestra la frase exacta con el sha (el commit donde salió verde el CI que cuenta (el subido, la cabeza del PR o el commit de `main`); sin remoto, el del recibo) para que la copies'));
 });
 
 test('MAJOR: fase 1 paso 4 cuenta un cambio ya hecho con git diff --name-only y --archivos, sin --diff', () => {

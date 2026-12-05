@@ -15,7 +15,7 @@ const plano = (t) => t.replace(/\s+/gu, ' ');
 
 test('R7-1: la doc viva entra al commit si git diff muestra sólo el Texto de R-NNN de REGLAS.md, sin depender de la sesión', () => {
   const t = plano(leer('phases/09-cierre.md'));
-  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`; cualquier otro cambio: frená y decide la persona/u);
+  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`(?:, y los archivos del instalador [^]*?)?[;.] [Cc]ualquier otro cambio: frená y decide la persona/u);
   assert.doesNotMatch(t, /que la fase 0 promovió en esta sesión/u);
 });
 

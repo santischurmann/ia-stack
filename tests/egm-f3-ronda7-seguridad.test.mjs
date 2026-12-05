@@ -26,7 +26,7 @@ const paso = (n) => {
 };
 
 test('hallazgo 1: la doc viva entra si git diff muestra sólo el Texto de R-NNN, sin depender de la sesión', () => {
-  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`; cualquier otro cambio: frená y decide la persona/u);
+  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`(?:, y los archivos del instalador [^]*?)?[;.] [Cc]ualquier otro cambio: frená y decide la persona/u);
   assert.doesNotMatch(paso(5), /promovió en esta sesión/u);
 });
 

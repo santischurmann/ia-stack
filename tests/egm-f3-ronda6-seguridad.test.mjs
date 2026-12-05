@@ -53,7 +53,7 @@ const rotaLaPersona = (t, donde) => {
 test('hallazgo 4: la credencial la rota la persona (skill)', () => rotaLaPersona(skill(), 'skill'));
 test('hallazgo 4: la credencial la rota la persona (SECURITY.md)', SOLO_FUENTE, () => rotaLaPersona(seguridad(), 'SECURITY.md'));
 
-const BASE_TRAS_PRIMER_PUSH = /si `--base` fue el árbol vacío \(primer push\), `<base>` es la rama remota recién creada/u;
+const BASE_TRAS_PRIMER_PUSH = /`<base>`: `origin\/<rama de trabajo>` tras el push \(ese push ya subió el secreto\), también en el primer push/u;
 
 test('hallazgo 5: después del primer push, <base> es la rama remota recién creada (fase 8 y skill)', () => {
   assert.match(paso(9), BASE_TRAS_PRIMER_PUSH, 'fase 8');
