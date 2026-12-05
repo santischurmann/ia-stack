@@ -148,12 +148,16 @@ export function validateReglas(source, { today } = {}) {
   return v;
 }
 
+// Sin «/», una palabra con punto sólo cuenta como archivo si termina en una de estas extensiones (así `process.env` no es una ruta).
+const EXTENSIONES = new Set(['md', 'mjs', 'cjs', 'js', 'jsx', 'ts', 'tsx', 'py', 'json', 'sql', 'sh', 'yml', 'yaml', 'toml', 'txt', 'html', 'css', 'ex5']);
+const esRuta = (t) => /^[\w./-]*\w\.[A-Za-z][A-Za-z0-9]*$/u.test(t) && !t.startsWith('-') && (t.includes('/') || EXTENSIONES.has(t.slice(t.lastIndexOf('.') + 1).toLowerCase()));
+
 /** Rutas que nombra un Detector: palabras con forma de archivo (`tests/x.test.mjs`, `AGENTS.md`). */
 export function archivosDelDetector(detector) {
   return detector
     .split(/\s+/u)
     .map((t) => t.replace(/^[`'"]+|[`'",;:]+$/gu, ''))
-    .filter((t) => /^[\w./-]*\w\.[A-Za-z][A-Za-z0-9]*$/u.test(t) && !t.startsWith('-'));
+    .filter(esRuta);
 }
 
 /** Avisos (no bloquean): Detector que no es «manual» y nombra un archivo ausente, o ninguno. */

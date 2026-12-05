@@ -130,3 +130,19 @@ test('los límites declarados se imprimen en verde y en rojo', () => {
   conArchivo(archivo(leccion()), (_c, s) => assert.match(s.out.join('\n'), new RegExp(LIMITS, 'u')));
   conArchivo(archivo(leccion({ Causa: null })), (_c, s) => assert.match(s.err.join('\n'), new RegExp(LIMITS, 'u')));
 });
+
+test('CLI · check y check-reglas corren de verdad (con la fecha de hoy) y salen 0 en verde', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'vl-cli-'));
+  try {
+    writeFileSync(join(dir, 'LECCIONES.md'), archivo(leccion()));
+    writeFileSync(join(dir, 'REGLAS.md'), '# Reglas\n');
+    const script = join(repoRoot, 'scripts', 'verify-lessons.mjs');
+    for (const sub of ['check LECCIONES.md', 'check-reglas REGLAS.md']) {
+      const r = spawnSync(process.execPath, [script, ...sub.split(' ')], { cwd: dir, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
