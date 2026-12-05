@@ -650,6 +650,8 @@ const FINDING_ID_SHAPE = /^[0-9a-f]{64}$/u;
 const ACCEPTED_AT_SHAPE = /^\d{4}-\d{2}-\d{2}$/u;
 const LOCATION_LINE_SUFFIX = /:\d+$/u;
 const MIN_REASON_LENGTH = 8;
+// The gate's own tamper detectors: they fire when the release surface escapes the tree.
+const UNWAIVABLE_CATEGORIES = new Set(['unsafe-scan-input', 'unsafe-scan-path']);
 
 /** Git reports POSIX separators, so `/` is the canonical form a hand-written entry normalizes to. */
 function posix(value) {
@@ -709,10 +711,13 @@ export function readSecurityBaseline(read) {
     if (!ACCEPTED_AT_SHAPE.test(entry.accepted_at)) throw new Error(`accepted_at must be a YYYY-MM-DD date: ${entry.accepted_at}`);
     // A path outside the project can never be reviewed debt OF this project, and it is exactly the
     // shape that is never scanned — so the staleness check could never judge it and the entry would
-    // live forever. Rejecting it here also makes the gate's own tamper findings (unsafe-scan-path,
-    // unsafe-scan-input) permanently unwaivable, which is the point: those are the detectors that
-    // fire when the release surface escapes the tree.
+    // live forever.
     if (!isProjectRelativePath(entry.path)) throw new Error(`the accepted path must stay inside the project: ${entry.path}`);
+    // The tamper findings (unsafe-scan-input, unsafe-scan-path) are unwaivable by CATEGORY, not by
+    // path: a symlink in the surface carries a project-relative path, so the containment rule above
+    // let its acceptance through, and since that file never reaches `scanned` the entry could never
+    // go stale either (EGM F3 round 3). Accepting one would let the surface escape the tree for good.
+    if (UNWAIVABLE_CATEGORIES.has(entry.category)) throw new Error(`${entry.category} can never be accepted in the security baseline: it is the gate's own tamper detector`);
     // The identity hash joins these three with `\n`, so a field that CONTAINS `\n` moves the field
     // boundary: on a filesystem where a filename may hold a newline (POSIX does), the entry
     // {category, path: 'a', evidence: 'priv.js\n<evidence>'} hashes identically to the real finding

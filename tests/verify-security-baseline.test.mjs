@@ -1146,3 +1146,27 @@ test('la cabecera del gate nombra la fase 8 y no cita rutas locales no versionad
   assert.doesNotMatch(source, /\(research\/adversarial-productivity-audit/u);
   assert.doesNotMatch(source, /false positive on research\/sources\/paperclip\.md/u);
 });
+
+test('FALSIFICACIÓN · EGM F3 ronda 3: los detectores de manipulación (unsafe-scan-input, unsafe-scan-path) no se aceptan en el baseline', () => {
+  // AGUJERO. El comentario decía que eran irrenunciables, pero `unsafe-scan-input` (un symlink en la
+  // superficie) lleva una ruta relativa dentro del proyecto, así que la regla de contención no la
+  // frenaba; y como ese archivo nunca entra en `scanned`, la entrada tampoco quedaba vieja jamás.
+  const one = (entry) => () => readSecurityBaseline(readerFor([entry]));
+  for (const category of ['unsafe-scan-input', 'unsafe-scan-path']) {
+    const evidence = 'symbolic link is not scanned because it may escape the project';
+    const entry = acceptedEntry({ category, path: 'src/link.js', evidence, finding_id: sha256Id(category, 'src/link.js', evidence) });
+    expectError(one(entry), new RegExp(`${category} can never be accepted`, 'u'));
+  }
+  // De punta a punta: el CLI lo rechaza antes de escanear.
+  const root = fixture();
+  try {
+    const evidence = 'release-surface path resolves outside the project through a link';
+    const entry = acceptedEntry({ category: 'unsafe-scan-input', path: 'src/link.js', evidence, finding_id: sha256Id('unsafe-scan-input', 'src/link.js', evidence) });
+    write(root, 'baseline.json', JSON.stringify({ schema: SECURITY_BASELINE_SCHEMA, accepted: [entry] }));
+    const errors = [];
+    assert.equal(main(['check', '--baseline', 'baseline.json'], { cwd: root, write: () => {}, writeError: (line) => errors.push(line) }), 1);
+    assert.match(errors.join('\n'), /^REJECTED: .*unsafe-scan-input can never be accepted/mu);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
