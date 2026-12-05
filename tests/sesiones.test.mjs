@@ -39,3 +39,47 @@ test('sesiones · cada fase con trabajo paralelo o subagentes tiene al menos un 
     assert.ok(Object.values(sesiones.areas).some((s) => s.fases.includes(f)), `${f} sin rol asignado`);
   }
 });
+
+// F3: tope de intentos por área con reporte de escalada, checklist y herramientas. Idea del tope de
+// 3 intentos: agency-agents (MIT); idea de checklist y herramientas por rol: laboratorio (sin licencia,
+// sólo la idea). El texto es propio.
+const NIVELES = Object.keys(ruteo.niveles);
+/** Intentos que deja la escalada del contrato desde un nivel: uno por peldaño hasta el tope, más el del tope. */
+const intentosDesde = (nivel) => {
+  let n = 1;
+  for (let x = nivel; x !== ruteo.escalada.tope; x = ruteo.escalada.por_falla[x]) n += 1;
+  return n;
+};
+
+test('sesiones · tope de intentos alineado con model-routing.json § escalada y reporte de escalada', () => {
+  const t = sesiones.intentos;
+  assert.equal(t.tope, 3);
+  assert.equal(ruteo.escalada.intentos_fallidos, 1, 'si el contrato cambia, revisar el tope por área');
+  assert.equal(intentosDesde('barato'), t.tope, 'el tope es el recorrido entero de la escalera');
+  assert.deepEqual(t.reporte_de_escalada, ['qué se intentó', 'por qué falló', 'qué se propone']);
+  assert.match(t.alineado_con, /model-routing\.json/u);
+  for (const [area, s] of Object.entries(sesiones.areas)) {
+    assert.ok(NIVELES.includes(s.nivel), area);
+    assert.equal(s.max_intentos, intentosDesde(s.nivel), `${area}: max_intentos no sale de la escalada`);
+    assert.ok(s.max_intentos <= t.tope, area);
+  }
+});
+
+test('sesiones · cada área trae checklist de 3 a 5 ítems y herramientas con modo y permiso', () => {
+  for (const [area, s] of Object.entries(sesiones.areas)) {
+    assert.ok(Array.isArray(s.checklist) && s.checklist.length >= 3 && s.checklist.length <= 5, `${area}: checklist`);
+    for (const item of s.checklist) assert.ok(typeof item === 'string' && item.trim().length >= 12, `${area}: ítem vacío o corto`);
+    assert.equal(new Set(s.checklist).size, s.checklist.length, `${area}: ítem repetido`);
+    assert.ok(['lectura', 'escritura'].includes(s.herramientas?.modo), `${area}: modo`);
+    assert.ok(typeof s.herramientas.permiso === 'string' && s.herramientas.permiso.trim().length >= 12, `${area}: permiso`);
+  }
+  assert.equal(sesiones.areas.seguridad.herramientas.modo, 'lectura', 'seguridad revisa, no arregla');
+});
+
+test('sesiones · skills/encargo.md pide el checklist del área y el tope de intentos', () => {
+  const t = leer('skills/encargo.md');
+  assert.match(t, /^CHECKLIST: /mu);
+  assert.match(t, /`checklist`/u);
+  assert.match(t, /`max_intentos`/u);
+  assert.match(t, /qué se intentó, por qué falló y qué se propone/u);
+});
