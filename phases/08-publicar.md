@@ -13,7 +13,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
    hace frenar el paso 6; lo que ya está con `git add` no.
-2. Seguridad base: `node scripts/verify-security-baseline.mjs check` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Revisá a mano los hallazgos nuevos.
+2. Seguridad base: `node scripts/verify-security-baseline.mjs check --base <base> --history <base>` (`<base>`: la rama remota, p. ej. `origin/main`) y `node scripts/verify-deps.mjs check` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Revisá a mano los hallazgos nuevos; `needs_validation` no es verde.
 3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales
    ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
@@ -48,7 +48,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 Recibo verificado y un push. La publicación a producción, sólo con orden.
 
 ## Gate
-Gate 4 (verificación con recibo): `scripts/verify-receipt.mjs`, `verify-security-baseline.mjs` y
+Gate 4 (verificación con recibo): `scripts/verify-receipt.mjs`, `verify-security-baseline.mjs`, `verify-deps.mjs` y
 `verify-repo-clean.mjs`. Gate 5 (producción atada al sha): `verify-aprobacion-humana.mjs` en modo
 `produccion`. Gate 8 (CI sólo en el push único o el de corrección): `verify-ci-push.mjs check`. Los gates 4 y 5 están protegidos.
 
