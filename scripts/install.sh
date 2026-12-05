@@ -203,6 +203,12 @@ if [ -n "$PROJECT_DIR" ]; then
   if agregar_regla '# IA Stack: copia del runtime, no es codigo del proyecto' "$IGNORE_RULE"; then
     echo "OK: $IGNORE_RULE agregado a .gitignore"
   fi
+  # ventana.mjs escribe .claude/settings.local.json, que es de esta maquina: sin la regla deja el arbol
+  # sucio y frena `verify-receipt check --require-clean-worktree` en la fase 8.
+  SETTINGS_LOCAL_RULE=".claude/settings.local.json"
+  if agregar_regla '# IA Stack: configuracion local de Claude Code, no se versiona' "$SETTINGS_LOCAL_RULE"; then
+    echo "OK: $SETTINGS_LOCAL_RULE agregado a .gitignore"
+  fi
   # Codex descubre skills de repositorio SOLO en .agents/skills/<nombre>/SKILL.md y en
   # .codex/skills/, y sus instrucciones solo en AGENTS.md -- verificado ejecutando: un SKILL.md
   # suelto en la raiz y los skills/*.md le son invisibles. Sin estos dos punteros, IA Stack existe en el

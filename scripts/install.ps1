@@ -215,6 +215,13 @@ if ($ProjectDir) {
     Add-ReglaIgnorada $ignoreFile '# IA Stack: copia del runtime, no es codigo del proyecto' $ignoreRule
     Write-Host "OK: $ignoreRule agregado a .gitignore" -ForegroundColor Green
   }
+  # ventana.mjs escribe .claude/settings.local.json, que es de esta maquina: sin la regla deja el arbol
+  # sucio y frena `verify-receipt check --require-clean-worktree` en la fase 8.
+  $settingsLocalRule = '.claude/settings.local.json'
+  if (-not ((Test-Path $ignoreFile) -and ((Get-Content $ignoreFile) -contains $settingsLocalRule))) {
+    Add-ReglaIgnorada $ignoreFile '# IA Stack: configuracion local de Claude Code, no se versiona' $settingsLocalRule
+    Write-Host "OK: $settingsLocalRule agregado a .gitignore" -ForegroundColor Green
+  }
   # Codex descubre skills de repositorio SOLO en .agents/skills/<nombre>/SKILL.md y en
   # .codex/skills/, y sus instrucciones solo en AGENTS.md -- verificado ejecutando. Sin estos dos
   # punteros, IA Stack existe en el proyecto pero Codex no ve nada de el. Son punteros, no copias.

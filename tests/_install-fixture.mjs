@@ -135,6 +135,7 @@ export function plantarGitignoreCrlf(project) {
 export function assertGitignoreSinMezcla(project) {
   const texto = readFileSync(join(project, '.gitignore'), 'utf8');
   assert.match(texto, /\.ia-stack\/runtime\//u);
+  assert.match(texto, /^\.claude\/settings\.local\.json\r\n/mu, 'la regla de settings.local.json tambien sale con CRLF');
   assert.equal(texto.replaceAll('\r\n', '').includes('\n'), false, `quedo un LF suelto en un .gitignore CRLF: ${JSON.stringify(texto)}`);
 }
 
@@ -235,6 +236,15 @@ export function assertAvisoClaudeMd(salida, avisa) {
   else assert.doesNotMatch(salida, re, 'sin CLAUDE.md, o con @AGENTS.md, no hay nada que avisar');
 }
 
+// .claude/settings.local.json LO ESCRIBE EL INSTALADOR (ventana.mjs) y es de la maquina, no del
+// proyecto. Sin la regla dejaba el arbol sucio y frenaba `verify-receipt check --require-clean-worktree`
+// en la fase 8. assertRuntime corre despues de DOS instalaciones: la regla tiene que estar una sola vez.
+export function assertSettingsLocalIgnorado(project) {
+  const lineas = readFileSync(join(project, '.gitignore'), 'utf8').split(/\r?\n/u);
+  const veces = lineas.filter((l) => l === '.claude/settings.local.json').length;
+  assert.equal(veces, 1, `.claude/settings.local.json tiene que quedar ignorado, una sola vez: ${JSON.stringify(lineas)}`);
+}
+
 export function assertRuntime(project, target, runtime) {
   // EL DIRECTORIO DE SKILLS, ENTERO: una carpeta, la de la skill, y nada mas. El instalador de bash
   // llego a crear una carpeta vacia de mas en cada instalacion, y ninguna prueba lo veia:
@@ -260,6 +270,7 @@ export function assertRuntime(project, target, runtime) {
   }
   assert.equal(existsSync(join(project, '.ia-stack', 'HANDOFF.md')), false, 'HANDOFF.md es plantilla: no se copia al estado del proyecto');
   assert.equal(existsSync(join(project, '.ia-stack', 'runtime', 'templates', 'estado', 'HANDOFF.md')), true, 'la plantilla sigue en el runtime');
+  assertSettingsLocalIgnorado(project);
   const check = run(process.execPath, ['.ia-stack/runtime/scripts/verify-red-node.mjs'], { cwd: project });
   assert.equal(check.status, 2, check.output);
 }
