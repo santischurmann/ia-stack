@@ -20,7 +20,7 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
 4. Archivá las subsesiones terminadas. Las «en pausa» no se tocan. Lo pendiente vuelve a la cola.
 5. Pasá a `.ia-stack/historial.md` lo que ya no hace falta en `ESTADO.md`.
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
-   anotá sólo lo que no se anotó en su fase: `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
+   anotá sólo lo que no se anotó en su fase (buscá en `.ia-stack/LECCIONES.md` la causa y el archivo antes de anotar): `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
    --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0 y pasan a regla con
    `node scripts/leccion.mjs promover` si la persona ya lo decidió.
 7. Siempre, haya habido escalada o no, validá los dos archivos (cuentan las ediciones a mano):
@@ -28,14 +28,17 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
    `node scripts/verify-lessons.mjs check-reglas .ia-stack/REGLAS.md`. Si sale REJECTED, corregí el
    bloque que nombra y volvé a correr.
 8. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
-   línea en `metricas.jsonl`.
-9. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
+   línea en `metricas.jsonl`. `--retrabajos <n>` = bloques `· retrabajo` y `--escaladas <n>` = bloques `· escalada`
+   de `.ia-stack/LECCIONES.md` con fecha posterior al último `cierre` de `.ia-stack/metricas.jsonl` (el `ts` es ISO 8601 en UTC:
+   pasalo a fecha argentina; los del mismo día cuentan si los anotaste después; sin `cierre` previo, contá todos).
+9. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas), sin push: `git add .ia-stack` y `git commit`.
+10. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
 
 ## Entrega
 Una línea en `.ia-stack/metricas.jsonl` y `ESTADO.md` listo para que otra sesión retome.
 
 ## Gate
-Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta.
+Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta. Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre.
 
 ## Modelo
 Script. Nivel barato para redactar la lección; lo que hace devops (cerrar procesos y sesiones, archivar) va en nivel medio (`contracts/sesiones.json`).

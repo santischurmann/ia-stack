@@ -117,4 +117,4 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 ## Automejora
 Cada escalada y cada retrabajo queda en `LECCIONES.md`; la fase 0 muestra las repetidas y la persona
 decide cuál pasa a regla. El protocolo no crece: un test falla si este archivo pasa de 120 líneas o
-una fase de 60. Para sumar una regla hay que sacar otra.
+una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara.

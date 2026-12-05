@@ -28,7 +28,7 @@ export const USAGE = 'usage: verify-lessons.mjs check <LECCIONES.md> | check-reg
 export const EMPTY = 'VACÍO';
 export const LIMITS = 'LÍMITES DECLARADOS';
 export const LIMITS_TEXT = `${LIMITS}: verifica forma, fecha real y que cada campo tenga contenido. NO verifica que la causa declarada sea la causa real ni que la lección sirva.`;
-export const LIMITS_REGLAS_TEXT = `${LIMITS}: verifica forma, fecha real, IDs únicos, campos con contenido y que el archivo del Detector exista. NO verifica que el detector se ponga rojo con el sabotaje.`;
+export const LIMITS_REGLAS_TEXT = `${LIMITS}: verifica forma, fecha real, IDs únicos, campos con contenido, y avisa (no bloquea) si el Detector no nombra un archivo o nombra uno que no existe. NO verifica que el detector se ponga rojo con el sabotaje.`;
 
 export const FIELDS = Object.freeze(['Síntoma', 'Causa', 'Archivo', 'Cómo evitarlo']);
 export const TIPOS = Object.freeze(['escalada', 'retrabajo']);

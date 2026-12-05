@@ -1,12 +1,11 @@
 # Fase 0 · Arranque
 
 ## Para qué
-Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto cupo hay y qué
-sesiones quedaron colgadas.
+Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto cupo hay y qué sesiones quedaron colgadas.
 
 Glosario: cupo = uso que queda del plan de Claude; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = del proyecto: chico, medio o grande (fase 1, `tamano.mjs`);
-lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = instrucción fija del protocolo (`SKILL.md`); gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir; protegido = gate que ninguna poda saca (`contracts/gates.json`); subsesión = sesión anidada; handoff = nota de relevo; nivel = barato (haiku), medio (sonnet), fuerte (opus).
-No hay un número tope de reglas: el protocolo tiene tope de líneas, así que para sumar una regla hay que sacar otra.
+lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = `R-NNN` de `.ia-stack/REGLAS.md`; su Texto va en `CLAUDE.md` o `AGENTS.md` del proyecto; gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir; protegido = gate que ninguna poda saca (`contracts/gates.json`); subsesión = sesión anidada; handoff = nota de relevo; nivel = barato (haiku), medio (sonnet), fuerte (opus).
+El protocolo (`SKILL.md`) no crece con las reglas: una regla sale de la doc viva a cambio de otra sólo si la doc viva llegó a un tope que el proyecto declara; sin tope no se saca nada. Claude redacta Herida, Texto, Detector y Sabotaje y la persona los aprueba.
 
 ## Entra
 - `.ia-stack/ESTADO.md`, si el proyecto ya corrió el método.
@@ -25,7 +24,7 @@ con las herramientas de la app, que te piden permiso.
 
 1. Claude corre (en bash): `node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`
    (`keep-awake` en vez de `remote` si está esa). Sin una de las dos prendida,
-   el script se frena y avisa, también en proyecto nuevo. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
+   el script se frena y avisa, también en proyecto nuevo: Claude la prende con sus herramientas o te la pide, y vuelve a correr. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
    de la app que Claude ve con sus herramientas de sesiones; sin `--sesiones` no se detecta ninguna huérfana. Opcionales: `--ventana <pct>` = % del límite de 5 h y
    `--semana <pct>` = % del límite semanal: el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Claude, si no hay `.ia-stack/ESTADO.md` o está la plantilla sin llenar (cuenta como proyecto nuevo),
@@ -34,9 +33,10 @@ con las herramientas de la app, que te piden permiso.
    pregunta el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y lo anota ahí; el cupo no se estima. Ojo: `plan.json` (opcional) es otra cosa, la lista de tareas.
 4. Claude, si el script avisa huérfanas, las archiva desde la lista de sesiones de la app; si no hay
    forma, cierra esa sesión. Las «en pausa» no se tocan.
-5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla y qué regla sale de la doc viva a cambio (en REGLAS.md queda como historia)
-   (es el único lugar donde se muestran) y la registra con `leccion.mjs promover` (Herida, Texto, Detector y Sabotaje; el Texto va a la doc viva).
-6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
+5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla (es el único lugar donde se muestran), redacta Herida, Texto, Detector y Sabotaje, y con
+   el visto bueno corre `node .ia-stack/runtime/scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|manual> --sabotaje <t>`; el Texto va a `CLAUDE.md` o `AGENTS.md`;
+   si esa doc llegó a un tope que el proyecto declara, también pregunta qué regla sale (en REGLAS.md queda como historia).
+6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` (texto libre: el modelo de esta sesión, p. ej. `sonnet`) y le dice
    a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
 
 ## Entrega
@@ -57,4 +57,4 @@ Script. Si hay que leer algo a mano, nivel barato.
 ## Preguntas
 - ¿Cuál es tu plan de Claude? (sólo si no pasaste `--ventana`/`--semana` (o la salida dice desconocido) y `## Plan de Claude` está vacía) — el que figura en la app (recomendada) | otro de `planes.json`
 - ¿Qué lección repetida pasa a regla? — la de más repeticiones (recomendada) | otra de la lista | ninguna por ahora
-- ¿Qué regla sale de la doc viva a cambio? (en REGLAS.md queda como historia) — la menos usada (recomendada) | otra que elijas
+- ¿Qué regla sale de la doc viva a cambio? (sólo si el proyecto declara un tope de esa doc y se llegó; en REGLAS.md queda como historia) — ninguna (no hay tope o todavía no hay reglas; recomendada en ese caso) | la menos usada (recomendada si hay tope) | otra que elijas

@@ -5,6 +5,7 @@
 //   node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] [--proyecto <dir>]
 //   node scripts/leccion.mjs repetidas [--dias 30] [--proyecto <dir>]
 //   node scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t> [--proyecto <dir>]
+//     (un comando debe nombrar el archivo del test o script que corre: `npm test` solo da AVISO «no nombra ningún archivo»)
 //
 // El archivo sigue el formato que valida `verify-lessons.mjs`: un bloque `## DD-MM-AAAA · tipo` por
 // lección y cuatro campos. `anotar` valida el resultado ANTES de escribir y no toca un archivo roto.
@@ -42,7 +43,7 @@ Una regla por lección que se repitió, escrita con \`scripts/leccion.mjs promov
 se renumera una regla: si deja de valer, sale de la doc viva (CLAUDE.md o AGENTS.md) y acá queda como historia. Formato validado por \`scripts/verify-lessons.mjs check-reglas\`: un encabezado
 por regla con su ID (R-001, R-002…) y la fecha, y cuatro campos: Herida (qué pasó), Texto (la regla
 que va a la doc viva), Detector (el script, test o grep que la hace cumplir, o «manual») y Sabotaje
-(el cambio que la rompería y que el detector tiene que atrapar).
+(el cambio que la rompería y que el detector tiene que atrapar). Claude redacta los cuatro campos y la persona los aprueba.
 `;
 
 const uno = (t) => String(t ?? '').replace(/\s+/gu, ' ').trim();
@@ -121,7 +122,7 @@ export function agregarRegla(texto, datos, hoy = hoyAR()) {
 }
 
 function usage() {
-  console.error('usage: leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] | repetidas [--dias 30] | promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t>  (todos con [--proyecto <dir>])');
+  console.error('usage: leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] | repetidas [--dias 30] | promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t>  (un comando debe nombrar el archivo del test o script que corre; todos con [--proyecto <dir>])');
   process.exit(2);
 }
 

@@ -37,7 +37,7 @@ test('fase 0 · minor: Claude corre, Antes:, rutas del runtime, entrega real y g
   assert.match(t, /SKILL\.md.*§ Gates/u);
   assert.match(t, /lección = /u);
   assert.match(t, /regla = /u);
-  assert.match(t, /para sumar una regla hay que sacar otra/u);
+  assert.match(t, /sale de la doc viva a cambio de otra sólo si la doc viva llegó a un tope que el proyecto declara/u);
 });
 
 test('fases 1, 3, 5 y 6 · textos de la ronda 3', () => {
