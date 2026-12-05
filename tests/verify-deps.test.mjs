@@ -121,3 +121,23 @@ test('el gate de seguridad de la fase 8 suma verify-deps y --history, y gates.js
   const gates = JSON.parse(readFileSync(join(repoRoot, 'contracts', 'gates.json'), 'utf8'));
   assert.ok(gates.gates.find((g) => g.n === 4).scripts.includes('verify-deps.mjs'));
 });
+
+test('con un lockfile de pnpm, yarn o bun, el AVISO nombra el que no audita', () => {
+  for (const name of ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb']) {
+    const r = capture(['check'], { exists: (path) => path.endsWith(name), runner: () => { throw new Error('no debía correr'); } });
+    assert.equal(r.status, 0);
+    assert.match(r.out, /^AVISO: .*sin lockfile de npm/u);
+    assert.ok(r.out.includes(`${name} no se audita`), r.out);
+  }
+  assert.doesNotMatch(capture(['check'], { exists: () => false }).out, /no se audita/u);
+});
+
+test('en Windows npm corre por cmd.exe sin shell: true (sin DEP0190 en Node 24)', () => {
+  const code = `import(${JSON.stringify(pathToFileURL(script).href)}).then(({ defaultRunner }) => { defaultRunner(['--version'], { cwd: ${JSON.stringify(repoRoot)}, platform: 'win32' }); });`;
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stderr, /DEP0190/u);
+  assert.match(readFileSync(script, 'utf8'), /'cmd\.exe', \['\/d', '\/s', '\/c', 'npm\.cmd'/u);
+});

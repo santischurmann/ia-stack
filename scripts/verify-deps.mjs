@@ -13,7 +13,8 @@
 //   (AVISO: no hay qué auditar) · 1 alguna crítica o alta · 2 uso incorrecto · 3 needs_validation:
 //   npm no corrió, no hubo red o la salida no se pudo leer. «No pude mirar» nunca es verde.
 //
-// LO QUE NO CUBRE: lockfiles de pnpm, yarn o bun (sin lockfile de npm sale AVISO y 0); otros
+// LO QUE NO CUBRE: lockfiles de pnpm, yarn o bun (sin lockfile de npm sale AVISO y 0, nombrando el
+// lockfile que no audita); otros
 // ecosistemas (pip, cargo, go); dependencias de desarrollo; vulnerabilidades que la base de npm
 // todavía no publicó; paquetes maliciosos sin CVE; y si el lockfile está al día con package.json
 // (eso lo mira verify-security-baseline.mjs). Necesita red: en una máquina aislada siempre da
@@ -25,15 +26,21 @@ import { join, resolve } from 'node:path';
 
 export const USAGE = 'usage: verify-deps.mjs check [--dir <carpeta>]';
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
+// Se nombran en el AVISO para que nadie lea «no hay qué auditar» como «auditado y limpio».
+const OTHER_LOCKFILES = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const AUDIT_ARGS = ['audit', '--omit=dev', '--json'];
 const SEVERE = ['critical', 'high'];
 
 const isObject = (value) => Object.prototype.toString.call(value) === '[object Object]';
 
-/** npm es `npm.cmd` en Windows, y un .cmd sólo se lanza a través del shell (los argumentos son fijos). */
+/**
+ * npm es `npm.cmd` en Windows, y un .cmd sólo se lanza a través de cmd.exe. Se llama a cmd.exe
+ * explícito y sin `shell: true`: con argumentos, Node 24 marca `shell: true` como DEP0190.
+ */
 export function defaultRunner(args, { cwd, platform = process.platform }) {
-  const windows = platform === 'win32';
-  return spawnSync(windows ? 'npm.cmd' : 'npm', args, { cwd, encoding: 'utf8', shell: windows, maxBuffer: 64 * 1024 * 1024 });
+  const options = { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
+  if (platform === 'win32') return spawnSync('cmd.exe', ['/d', '/s', '/c', 'npm.cmd', ...args], options);
+  return spawnSync('npm', args, options);
 }
 
 function parseArgs(args) {
@@ -78,7 +85,9 @@ export function main(args = process.argv.slice(2), options = {}) {
   const runner = options.runner ?? defaultRunner;
   const dir = resolve(parsed.dir);
   if (!NPM_LOCKFILES.some((name) => exists(join(dir, name)))) {
-    write(`AVISO: sin lockfile de npm (${NPM_LOCKFILES.join(' o ')}) en ${parsed.dir}: no hay qué auditar.`);
+    const other = OTHER_LOCKFILES.filter((name) => exists(join(dir, name)));
+    const unaudited = other.length > 0 ? `; ${other.join(', ')} no se audita` : '';
+    write(`AVISO: sin lockfile de npm (${NPM_LOCKFILES.join(' o ')}) en ${parsed.dir}${unaudited}: no hay qué auditar.`);
     return 0;
   }
   const report = readAudit(() => runner(AUDIT_ARGS, { cwd: dir }));
