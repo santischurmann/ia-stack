@@ -15,13 +15,16 @@ Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/sc
    le falta y la fuente con su fecha.
 2. Sólo grande: buscá las mejores prácticas del tipo de producto. Cada afirmación lleva su fuente.
    Sin fuente, se marca como hipótesis.
-3. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
-   Presentá el recomendado y las alternativas con su «cuándo».
-4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
+3. Corré siempre `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json`, antes de recomendar (lee también `contracts/free-tier-limits.json` del runtime y frena si la captura de algún plan gratuito pasó el `max_age_days` del contrato).
+   `VACÍO` (exit 0) no es verde: revisá la ruta. Captura vencida: exit 1 con `REJECTED: <servicio>: la captura tiene N dias y el período declarado es 90`.
+   Los datos de precios y límites viven en el repo de IA Stack, no en el proyecto. Salida: (a) actualizar la captura en el repo de IA Stack y reinstalar el runtime,
+   o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado.
+4. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
+   Presentá el recomendado y las alternativas con su «cuándo». Si el tipo es «H» (Otro) o no tiene fila, la fila nueva va en
+   `contracts/stack-matrix.json` del repo de IA Stack, no en el proyecto; mientras tanto, fuente y fecha en `docs/research.md`.
+5. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
    la última versión estable (sin prerelease, retirada ni de menos de 14 días); la compatibilidad con el resto del conjunto la decide quien elige. Si el radar no responde, anotá «no verificado»: no
-   escribas una versión de memoria.
-5. Corré siempre `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (lee también `contracts/free-tier-limits.json` del runtime y frena si la captura de algún plan gratuito pasó el `max_age_days` del contrato) y avisá antes de recomendar.
-   `VACÍO` (exit 0) no es verde: revisá la ruta.
+   escribas una versión de memoria. La compatibilidad entre piezas la verifica el research (fase 3) leyendo la documentación oficial y queda anotada en `docs/research.md`; no es un gate.
 6. Escribí `docs/research.md` con `templates/research.md`.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:
