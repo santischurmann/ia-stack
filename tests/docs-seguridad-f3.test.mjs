@@ -38,7 +38,7 @@ test('SECURITY.md: primer push con el árbol vacío, qué hacer con secret-in-hi
   const t = plano(crudo);
   assert.match(t, /secret-in-history[^.]*rotar siempre la credencial/u);
   assert.match(t, /reescribe el commit sin pushear \(con OK explícito de la persona\)/u);
-  assert.match(t, /--baseline[^.]*el valor sube igual[^.]*borrar la entrada después del push/u);
+  assert.match(t, /--baseline[^.]*el valor sube igual\..*La entrada se borra después del push/u);
   assert.match(t, /El escáner de patrones no hace SCA; eso es verify-deps, sólo npm/u);
   assert.doesNotMatch(t, /ni SCA, ni búsqueda/u);
 });
@@ -46,7 +46,7 @@ test('SECURITY.md: primer push con el árbol vacío, qué hacer con secret-in-hi
 test('la skill de recibo dice qué hacer con secret-in-history', () => {
   const t = plano(readFileSync(join(repoRoot, 'skills', 'recibo-y-seguridad.md'), 'utf8'));
   assert.match(t, /secret-in-history[^.]*rotar siempre la credencial/u);
-  assert.match(t, /--baseline[^.]*el valor sube igual[^.]*borrar la entrada después del push/u);
+  assert.match(t, /--baseline[^.]*el valor sube igual\..*La entrada se borra después del push/u);
 });
 
 test('fase 8: primer push, una vez por carpeta con lockfile, rojo sin parche y --history antes del push', () => {

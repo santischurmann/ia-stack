@@ -18,7 +18,8 @@ const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
 const plano = (t) => t.replace(/\s+/gu, ' ');
 const SOLO_FUENTE = esRuntimeInstalado(raiz) ? { skip: 'runtime instalado: SECURITY.md no se copia' } : {};
 const skill = () => plano(leer('skills/recibo-y-seguridad.md'));
-const ANCESTRO = '`git merge-base --is-ancestor <sha> origin/main` sale 0';
+// Ronda 4: el sha del merge-base es el de la evidencia del hallazgo, no el de producción.
+const ANCESTRO = '`git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0';
 
 test('hallazgo 1: la skill de recibo dice «crítica o alta» con parche y sin parche, como sale verify-deps', () => {
   const t = skill();
@@ -43,13 +44,13 @@ const condicionada = (t, donde) => {
 test('hallazgo 4: la skill de recibo borra la entrada de secret-in-history recién con el commit en la base', () => {
   const t = skill();
   condicionada(t, 'skill');
-  assert.match(t, /si su archivo vuelve a entrar en el delta, da REJECTED/u);
+  assert.match(t, /si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar/u);
 });
 
 test('hallazgo 4: SECURITY.md borra la entrada de secret-in-history recién con el commit en la base', SOLO_FUENTE, () => {
   const t = plano(leer('SECURITY.md'));
   condicionada(t, 'SECURITY.md');
-  assert.match(t, /si su archivo vuelve a entrar en el delta, da REJECTED/u);
+  assert.match(t, /si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar/u);
 });
 
 test('hallazgo 4: la fase 8 borra la entrada de secret-in-history recién con el commit en la base', () => {

@@ -9,7 +9,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 - El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si falta, se frena y se le pregunta a la persona.
 
 ## Pasos
-Rutas: `scripts/...` de los pasos 2, 3, 7, 8 y 9 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
+Rutas: `scripts/...` de los pasos 2, 3, 6 (verify-receipt, vía la skill del recibo), 7, 8 y 9 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 1. Corré las suites completas en local; si van a la vez, cada una con su puerto y su base de prueba
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
@@ -41,7 +41,7 @@ Rutas: `scripts/...` de los pasos 2, 3, 7, 8 y 9 (en un proyecto instalado: `.ia
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
-   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local (o en uno posterior) recién cuando `git merge-base --is-ancestor <sha> origin/main` sale 0 (el commit ya está en la base).
+   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local (o en uno posterior) recién cuando `git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0 (`<sha-del-secreto>`: el de `added in commit` en la evidencia, no el de producción; el commit ya está en la base).
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega
