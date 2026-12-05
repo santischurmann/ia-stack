@@ -32,7 +32,7 @@ test('sesiones · piso Opus en seguridad, datos (migraciones) y quant', () => {
 
 test('sesiones · cada fase con trabajo paralelo o subagentes tiene al menos un rol', () => {
   // La línea de topes de contexto (ronda 9) nombra la subsesión como tope, no como trabajo paralelo.
-  const sinTopes = (t) => t.split('\n').filter((l) => !l.startsWith('aviso al 70 % (')).join('\n');
+  const sinTopes = (t) => t.split('\n').filter((l) => !l.startsWith('aviso al 70 % (') && !l.includes('subsesión = sesión anidada')).join('\n'); // ronda 10: el glosario de la fase 0 la define
   const conParalelo = fases.filter((f) => /paralel|subagente|subsesi/iu.test(sinTopes(leer(`phases/${f}.md`))));
   assert.ok(conParalelo.length > 0);
   for (const f of conParalelo) {

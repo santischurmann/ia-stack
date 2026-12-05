@@ -47,7 +47,7 @@ test('MAJOR: fase 0 aclara qué es automático', () => {
 
 test('fase 0 · minor: paso propio del plan, marcadores, límite de 5 h, aviso por mensaje, bash', () => {
   const t = leer('phases/00-arranque.md');
-  assert.match(t, /^\d\. Si el cupo es «desconocido» y la sección `## Plan de Claude`/mu);
+  assert.match(t, /^\d\. Claude, si el cupo es «desconocido» y la sección `## Plan de Claude`/mu);
   assert.match(t, /marcadores.*fase 1/su);
   assert.match(t, /límite de uso de 5 h/u);
   assert.match(t, /un aviso que corre con cada mensaje tuyo/u);

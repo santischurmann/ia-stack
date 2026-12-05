@@ -33,7 +33,7 @@ test('fase 0 · minor: --sesiones JSON, menú único, excepción del hook, unida
   assert.match(t, /las herramientas de la app, que te piden permiso/u);
   assert.match(t, /excepción/u);
   assert.match(t, /mide los mensajes.*\n.*a 120K\/60K, orden de cerrar/u); // ronda 9
-  assert.match(t, /contracts\/sesiones\.json/u);
+  assert.doesNotMatch(t, /contracts\/sesiones\.json/u); // ronda 10: los topes viven en model-routing
   assert.match(t, /tamaño = del proyecto/u);
 });
 

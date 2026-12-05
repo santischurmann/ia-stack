@@ -26,6 +26,7 @@ pueda implementarlo.
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
 8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
 9. Actualizá `.ia-stack/ESTADO.md`.
+10. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/spec.md` en borrador, con la última ronda de EGM limpia, o con la décima aceptada por la persona.

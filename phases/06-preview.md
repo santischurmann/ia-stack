@@ -26,6 +26,7 @@ aprobación.
    El hook `node scripts/aprobar.mjs hook` la registra. Sin hook: `node scripts/aprobar.mjs registrar
    --tipo preview --ref v1 --texto "<lo que escribió>"`.
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.
+9. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 Preview aprobado y spec congelada. Si más tarde cambia el tamaño, la spec sube de versión y se
@@ -37,7 +38,7 @@ Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
 `node scripts/verify-egm-convergencia.mjs check --pieza preview --tamano grande`. Gate protegido.
 
 ## Modelo
-Nivel medio.
+Nivel medio, salvo el área diseño, que va en fuerte.
 
 ## Preguntas
 - ¿Tercera ronda de preview (tope de 3) (la IA las cuenta con los retrabajos del paso 6 en `LECCIONES.md`): cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto

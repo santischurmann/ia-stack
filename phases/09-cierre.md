@@ -18,7 +18,7 @@ Dejar el proyecto sin residuos y anotar lo que costó más de lo esperado.
 4. Archivá las subsesiones terminadas. Las «en pausa» no se tocan. Lo pendiente vuelve a la cola.
 5. Pasá a `.ia-stack/historial.md` lo que ya no hace falta en `ESTADO.md`.
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
-   anotalo: `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
+   anotá sólo lo que no se anotó en su fase: `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
    --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0.
 7. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
    línea en `metricas.jsonl`.

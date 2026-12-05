@@ -25,6 +25,7 @@ Se hace antes de elegir tecnología.
    - dato faltante: lo que hay que preguntar.
 6. Los datos faltantes van en una sola tanda de preguntas a la persona.
 7. Escribí `docs/caio.md` con `templates/caio.md`.
+8. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/caio.md`: tabla de procesos con veredicto, y los hallazgos en sus cuatro cajas.

@@ -32,6 +32,7 @@
 ## Preview
 
 <!-- versión aprobada del preview (v1, v2...); la anota la fase 6 -->
+<!-- pantallas recorridas en la fase 6 (paso 2), separadas por comas -->
 
 ## Cómo retomar
 

@@ -31,7 +31,7 @@ test('MAJOR: la línea de topes sale de model-routing y está igual en fase 0 e 
 
 test('minor: fase 0 copia sólo lo que falta, pausa al 85 % y glosario con gate, EGM y brainstorming', () => {
   const t = leer('phases/00-arranque.md');
-  assert.ok(t.includes('copiá sólo los archivos que falten de `.ia-stack/runtime/templates/estado/`; APROBACIONES.md y LECCIONES.md existentes no se tocan'));
+  assert.ok(t.includes('copia sólo los archivos que falten de `.ia-stack/runtime/templates/estado/`; APROBACIONES.md y LECCIONES.md existentes no se tocan'));
   assert.match(t, /pasa todo lo demás a [«"]en pausa[»"] en la cola y termina sólo la tarea en curso/u);
   const glosario = lineas(t).slice(6, 8).join('\n');
   for (const p of ['gate = ', 'EGM = ', 'brainstorming = ']) assert.ok(glosario.includes(p), p);

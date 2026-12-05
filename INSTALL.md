@@ -43,7 +43,7 @@ Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador a
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
 reescribe, porque es tuyo.
 
-Los comandos se ejecutan desde el proyecto, en bash (en PowerShell, `--sesiones` va igual entre comillas simples):
+Los comandos se ejecutan desde el proyecto, en bash (en PowerShell, `--sesiones` va igual entre comillas simples y necesita PowerShell 7.3 o posterior; si no, usá bash):
 
 ```bash
 node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'
@@ -88,7 +88,7 @@ de relevo; `inicio.mjs` salta al abrir o limpiar una sesión y le carga a Claude
 trabajo (vos no ves nada); el de aprobaciones salta con cada mensaje y anota tus `apruebo ...`; el
 del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un test rojo.
 
-`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido. Si el archivo no es JSON
+`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido; sin el hook de inicio, con `--sin-ventana`, escribí `/ia-stack` en el primer mensaje. Si el archivo no es JSON
 estricto, el instalador avisa `ventana no aplicada` y sigue. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
@@ -106,7 +106,7 @@ instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"h
   registradas, un hook `UserPromptSubmit` (evento de mensaje del usuario). Sin él,
   `aprobar.mjs registrar` lo hace a mano.
 - **Gate 1:** un hook `PreToolUse` con matcher `Write|Edit`, que frena la escritura de código sin
-  test rojo visto (rojo = la prueba que falla antes de escribir el código).
+  test rojo visto (rojo = la prueba que falla antes de escribir el código). Ojo: el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check`.
 
 ```json
 "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/aprobar.mjs\" hook" } ] } ],
@@ -155,8 +155,7 @@ reescriben: se cambian a mano.
   `~/.claude/skills/ia-stack/`. Un `.md` suelto en `skills/` no se carga.
 - **«file not found» al correr un comando:** ejecutalo desde el proyecto con
   `.ia-stack/runtime/scripts/...`, no `./scripts/...`.
-- **El control del test que falla primero rechaza mi comando:** acepta runners con adaptador probado (Node, Vitest,
-  pytest). Otro runner necesita un adaptador propio.
+- **El control del test que falla primero rechaza mi comando:** el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check` (ese script tiene adaptadores para Node, Vitest y pytest).
 
 ## Desinstalar
 

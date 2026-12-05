@@ -23,7 +23,18 @@ function seccionesDe(texto) {
   return secciones;
 }
 
-const util = (lineas) => lineas.map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('<!--') && !l.startsWith('**Feature slug:**'));
+// Saltea vacías, el slug y los comentarios `<!-- … -->`, también los de varias líneas.
+function util(lineas) {
+  const utiles = [];
+  let enComentario = false;
+  for (const cruda of lineas) {
+    const l = cruda.trim();
+    if (enComentario) enComentario = !l.includes('-->');
+    else if (l.startsWith('<!--')) enComentario = !l.includes('-->');
+    else if (l !== '' && !l.startsWith('**Feature slug:**')) utiles.push(l);
+  }
+  return utiles;
+}
 
 export function parseEstado(texto) {
   const lineas = texto.split(/\r?\n/u);

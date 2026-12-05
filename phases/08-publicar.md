@@ -19,7 +19,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
    este u otro host, que abre la rama del constructor sin su conversación, con la spec; a otro host
    la rama llega por `git bundle`, nunca por push. Si el host lo tiene, corre `/code-review medium <rama>`,
-   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra sesión, revisa la persona.
+   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra sesión, abrí otra sesión nueva; la persona revisa sólo si sabe leer código.
 5. En tamaño grande o con área de riesgo, rondas de EGM sobre el diff y las secciones de la spec que
    toca (`skills/brainstorm-egm.md`), registradas con `--pieza publicar`: 5 a 10, nivel fuerte. Suma
    una lectura sin contexto; no reemplaza al revisor. En cualquier tamaño, si los pasos 4 o 5 cambian
@@ -42,6 +42,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
    queda en un commit local y viaja en el push de la próxima tarea.
+10. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega
 Recibo verificado y un push. La publicación a producción, sólo con orden.
@@ -49,12 +50,11 @@ Recibo verificado y un push. La publicación a producción, sólo con orden.
 ## Gate
 Gate 4 (verificación con recibo): `scripts/verify-receipt.mjs`, `verify-security-baseline.mjs` y
 `verify-repo-clean.mjs`. Gate 5 (producción atada al sha): `verify-aprobacion-humana.mjs` en modo
-`produccion`. Gate 8 (CI sólo en el push único o el de corrección): `verify-ci-push.mjs check`.
-Los gates 4 y 5 están protegidos.
+`produccion`. Gate 8 (CI sólo en el push único o el de corrección): `verify-ci-push.mjs check`. Los gates 4 y 5 están protegidos.
 
 ## Modelo
 Scripts para los gates. Nivel fuerte para la revisión, en una sesión distinta de la que construyó.
 
 ## Preguntas
 - ¿Hay una tarea «en pausa»: publicamos igual? — no, terminarla antes (recomendada) | sí, publicar sin ella
-- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? (Si elegís revisar en tu PC: corrés las pruebas ahí con Claude, se arregla y recién después se sube.) — frenar y revisar en tu PC (recomendada) | subir otro arreglo, anotando la lección
+- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? (Si elegís revisar en tu PC: corrés las pruebas ahí con Claude, se arregla y recién después se sube.) — frenar y revisar en tu PC (recomendada) | subir otro arreglo (es un segundo push de corrección: el gate 8 admite uno solo, así que lo autorizás vos), anotando la lección

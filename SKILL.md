@@ -33,7 +33,7 @@ Plata, seguridad, autenticación y migraciones de datos nunca son «chico».
 | Tamaño | Qué es | Fases |
 |---|---|---|
 | chico | hasta 3 archivos, sin pantalla nueva, sin área de riesgo | 0 1 7 8 9 |
-| medio | funcionalidad sobre un proyecto que ya existe | 0 1 3 5 6 7 8 9 |
+| medio | funcionalidad sobre un proyecto que ya existe | 0 1 3 5 6 7 8 9, y la 4 si no tiene tokens de diseño |
 | grande | proyecto o módulo nuevo | 0 a 9 |
 
 Un chico con cambio visible aprueba un boceto en la fase 1 (`apruebo boceto v1`) y su tarea lo declara en el campo
@@ -93,7 +93,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
   siguió igual: handoff en `.ia-stack/handoffs/ULTIMO.md` a los 180K y ventana de 300K, que llena compacta.
 - **Subsesión:** nace con un grupo de tareas, reporta en modo breve y se archiva. **Encargo**
   a un subagente: hasta 4.000 tokens y 3 archivos (`skills/encargo.md`).
-- **Huérfana:** su tarea está hecha o sin dueño. Se archiva, nunca se borra; lo pendiente vuelve a
+- **Huérfana:** su tarea está hecha o ya no está en la cola. Se archiva, nunca se borra; lo pendiente vuelve a
   la cola. Las «en pausa» no se tocan.
 - El orquestador no lee código: delega y recibe la conclusión. Entre agentes, modo breve
   (`skills/modo-breve.md`); hacia la persona y en acciones irreversibles, lenguaje normal.

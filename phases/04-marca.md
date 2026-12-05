@@ -6,7 +6,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
 ## Entra
 - `docs/pedido.md` y `docs/research.md` aprobados.
 - Sólo si el producto tiene pantallas. Sin pantallas, esta fase no corre.
-- En tamaño medio no corre: la marca se lee de los tokens de diseño (tokens de diseño = valores fijos de colores,
+- En chico no corre. En tamaño medio no corre: la marca se lee de los tokens de diseño (tokens de diseño = valores fijos de colores,
   tipografías, espaciados y radios) que el proyecto ya tiene. Si es medio sin tokens, la fase corre entera.
 
 ## Pasos
@@ -22,6 +22,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
    `docs/marca.md` con `templates/marca.md`, armá una hoja de marca que se abra en el navegador,
    mostrala y aceptá una sola ronda de cambios.
 7. En tamaño grande, ronda de brainstormings sobre la identidad (`skills/brainstorm-egm.md`): siempre nivel fuerte; la persona elige.
+8. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/marca.md` y la hoja de marca, con los tokens listos para usar en el preview.

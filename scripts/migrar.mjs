@@ -46,7 +46,8 @@ export function armarEstado(texto) {
   const TILDE = /^\s*[-*]\s*\[([ xX])\]\s*(.*)$/u;
   const progreso = indicesDe(/\b(?:fase|phase)\s*:?\s*\d+/iu).filter((i) => !TILDE.test(lineas[i]) && !lineas[i].startsWith('**') && !lineas[i].startsWith('#'));
   const ultimaFase = tomar(progreso.slice(-1)).map((l) => l.replace(/^\s*[-*]\s*/u, ''));
-  const fase = [...ultimaFase, ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
+  // El relleno depende sólo de ultimaFase: con slug y sin fase, parseEstado no tendría qué fase leer.
+  const fase = [...(ultimaFase.length > 0 ? ultimaFase : ['(sin fase registrada: completala a mano)']), ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
 
   // Cola: los últimos 20 renglones `- [ ]` / `- [x]`, con el estado que entiende parseEstado.
   const cola = tomar(indicesDe(TILDE).slice(-20))
@@ -69,7 +70,7 @@ export function armarEstado(texto) {
   const seccion = (titulo, contenido = [], vacio = null) => [titulo, '', ...(contenido.length > 0 ? contenido : vacio ? [vacio] : []), ''];
   const estado = [
     '# Estado del proyecto', '',
-    ...seccion('## Fase', fase, '(sin fase registrada: completala a mano)'),
+    ...seccion('## Fase', fase),
     ...seccion('## Tamaño'),
     ...seccion('## Recorrido'),
     ...seccion('## Plan de Claude'),
