@@ -2,8 +2,8 @@
 //
 // EL PROBLEMA QUE RESUELVE. `verificar-readme.mjs` sabe validar un README, pero nada obligaba a que
 // el README de ESTE repositorio lo pasara. Acá se corre el verificador sobre el archivo real y se
-// comprueba la forma que pide el diseño F4: el primer `##` es «Para quién es», hay un glosario de 10
-// a 12 términos y los tres diagramas son bloques `text` de 72 columnas como máximo, solo ASCII.
+// comprueba la forma que pide el diseño F4: el primer `##` es «Para quién es», hay un glosario de 15
+// a 25 términos (ronda 1 de EGM: subió de 10-12 para definir token, host, CI, producción...) y los tres diagramas son bloques `text` de 72 columnas como máximo, solo ASCII.
 //
 // LÍMITE HONESTO: comprueba forma y respaldo nombrado, no que la prosa sea clara ni que cada
 // aserción citada pruebe lo que dice la oración. Eso lo cubre la revisión EGM del README.
@@ -68,12 +68,12 @@ test('el primer ## es «Para quién es»', (t) => {
   assert.equal(secciones(leerReadme())[0]?.titulo, 'Para quién es');
 });
 
-test('hay un ## Glosario con 10 a 12 términos', (t) => {
+test('hay un ## Glosario con 15 a 25 términos', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: glosario')) return;
   const glosario = secciones(leerReadme()).find((s) => s.titulo === 'Glosario');
   assert.ok(glosario, 'falta ## Glosario');
   const terminos = glosario.lineas.filter((l) => /^- \*\*[^*]+\*\*/u.test(l));
-  assert.ok(terminos.length >= 10 && terminos.length <= 12, `términos: ${terminos.length}`);
+  assert.ok(terminos.length >= 15 && terminos.length <= 25, `términos: ${terminos.length}`);
 });
 
 test('los 3 diagramas son bloques text de hasta 72 columnas, solo ASCII', (t) => {
