@@ -78,7 +78,13 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { mismoSchema } from './schema-compat.mjs';
+
+// La raiz del runtime (la carpeta que contiene a `scripts/`), igual que verify-red.mjs. El contrato
+// de adaptadores viaja con el gate: instalado vive en `.ia-stack/runtime/contracts/`, y el proyecto
+// no tiene `contracts/` propio, asi que leerlo desde el cwd rechazaria todo criterio con adaptador.
+export const RUNTIME_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8' }).replace(/\r\n/g, '\n');
@@ -477,6 +483,7 @@ export function validateAcceptanceCriterion(ac, cwd, {
   readFile = readFileSync,
   resolveFile = safeRegularFile,
   hashOf = (bytes) => createHash('sha256').update(bytes).digest('hex'),
+  runtimeRoot = RUNTIME_ROOT,
   readRedAdapters = (raiz) => JSON.parse(readFileSync(join(raiz, 'contracts', 'red-adapters.json'), 'utf8')),
 } = {}) {
   if (!ac || typeof ac !== 'object' || Array.isArray(ac)) return { ok: false, reason: 'acceptance_criteria entry must be an object' };
@@ -528,7 +535,7 @@ export function validateAcceptanceCriterion(ac, cwd, {
 
   let contrato;
   try {
-    contrato = readRedAdapters(cwd);
+    contrato = readRedAdapters(runtimeRoot);
   } catch (error) {
     return { ok: false, reason: `${label}: no se pudo leer contracts/red-adapters.json para resolver la garantia de ${ac.red_adapter}: ${error.message}. Sin el contrato no hay con que comparar, y dejar pasar seria aprobar sin mirar` };
   }
