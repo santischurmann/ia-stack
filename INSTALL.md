@@ -37,8 +37,8 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
 
 1. Reiniciá Claude Code.
 2. Abrí el proyecto.
-3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de § Hooks a mano (está en INSTALL.md del clon de ia-stack)
-   y pedile que lo sume. Sin el de aprobaciones, registrá cada una con `aprobar.mjs registrar`; el del gate 1 no tiene reemplazo.
+3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)
+   y pedile que lo sume. Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
 4. Mandá cualquier mensaje: al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0 (`/ia-stack` es opcional).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
@@ -78,8 +78,8 @@ pasa esa variable. Al instalar, el instalador corre `ventana.mjs aplicar`:
   (plantilla `templates/estado/HANDOFF.md`, hasta 40 líneas). Una subsesión fija `IA_STACK_ROL=subsesion`.
 - Un hook `SessionStart` con matcher `compact` y `handoff.mjs mostrar`: después de compactar, el
   handoff vuelve al contexto.
-- Un hook `SessionStart` con matcher `startup|clear` y `inicio.mjs`: en cada sesión nueva carga el
-  protocolo, `ESTADO.md` y la fase en curso (hasta 9.500 caracteres).
+- Un hook `SessionStart` con matcher `startup|clear` y `inicio.mjs`: en cada sesión nueva ordena leer
+  `SKILL.md` e inyecta `ESTADO.md` y la fase en curso (hasta 9.500 caracteres).
 - `"effortLevel": "medium"` (`contracts/model-routing.json` § esfuerzo): es un setting, no la variable
   `CLAUDE_CODE_EFFORT_LEVEL`, así que `/effort` sigue mandando en la sesión. Un `effortLevel` distinto
   se reemplaza; si esa variable está puesta y difiere, `ventana.mjs` avisa.
@@ -144,6 +144,7 @@ node scripts/migrar.mjs /ruta/a/mi-proyecto
 Hace una copia de respaldo, pasa la carpeta de estado anterior a `.ia-stack/`, arma `ESTADO.md` en
 el formato nuevo; APROBACIONES.md se conserva sin cambios, con las aprobaciones vigentes y su sha. Es idempotente: si no hay nada
 que migrar, lo dice y sale con 0. Si `.ia-stack/` ya existe, no pisa nada.
+Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: agregalo a mano en `ESTADO.md` § Fase.
 
 El runtime de la versión anterior no se reusa: se mueve entero a
 `.ia-stack/archivo/runtime-anterior-<fecha>/` y `.ia-stack/runtime/` queda libre. Después de migrar

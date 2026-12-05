@@ -12,14 +12,15 @@
 //   3. hook SessionStart con matcher `compact` que corre `handoff.mjs mostrar` (devuelve el handoff
 //      al contexto justo después de compactar). Sólo cuenta como presente con el matcher `compact`
 //      exacto: con otro (`compact|startup`) se agrega el propio y el ajeno se conserva.
-//   4. hook SessionStart con matcher `startup|clear` que corre `inicio.mjs` (carga el protocolo, ESTADO.md y la
-//      fase en curso en cada sesión nueva). Mismo criterio: sólo cuenta con el matcher `startup|clear` exacto.
+//   4. hook SessionStart con matcher `startup|clear` que corre `inicio.mjs` (en cada sesión nueva ordena leer `SKILL.md` e inyecta `ESTADO.md` y la
+//      fase en curso). Mismo criterio: sólo cuenta con el matcher `startup|clear` exacto.
 //   5. effortLevel = `esfuerzo` del contrato (setting, no la variable: `/effort` sigue mandando en la sesión). Uno distinto
 //      se reemplaza. Si CLAUDE_CODE_EFFORT_LEVEL existe y difiere, avisa por stderr tras aplicar o respetar: esa variable pisa todo.
 // Cada hook se registra sólo si su propio archivo (context-guard.mjs, handoff.mjs, inicio.mjs) está en el runtime
 // del proyecto: nunca apunta a un archivo que no está; sin ninguno de los tres, toda salida OK (de `check` o de `aplicar`) agrega la línea
 // `hooks: sin runtime instalado, no se registran`. Una variable válida y menor que la ventana se respeta (gasta menos); los
-// hooks ajenos, las demás claves, su orden y el fin de línea del archivo se conservan.
+// hooks ajenos, las demás claves, su orden y el fin de línea del archivo se conservan. «Válida» = entero entre el piso
+// (`leerPiso()`: ≥ tope_orquestador del contrato, el mismo que exige a ventana_max) y la ventana; una menor se reemplaza.
 //
 // Lee la copia del contrato que tiene el runtime (`contracts/model-routing.json` junto al script); se actualiza al reinstalar.
 //
@@ -54,9 +55,10 @@ const entrada = (comando, matcher) => ({ ...(matcher ? { matcher } : {}), hooks:
 
 /**
  * Decide qué hacer con el settings.local.json. `texto` es su contenido o null; `conRuntime` dice qué
- * hooks aplican (booleano para los tres, u objeto { contexto, handoff, inicio }); `esfuerzo` (o null) es el del contrato. Devuelve { accion: 'crear'|'fijar'|'respetar'|'invalido', texto, faltan }.
+ * hooks aplican (booleano para los tres, u objeto { contexto, handoff, inicio }); `esfuerzo` (o null) es el del contrato;
+ * `piso` es el mínimo que se respeta en la variable (el de `leerPiso()`: una menor deja mudo al guard). Devuelve { accion: 'crear'|'fijar'|'respetar'|'invalido', texto, faltan }.
  */
-export function planear(texto, ventana, conRuntime, esfuerzo = null) {
+export function planear(texto, ventana, conRuntime, esfuerzo = null, piso = MINIMO_DEL_HOST) {
   let o = {};
   if (texto !== null) {
     try {
@@ -69,7 +71,7 @@ export function planear(texto, ventana, conRuntime, esfuerzo = null) {
   }
   const faltan = [];
   const valor = o.env?.[VARIABLE];
-  if (!(typeof valor === 'string' && /^[1-9]\d*$/u.test(valor) && Number(valor) >= MINIMO_DEL_HOST && Number(valor) <= ventana)) faltan.push('ventana');
+  if (!(typeof valor === 'string' && /^[1-9]\d*$/u.test(valor) && Number(valor) >= piso && Number(valor) <= ventana)) faltan.push('ventana');
   const hay = esObjeto(conRuntime) ? conRuntime : { contexto: conRuntime, handoff: conRuntime, inicio: conRuntime };
   if (hay.contexto && !(o.hooks?.UserPromptSubmit ?? []).some((e) => tiene(e, CMD_CONTEXTO))) faltan.push('hook-contexto');
   if (hay.handoff && !(o.hooks?.SessionStart ?? []).some((e) => e?.matcher === 'compact' && tiene(e, CMD_HANDOFF))) faltan.push('hook-handoff');
@@ -114,15 +116,25 @@ const ARCHIVOS = Object.freeze({ contexto: 'context-guard.mjs', handoff: 'handof
 export const hooksDisponibles = (proyecto) => Object.fromEntries(Object.entries(ARCHIVOS).map(([k, f]) => [k, existsSync(join(proyecto, '.ia-stack', 'runtime', 'scripts', f))]));
 export const hayRuntime = (proyecto) => Object.values(hooksDisponibles(proyecto)).some(Boolean);
 
-/** `contexto.ventana_max` del contrato: un entero dentro del rango que acepta el host y no menor que los topes de relevo. Lanza si no. */
-export function leerVentana(ruta = CONTRATO) {
-  let v;
+/** Piso de la ventana: el mínimo del host o el mayor tope de relevo del contrato (≥ tope_orquestador). Sin contrato legible, el del host. */
+export function leerPiso(ruta = CONTRATO) {
   let piso = MINIMO_DEL_HOST;
   try {
     const c = JSON.parse(readFileSync(ruta, 'utf8')).contexto;
-    v = c?.ventana_max;
     // Mismo piso que context-guard.mjs: una ventana menor que un tope de relevo deja mudo al guard.
     for (const tope of [c?.tope_orquestador, c?.tope_subsesion]) if (Number.isFinite(tope)) piso = Math.max(piso, tope);
+  } catch {
+    // contrato ausente o que no es JSON: el piso del host; leerVentana igual rechaza
+  }
+  return piso;
+}
+
+/** `contexto.ventana_max` del contrato: un entero dentro del rango que acepta el host y no menor que los topes de relevo. Lanza si no. */
+export function leerVentana(ruta = CONTRATO) {
+  let v;
+  const piso = leerPiso(ruta);
+  try {
+    v = JSON.parse(readFileSync(ruta, 'utf8')).contexto?.ventana_max;
   } catch {
     v = undefined; // contrato ausente o que no es JSON: mismo mensaje que sin la clave
   }
@@ -155,7 +167,7 @@ export function planDeProyecto(proyecto) {
       return INVALIDO;
     }
   }
-  return planear(texto, ventana, hooksDisponibles(proyecto), esfuerzo);
+  return planear(texto, ventana, hooksDisponibles(proyecto), esfuerzo, leerPiso());
 }
 
 /** Dos rutas ya resueltas son la misma carpeta: en Windows, sin distinguir mayúsculas. */

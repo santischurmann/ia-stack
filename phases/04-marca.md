@@ -12,24 +12,25 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
 ## Pasos
 1. Pedí a la persona un logo, una imagen o una referencia que le guste. Si no tiene, ofrecé tres
    referencias del research y que elija.
-2. Definí tres atributos (por ejemplo: cercana, precisa, sobria) y la paleta con el uso de cada
+2. En tamaño grande, ronda de brainstormings sobre la identidad (`skills/brainstorm-egm.md`): siempre nivel fuerte; la persona elige.
+3. Definí tres atributos (por ejemplo: cercana, precisa, sobria) y la paleta con el uso de cada
    color. Por cada par texto y fondo corré `node scripts/contraste.mjs <hex> <hex>` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): la relación
    tiene que ser ≥ 4,5:1 (el script avisa que no alcanza).
-3. Elegí tipografías: una para títulos y una para texto, con su licencia.
-4. Logo mejorado: mejorá el que hay sin cambiar su idea; si no hay, proponé uno simple.
-5. Tono de voz: cómo habla el producto, con tres frases de ejemplo.
-6. Convertí todo en tokens de diseño (colores, tipografías, espaciados, radios), escribí
+4. Elegí tipografías: una para títulos y una para texto, con su licencia.
+5. Logo mejorado: mejorá el que hay sin cambiar su idea; si no hay, proponé uno simple.
+6. Tono de voz: cómo habla el producto, con tres frases de ejemplo.
+7. Convertí todo en tokens de diseño (colores, tipografías, espaciados, radios), escribí
    `docs/marca.md` con `templates/marca.md`, armá una hoja de marca que se abra en el navegador,
    mostrala y aceptá una sola ronda de cambios.
-7. En tamaño grande, ronda de brainstormings sobre la identidad (`skills/brainstorm-egm.md`): siempre nivel fuerte; la persona elige.
-8. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+8. Pedí la aprobación 3: que la persona escriba **«apruebo marca v1»** (sin hook: `node scripts/aprobar.mjs
+   registrar --tipo marca --ref v1 --texto "<lo que escribió>"`).
+9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/marca.md` y la hoja de marca, con los tokens listos para usar en el preview.
 
 ## Gate
-Aprobación 3: que la persona escriba **«apruebo marca v1»** (sin hook: `node scripts/aprobar.mjs
-registrar --tipo marca --ref v1 --texto "<lo que escribió>"`). No hay otro script que frene acá.
+Aprobación 3 (paso 8). No hay otro script que frene acá.
 
 ## Modelo
 Nivel fuerte. La marca se decide una vez y condiciona todo lo que sigue.

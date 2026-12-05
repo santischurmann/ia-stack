@@ -1,8 +1,9 @@
 // estado.mjs — lectura de `.ia-stack/ESTADO.md` y fechas argentinas, compartidas por los scripts del
-// protocolo (arranque, tamano, aprobar, metricas, leccion). Sin dependencias.
+// protocolo (arranque, tamano, aprobar, metricas, leccion). Sin dependencias. Leen ESTADO.md: arranque, inicio, pretooluse-red
+// (el slug) y tamano.
 //
-// Formato de ESTADO.md (≤60 líneas): `## Fase`, `## Tamaño`, `## Plan de Claude`, `## Cola` con líneas
-// `- [estado] tarea — dueño`, `## Cómo retomar`. Lo viejo se mueve a `historial.md`.
+// Formato de ESTADO.md (≤60 líneas): `## Fase`, `## Tamaño`, `## Recorrido`, `## Plan de Claude`, `## Cola` con líneas
+// `- [estado] tarea — dueño`, `## Pruebas`, `## Preview`, `## Cómo retomar`. Lo viejo se mueve a `historial.md`.
 
 export const MAX_LINEAS = 60;
 export const ESTADOS_TAREA = ['pendiente', 'en curso', 'en pausa', 'hecha'];

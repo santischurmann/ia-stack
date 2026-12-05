@@ -64,7 +64,7 @@ test('minor: textos de INSTALL, fases, plantilla y sesiones', () => {
   const install = leer('INSTALL.md');
   assert.match(install, /`APROBACIONES\.md`, `ESTADO\.md`, `HANDOFF\.md` y `LECCIONES\.md`/u);
   assert.match(install, /al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0/u);
-  assert.match(leer('phases/03-research.md'), /pasos 3 a 7/u);
+  assert.match(leer('phases/03-research.md'), /pasos 3 a 8/u);
   assert.match(leer('scripts/aprobar.mjs'), /boceto/u);
   assert.match(leer('phases/01-pedido.md'), /aprobar\.mjs registrar --tipo boceto --ref v1 --texto "…"/u);
   assert.match(leer('phases/06-preview.md'), /cada ronda con cambios sube la versión: v1, v2, v3/u);

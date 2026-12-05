@@ -7,6 +7,7 @@ pueda implementarlo.
 ## Entra
 - `docs/pedido.md`, `docs/caio.md` y `docs/research.md` (los que existan).
 - `docs/marca.md`, si hay pantallas.
+- En tamaño chico esta fase no se recorre.
 
 ## Pasos
 1. Si la tecnología admite al menos dos caminos razonables, brainstorming
@@ -19,14 +20,14 @@ pueda implementarlo.
 3. Marcala como borrador. No se congela hasta que la persona apruebe el preview (fase 6).
 4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte.
    EGM = revisión por lectores que no conocen el proyecto.
-5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en medio o 4 en grande; cada uno recibe sólo la
+5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en tamaño medio o 4 en tamaño grande; cada uno recibe sólo la
    spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia; máximo 10.
 6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
 7. Registrá cada ronda (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
 8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
 9. Actualizá `.ia-stack/ESTADO.md`.
-10. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/spec.md` en borrador, con la última ronda de EGM limpia, o con la décima aceptada por la persona.
@@ -36,8 +37,7 @@ pueda implementarlo.
 10 rondas y la última limpia, o con la décima si la persona decidió.
 
 ## Modelo
-Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectores EGM. En tamaño
-chico esta fase no se recorre.
+Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectores EGM.
 
 ## Preguntas
 - ¿Qué hacemos? Llegamos al tope de 10 rondas de revisión de la spec y siguen apareciendo problemas (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`) — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec

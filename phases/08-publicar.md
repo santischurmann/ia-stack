@@ -19,7 +19,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
    este u otro host, que abre la rama del constructor sin su conversación, con la spec; a otro host
    la rama llega por `git bundle`, nunca por push. Si el host lo tiene, corre `/code-review medium <rama>`,
-   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra, Claude abre una sesión nueva de nivel fuerte; si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código.
+   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra sesión disponible, Claude abre una nueva de nivel fuerte en la app (sesión nueva, con la spec); si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código.
 5. En tamaño grande o con área de riesgo, rondas de EGM sobre el diff y las secciones de la spec que
    toca (`skills/brainstorm-egm.md`), registradas con `--pieza publicar`: 5 a 10, nivel fuerte. Suma
    una lectura sin contexto; no reemplaza al revisor. En cualquier tamaño, si los pasos 4 o 5 cambian
@@ -42,7 +42,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
    queda en un commit local y viaja en el push de la próxima tarea.
-10. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
+10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega
 Recibo verificado y un push. La publicación a producción, sólo con orden.

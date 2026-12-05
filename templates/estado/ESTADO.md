@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-<!-- Máximo 60 líneas. Lo que sobra va a historial.md. Lo leen `scripts/arranque.mjs` e `scripts/inicio.mjs`. -->
+<!-- Máximo 60 líneas. Lo que sobra va a historial.md. Lo leen `scripts/arranque.mjs`, `scripts/inicio.mjs`, `scripts/pretooluse-red.mjs` y `scripts/tamano.mjs`. Secciones: Fase, Tamaño, Recorrido, Plan de Claude, Cola, Pruebas, Preview y Cómo retomar. -->
 
 ## Fase
 

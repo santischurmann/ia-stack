@@ -34,13 +34,13 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
    Si el tamaño nuevo suma fases o rondas, se hacen antes de seguir.
 7. Si una prueba falla, ver Escalada en `SKILL.md`.
 8. Al terminar un grupo, archivá la subsesión y actualizá `ESTADO.md`.
-9. Al terminar todos los grupos, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+9. Al terminar todos los grupos, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 Código y pruebas en commits locales. Nada se publica todavía.
 
 ## Gate
-Gate 1 (test rojo visto antes del código): `node scripts/verify-red.mjs check --test <archivo de test> --command <runner>` y el hook
+Gate 1 (test rojo visto antes del código): `node scripts/verify-red.mjs check --test <archivo de test> --command "<runner>"` y el hook
 `scripts/pretooluse-red.mjs`. Gate 2 (el diff toca sólo lo de la tarea):
 `node scripts/verify-scope-diff.mjs check --tasks <docs/tasks.json> --task <id> --base <ref de git>`. Gate 3 por tarea: el paso 3. El gate 1 está protegido.
 `--command` tiene que coincidir exacto con `contracts/red-adapters.json` (`node --test`, `pytest`, `vitest`): `npx vitest run` no vale.

@@ -14,6 +14,7 @@
 //   5. Arma .ia-stack/ESTADO.md (≤60 líneas, con las secciones de la plantilla) con lo útil de
 //      SESSION.md: la cola en formato `- [pendiente] X` / `- [hecha] X`. El resto de SESSION.md va a
 //      .ia-stack/historial.md. SESSION.md queda como archivo viejo: los gates leen el slug de `.ia-stack/ESTADO.md`.
+//      Si SESSION.md no tenía `**Feature slug:**`, la salida lo avisa. Sin fase, se rellena con `0 · Arranque (...)`.
 //   APROBACIONES.md no se toca: viaja con la carpeta, byte a byte.
 //
 // Este archivo y tests/migrar.test.mjs son los únicos del repositorio que nombran la carpeta anterior.
@@ -47,7 +48,8 @@ export function armarEstado(texto) {
   const progreso = indicesDe(/\b(?:fase|phase)\s*:?\s*\d+/iu).filter((i) => !TILDE.test(lineas[i]) && !lineas[i].startsWith('**') && !lineas[i].startsWith('#'));
   const ultimaFase = tomar(progreso.slice(-1)).map((l) => l.replace(/^\s*[-*]\s*/u, ''));
   // El relleno depende sólo de ultimaFase: con slug y sin fase, parseEstado no tendría qué fase leer.
-  const fase = [...(ultimaFase.length > 0 ? ultimaFase : ['(sin fase registrada: completala a mano)']), ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
+  // Lleva número (`0 · Arranque`) para que inicio.mjs deduzca la fase 0 y no la dé por proyecto nuevo.
+  const fase = [...(ultimaFase.length > 0 ? ultimaFase : ['0 · Arranque (sin fase registrada: completala a mano)']), ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
 
   // Cola: los últimos 20 renglones `- [ ]` / `- [x]`, con el estado que entiende parseEstado.
   const cola = tomar(indicesDe(TILDE).slice(-20))
@@ -123,13 +125,17 @@ export function migrar(proyecto, ahora = new Date()) {
   const texto = existsSync(sesion) ? readFileSync(sesion, 'utf8') : '';
   const { estado, historial } = armarEstado(texto);
   writeFileSync(join(nueva, 'ESTADO.md'), estado);
+  // Sin slug, los gates del rojo no saben de qué feature son los recibos: se avisa, no se inventa.
+  const sinSlug = /^\*\*Feature slug:\*\*/mu.test(estado) ? ''
+    : ` Aviso: SESSION.md no tenía \`**Feature slug:**\`: agregalo a mano en ${CARPETA_NUEVA}/ESTADO.md § Fase (los gates lo leen de ahí).`;
   writeFileSync(join(nueva, 'historial.md'), `# Historial\n\nLo que ESTADO.md no muestra, tomado de SESSION.md al migrar.\n\n${historial.replace(/^\n+/u, '')}\n`);
 
   return {
     codigo: 0,
     salida: `migrado: ${CARPETA_ANTERIOR} -> ${CARPETA_NUEVA}. Respaldo en ${respaldo}. Estado en ${CARPETA_NUEVA}/ESTADO.md, resto en ${CARPETA_NUEVA}/historial.md.`
       + (apartado ? ` Runtime anterior apartado en ${apartado}.` : '')
-      + ' Falta correr el instalador sobre el proyecto para escribir el runtime nuevo.',
+      + ' Falta correr el instalador sobre el proyecto para escribir el runtime nuevo.'
+      + sinSlug,
     error: '',
   };
 }

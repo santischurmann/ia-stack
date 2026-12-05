@@ -27,7 +27,7 @@ aprobación.
    El hook `node scripts/aprobar.mjs hook` la registra. Sin hook: `node scripts/aprobar.mjs registrar
    --tipo preview --ref v<N> --texto "<lo que escribió>"` (v<N> = la versión que aprobó).
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.
-9. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 Preview aprobado y spec congelada. Si más tarde cambia el tamaño, la spec sube de versión y se

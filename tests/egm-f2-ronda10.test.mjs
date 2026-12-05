@@ -15,8 +15,8 @@ const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
 const lineas = (t) => t.split(/\r?\n/u);
 const seccion = (t, titulo) => t.split(`## ${titulo}`)[1].split(/\n## /u)[0];
 const HOOK = 'el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check`';
-const AVANZA = 'reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente';
-const RELLENO = '(sin fase registrada: completala a mano)';
+const AVANZA = 'la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente'; // ronda 12: la línea del número, no la del slug
+const RELLENO = '0 · Arranque (sin fase registrada: completala a mano)'; // ronda 12: con número de fase
 
 test('MAJOR: la plantilla real, con slug y fase llenos, no deja líneas inválidas', () => {
   const lleno = leer('templates/estado/ESTADO.md')
@@ -115,7 +115,7 @@ test('minor: tamaños, modelo y plantilla (fases 3, 4, 6; SKILL; Preview)', () =
 
 test('minor: fases 8 y 9, INSTALL con --sin-ventana', () => {
   const f8 = leer('phases/08-publicar.md');
-  assert.match(f8, /Claude abre una sesión nueva de nivel fuerte; si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código/u);
+  assert.match(f8, /Claude abre una nueva de nivel fuerte en la app \(sesión nueva, con la spec\); si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código/u);
   assert.match(lineas(f8).find((x) => x.includes('subir otro arreglo')), /segundo push de corrección/u);
   assert.match(leer('phases/09-cierre.md'), /anotá sólo lo que no se anotó en su fase/u);
   assert.match(leer('INSTALL.md'), /con `--sin-ventana`, escribí `\/ia-stack` en el primer mensaje/u);

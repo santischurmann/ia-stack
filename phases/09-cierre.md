@@ -13,6 +13,7 @@ Rutas: `scripts/...` de los pasos 2, 6 y 7 (en un proyecto instalado: `.ia-stack
    --all` y después `git bundle verify <carpeta-fuera-del-repo>/respaldo.bundle`.
 2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar --tests <raíz del proyecto>`.
    Muestra cada carpeta y borra sólo las viejas; las que tienen un fuente adentro no se tocan.
+   Si sale REJECTED «no se pudo derivar un solo prefijo», no hay nada que limpiar: seguí con el paso 3.
    Capturas y builds de prueba que creaste, borralos nombrándolos uno por uno. Nunca fuentes ni
    archivos de la persona.
 3. Cerrá los procesos y navegadores que abriste, por su PID.
@@ -32,7 +33,7 @@ Una línea en `.ia-stack/metricas.jsonl` y `ESTADO.md` listo para que otra sesi�
 Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta.
 
 ## Modelo
-Script. Nivel barato para redactar la lección.
+Script. Nivel barato para redactar la lección; lo que hace devops (cerrar procesos y sesiones, archivar) va en nivel medio (`contracts/sesiones.json`).
 
 ## Preguntas
 - ¿Encontré algo sin respaldo: qué hago? — respaldarlo y recién después borrarlo (recomendada) | dejarlo como está | decime qué es y lo decido yo

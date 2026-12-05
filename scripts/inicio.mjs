@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// inicio.mjs — hook SessionStart (matcher `startup|clear`): carga el protocolo solo en cada sesión nueva.
+// inicio.mjs — hook SessionStart (matcher `startup|clear`): en cada sesión nueva ordena leer `SKILL.md` e inyecta `ESTADO.md` y la fase en curso.
 //
 // Usage:
 //   node scripts/inicio.mjs [--proyecto <dir>]   # sin --proyecto: $CLAUDE_PROJECT_DIR o la carpeta actual

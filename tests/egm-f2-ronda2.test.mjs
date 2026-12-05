@@ -19,7 +19,7 @@ test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cad
   assert.match(t, /que te piden permiso/u);
   assert.ok(t.includes('node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote'));
   assert.match(t, /`scripts\/\.\.\.` sólo si trabajás dentro del repo de IA Stack/u);
-  assert.match(t, /inicio\.mjs.*ya cargó/u);
+  assert.match(t, /inicio\.mjs.*ya ordenó leer/u);
   assert.match(t, /porcentaje de uso que muestra la app/u);
   assert.match(t, /cerrá esa sesión|archiv/u);
   assert.match(t, /control obligatorio n\.º 6/u);

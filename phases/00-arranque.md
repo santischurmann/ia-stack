@@ -14,7 +14,7 @@ No hay un número tope de reglas: el protocolo tiene tope de líneas, así que p
 
 ## Pasos
 Automático: solo la carga del hook. Los pasos los corre Claude con tu primer mensaje, sin que se lo pidas.
-El hook `inicio.mjs` ya cargó el protocolo, `ESTADO.md` y la fase en curso; vos sólo aprobás lo que te pregunta.
+El hook `inicio.mjs` ya ordenó leer `SKILL.md` e inyectó `ESTADO.md` y la fase en curso; vos sólo aprobás lo que te pregunta.
 Rutas: `.ia-stack/runtime/...` en tu proyecto; `scripts/...` sólo si trabajás dentro del repo de IA Stack.
 
 ### Antes:
@@ -30,14 +30,14 @@ con las herramientas de la app, que te piden permiso.
    `--semana <pct>` = % del límite semanal: el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Claude, si no hay `.ia-stack/ESTADO.md` o está la plantilla sin llenar (cuenta como proyecto nuevo),
    copia sólo los archivos que falten de `.ia-stack/runtime/templates/estado/`; APROBACIONES.md y LECCIONES.md existentes no se tocan. Los marcadores `<...>` los llena la fase 1.
-3. Claude, si el cupo es «desconocido» y la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía (proyecto nuevo o no),
+3. Claude, si no pasaste `--ventana`/`--semana` (o la salida dice desconocido) y la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía (proyecto nuevo o no),
    pregunta el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y lo anota ahí; el cupo no se estima. Ojo: `plan.json` (opcional) es otra cosa, la lista de tareas.
 4. Claude, si el script avisa huérfanas, las archiva desde la lista de sesiones de la app; si no hay
    forma, cierra esa sesión. Las «en pausa» no se tocan.
 5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay,
-   preguntale a la persona cuál pasa a regla y qué regla sale a cambio. Es el único lugar donde se muestran.
+   Claude le pregunta a la persona cuál pasa a regla y qué regla sale a cambio. Es el único lugar donde se muestran.
 6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
-   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
+   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
 
 ## Entrega
 El script imprime hasta 5 líneas: fase y tamaño, tareas en curso y pendientes, cupo, avisos y
@@ -55,6 +55,6 @@ Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, n
 Script. Si hay que leer algo a mano, nivel barato.
 
 ## Preguntas
-- ¿Cuál es tu plan de Claude? (sólo si el cupo es «desconocido» y `## Plan de Claude` está vacía) — el que figura en la app (recomendada) | otro de `planes.json`
+- ¿Cuál es tu plan de Claude? (sólo si no pasaste `--ventana`/`--semana` (o la salida dice desconocido) y `## Plan de Claude` está vacía) — el que figura en la app (recomendada) | otro de `planes.json`
 - ¿Qué lección repetida pasa a regla? — la de más repeticiones (recomendada) | otra de la lista | ninguna por ahora
 - ¿Qué regla sale a cambio? — la menos usada (recomendada) | otra que elijas

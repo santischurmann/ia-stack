@@ -54,11 +54,11 @@ test('minor: la plantilla arranca en la fase 0 y el hook de inicio la carga', ()
 });
 
 test('minor: textos de fases, INSTALL y cierre', () => {
-  assert.match(leer('phases/05-spec.md'), /Cada ronda usa 2 lectores de nivel fuerte en medio o 4 en grande/u);
+  assert.match(leer('phases/05-spec.md'), /Cada ronda usa 2 lectores de nivel fuerte en tamaño medio o 4 en tamaño grande/u);
   const build = leer('phases/07-build.md');
   assert.match(build, /^\s*Glosario: `alto_requisito` = .+; `description` = .+$/mu);
   assert.doesNotMatch(build, /\(`alto_requisito` = /u);
-  assert.match(build, /verify-red\.mjs check --test <[^>]+> --command <[^>]+>/u);
+  assert.match(build, /verify-red\.mjs check --test <[^>]+> --command "<[^>]+>"/u);
   assert.match(build, /verify-scope-diff\.mjs check --tasks <[^>]+> --task <[^>]+> --base <[^>]+>/u);
   for (const f of ['phases/02-caio.md', 'phases/04-marca.md']) assert.doesNotMatch(leer(f), /Opus/u, f);
   assert.match(leer('phases/02-caio.md'), /## Modelo\nNivel medio; la ronda de brainstormings, en nivel fuerte\./u);

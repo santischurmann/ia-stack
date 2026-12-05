@@ -19,14 +19,14 @@ const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
 const lineas = (t) => t.split(/\r?\n/u);
 const seccion = (t, titulo) => t.split(`## ${titulo}`)[1].split(/\n## /u)[0];
-const REEMPLAZA = 'reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente';
+const REEMPLAZA = 'la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente'; // ronda 12
 const NOTA = '(en un proyecto instalado: `.ia-stack/runtime/scripts/...`)';
 
 test('MAJOR: INSTALL § Después abre el proyecto antes de pegar el bloque JSON de § Hooks', () => {
   const pasos = lineas(seccion(leer('INSTALL.md'), 'Después')).filter((l) => /^\d+\. /u.test(l));
   assert.match(pasos[0], /^1\. Reiniciá Claude Code\./u);
   assert.match(pasos[1], /^2\. Abrí el proyecto/u);
-  assert.ok(pasos[2].includes('En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de § Hooks a mano (está en INSTALL.md del clon de ia-stack)'), pasos[2]);
+  assert.ok(pasos[2].includes('En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)'), pasos[2]);
 });
 
 test('MAJOR: la fase 8 dice que Claude muestra la frase exacta con el sha para copiarla', () => {
@@ -115,7 +115,7 @@ test('minor: fase 7 (pieza o no-aplica, rojo/verde/limpio en el paso 1, encargo)
 test('minor: contratos y plantilla (sesiones, ESTADO)', () => {
   const s = JSON.parse(leer('contracts/sesiones.json')).fases_del_orquestador;
   assert.match(s, /delega .*por encargo.* a un subagente del nivel que fija `SKILL\.md`/u);
-  assert.match(lineas(leer('templates/estado/ESTADO.md'))[2], /Lo leen `scripts\/arranque\.mjs` e `scripts\/inicio\.mjs`/u);
+  assert.match(lineas(leer('templates/estado/ESTADO.md'))[2], /Lo leen `scripts\/arranque\.mjs`, `scripts\/inicio\.mjs`/u);
 });
 
 test('minor: fase 0 (glosario de nivel, --ventana) y fase 1 (lo justo igual en dos lugares)', () => {
@@ -131,7 +131,7 @@ test('minor: fase 0 (glosario de nivel, --ventana) y fase 1 (lo justo igual en d
 
 test('minor: fase 8 (sesión de revisión, push de corrección) y fases 4, 6, 9', () => {
   const f8 = leer('phases/08-publicar.md');
-  assert.ok(f8.includes('Claude abre una sesión nueva de nivel fuerte; si no puede, te pide que la abras vos'));
+  assert.ok(f8.includes('Claude abre una nueva de nivel fuerte en la app (sesión nueva, con la spec); si no puede, te pide que la abras vos'));
   assert.match(lineas(f8).find((x) => x.includes('subir otro arreglo')), /el gate 8 no cuenta pushes: no hay frase ni comando/u);
   assert.match(leer('scripts/verify-ci-push.mjs'), /Tampoco ve\s*\n?\/\/?\s*quién dispara.*cuántas veces se pushea/su);
   const f6 = leer('phases/06-preview.md');

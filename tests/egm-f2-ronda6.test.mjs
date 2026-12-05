@@ -65,7 +65,7 @@ test('textos: fases, INSTALL y SKILL dicen lo que pidió la ronda', () => {
   assert.doesNotMatch(f0, /clasificar-tarea/u);
   assert.match(f0, /`plan\.json`.*opcional/su);
   const inst = leer('INSTALL.md');
-  assert.match(inst, /pegale el bloque JSON de § Hooks a mano \(está en INSTALL\.md del clon de ia-stack\)/u);
+  assert.match(inst, /pegale el bloque JSON de la sección «§ Hooks a mano» \(está en INSTALL\.md del clon de ia-stack\)/u);
   assert.match(inst, /rojo = la prueba que falla antes de escribir el código/u);
   assert.match(inst, /cualquier mensaje.*`\/ia-stack` es opcional/su);
   assert.match(leer('SKILL.md'), /--desde <barato\|medio\|fuerte> --hasta\s+<barato\|medio\|fuerte>/u);
