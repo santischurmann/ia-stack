@@ -35,7 +35,7 @@ un hallazgo del escáner que la persona acepta va en `--baseline` (`skills/recib
 Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credencial; después, o se
 reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en
 `--baseline` sabiendo que el valor sube igual (el id lleva el sha; borrar la entrada después del
-push, si no queda vieja y da REJECTED). Cómo se arma esa entrada y de dónde sale su `finding_id`:
+push, recién cuando `git merge-base --is-ancestor <sha> origin/main` sale 0: antes, `--history` lo vuelve a ver; si sobra, sólo si su archivo vuelve a entrar en el delta, da REJECTED). Cómo se arma esa entrada y de dónde sale su `finding_id`:
 `skills/recibo-y-seguridad.md`.
 
 ## Información externa

@@ -41,7 +41,7 @@ Rutas: `scripts/...` de los pasos 2, 3, 7, 8 y 9 (en un proyecto instalado: `.ia
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
-   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local.
+   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local (o en uno posterior) recién cuando `git merge-base --is-ancestor <sha> origin/main` sale 0 (el commit ya está en la base).
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega
