@@ -222,3 +222,13 @@ test('reglas · la fase 9 manda validar LECCIONES.md y REGLAS.md y corregir si s
   assert.match(nueve, /verify-lessons\.mjs check-reglas \.ia-stack\/REGLAS\.md/u);
   assert.match(nueve, /REJECTED[^\n]*(corregí|arregl)/iu);
 });
+
+test('fase 9 · validar LECCIONES.md y REGLAS.md es un paso propio que corre siempre, no sólo si hubo escalada', () => {
+  const nueve = readFileSync(join(dirname(dirname(fileURLToPath(import.meta.url))), 'phases', '09-cierre.md'), 'utf8');
+  const pasos = nueve.split('## Pasos')[1].split(/\n## /u)[0];
+  const siete = pasos.split(/\n(?=\d+\. )/u).find((p) => p.startsWith('7. '));
+  assert.ok(siete, pasos);
+  assert.match(siete, /^7\. Siempre, haya habido escalada o no, validá los dos archivos/u);
+  assert.match(siete, /verify-lessons\.mjs check-reglas \.ia-stack\/REGLAS\.md/u);
+  assert.ok(pasos.includes('`scripts/...` de los pasos 2, 6, 7 y 8'));
+});
