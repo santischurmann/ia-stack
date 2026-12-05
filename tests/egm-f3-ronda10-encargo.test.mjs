@@ -53,7 +53,7 @@ test('R10-3: el encargo deja fuera ESTADO.md y docs/tasks.json por defecto', () 
 
 test('R10-4: la pregunta de tipo y stack es sólo de proyecto nuevo', () => {
   const t = plano('phases/03-research.md');
-  assert.match(t, /¿Qué tipo de producto y stack usamos\? \(sólo en proyecto nuevo;/u);
+  assert.match(t, /¿Qué tipo de producto y stack usamos\? \(sólo en proyecto nuevo, sin código previo;/u);
   assert.match(t, /En existente, anotá el stack actual en `docs\/research\.md`/u);
 });
 

@@ -8,7 +8,7 @@ usar hoy sin romper nada.
 - `docs/pedido.md` y, en tamaño grande, `docs/caio.md`.
 - En chico no corre. En tamaño medio corre sólo el radar de versiones (pasos 3 a 8), y `docs/research.md` lleva sólo
   la sección «stack y versiones». En un proyecto existente se mantiene el stack; el radar sólo mira las dependencias nuevas o a subir
-  (en el paso 4 no se elige tipo ni stack de cero).
+  (en el paso 4 no se elige tipo ni stack de cero). Acá proyecto nuevo = sin código previo (no el «proyecto nuevo» de la fase 0, que es sin `ESTADO.md` y puede tener código).
 
 ## Pasos
 Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/scripts/...`), y lo mismo `skills/`, `templates/` y `contracts/`. Donde va la ruta instalada, en el repo se saca `.ia-stack/runtime/`: el check de la matriz en el repo es `node scripts/verify-stack-matrix.mjs check contracts/stack-matrix.json`.
@@ -45,4 +45,4 @@ Si la persona eligió la salida (b) del paso 3, anotada en `docs/research.md`, e
 Script para el radar. Nivel barato para leer y resumir fuentes.
 
 ## Preguntas
-- ¿Qué tipo de producto y stack usamos? (sólo en proyecto nuevo; stack = lenguajes y servicios con que se construye) — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas
+- ¿Qué tipo de producto y stack usamos? (sólo en proyecto nuevo, sin código previo; stack = lenguajes y servicios con que se construye) — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas
