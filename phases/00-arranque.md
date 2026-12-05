@@ -34,8 +34,8 @@ con las herramientas de la app, que te piden permiso.
    pregunta el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y lo anota ahí; el cupo no se estima. Ojo: `plan.json` (opcional) es otra cosa, la lista de tareas.
 4. Claude, si el script avisa huérfanas, las archiva desde la lista de sesiones de la app; si no hay
    forma, cierra esa sesión. Las «en pausa» no se tocan.
-5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay,
-   Claude le pregunta a la persona cuál pasa a regla y qué regla sale a cambio. Es el único lugar donde se muestran.
+5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla y qué regla sale a cambio
+   (es el único lugar donde se muestran) y la registra con `leccion.mjs promover` (Herida, Texto, Detector y Sabotaje; el Texto va a la doc viva).
 6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
    a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
 

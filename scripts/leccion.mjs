@@ -4,17 +4,24 @@
 // Usage:
 //   node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] [--proyecto <dir>]
 //   node scripts/leccion.mjs repetidas [--dias 30] [--proyecto <dir>]
+//   node scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t> [--proyecto <dir>]
 //
 // El archivo sigue el formato que valida `verify-lessons.mjs`: un bloque `## DD-MM-AAAA · tipo` por
 // lección y cuatro campos. `anotar` valida el resultado ANTES de escribir y no toca un archivo roto.
 // LÍMITE HONESTO: "misma causa" es igualdad de texto normalizado (minúsculas, espacios colapsados);
 // dos causas escritas distinto para el mismo problema no se detectan como repetidas.
+//
+// `promover` pasa una lección a regla: agrega `## R-NNN · DD-MM-AAAA` a `.ia-stack/REGLAS.md` con
+// Herida (qué pasó), Texto (la regla que va a la doc viva), Detector (script, test o grep que la hace
+// cumplir, o «manual») y Sabotaje (cómo se rompería). El número es el siguiente al más alto. La idea
+// de regla con detector y sabotaje viene de github.com/nahuelangeles/laboratorio (sin licencia: sólo
+// la idea; el formato y el texto son propios).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fechaAR } from './estado.mjs';
-import { parseBlocks, parseFields, validateLessons } from './verify-lessons.mjs';
+import { avisosReglas, parseBlocks, parseFields, validateLessons, validateReglas } from './verify-lessons.mjs';
 
 export const TIPOS = ['escalada', 'retrabajo'];
 /** Niveles del protocolo; `--desde/--hasta` también aceptan un número (peldaño de la escalera vieja). */
@@ -27,6 +34,15 @@ Una entrada por escalada o retrabajo, escrita con \`scripts/leccion.mjs anotar\`
 lección. Formato validado por \`scripts/verify-lessons.mjs\`: un encabezado por lección con la fecha
 y el tipo, y cuatro campos (síntoma, causa, archivo, cómo evitarlo). Si la misma causa aparece 2
 veces en 30 días, \`scripts/arranque.mjs\` lo avisa.
+`;
+
+export const PLANTILLA_REGLAS = `# Reglas
+
+Una regla por lección que se repitió, escrita con \`scripts/leccion.mjs promover\`. Nunca se borra ni
+se renumera una regla. Formato validado por \`scripts/verify-lessons.mjs check-reglas\`: un encabezado
+por regla con su ID (R-001, R-002…) y la fecha, y cuatro campos: Herida (qué pasó), Texto (la regla
+que va a la doc viva), Detector (el script, test o grep que la hace cumplir, o «manual») y Sabotaje
+(el cambio que la rompería y que el detector tiene que atrapar).
 `;
 
 const uno = (t) => String(t ?? '').replace(/\s+/gu, ' ').trim();
@@ -87,8 +103,25 @@ export function causasRepetidas(texto, { dias = 30, hoy = hoyAR() } = {}) {
   return [...grupos].filter(([, l]) => l.length >= 2).map(([causa, fechas]) => ({ causa, veces: fechas.length, fechas }));
 }
 
+/** Siguiente ID correlativo: uno más que el más alto que ya hay (`R-001` si no hay ninguno). */
+export function siguienteId(texto) {
+  const numeros = parseBlocks(texto).map((b) => /^## R-(\d+) · /u.exec(b.heading)).filter(Boolean).map((m) => Number(m[1]));
+  return `R-${String(Math.max(0, ...numeros) + 1).padStart(3, '0')}`;
+}
+
+export function agregarRegla(texto, datos, hoy = hoyAR()) {
+  const [herida, regla, detector, sabotaje] = ['herida', 'texto', 'detector', 'sabotaje'].map((k) => uno(datos[k]));
+  if ([herida, regla, detector, sabotaje].includes('')) return { ok: false, reason: 'herida, texto, detector y sabotaje son obligatorios' };
+  const id = siguienteId(texto);
+  const bloque = [`## ${id} · ${hoy}`, '', `Herida: ${herida}`, `Texto: ${regla}`, `Detector: ${detector}`, `Sabotaje: ${sabotaje}`, ''].join('\n');
+  const nuevo = `${texto.endsWith('\n') ? texto : `${texto}\n`}\n${bloque}`;
+  const violaciones = validateReglas(nuevo, { today: hoy });
+  if (violaciones.length > 0) return { ok: false, reason: violaciones[0] };
+  return { ok: true, texto: nuevo, id };
+}
+
 function usage() {
-  console.error('usage: leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] | repetidas [--dias 30]  (ambos con [--proyecto <dir>])');
+  console.error('usage: leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] | repetidas [--dias 30] | promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t>  (todos con [--proyecto <dir>])');
   process.exit(2);
 }
 
@@ -102,14 +135,17 @@ function main() {
         tipo: { type: 'string' }, sintoma: { type: 'string' }, causa: { type: 'string' }, archivo: { type: 'string' },
         desde: { type: 'string' }, hasta: { type: 'string' }, evitar: { type: 'string' }, senal: { type: 'string' },
         dias: { type: 'string' }, proyecto: { type: 'string' }, hoy: { type: 'string' },
+        herida: { type: 'string' }, texto: { type: 'string' }, detector: { type: 'string' }, sabotaje: { type: 'string' },
       },
       strict: true,
     }));
   } catch {
     usage();
   }
-  const ruta = join(v.proyecto ?? process.cwd(), '.ia-stack', 'LECCIONES.md');
+  const proyecto = v.proyecto ?? process.cwd();
+  const ruta = join(proyecto, '.ia-stack', 'LECCIONES.md');
   const hoy = v.hoy ?? hoyAR();
+  if (cmd === 'promover') return promover(v, proyecto, hoy);
   if (cmd === 'repetidas') {
     if (v.dias !== undefined && !/^\d+$/u.test(v.dias)) usage();
     const texto = existsSync(ruta) ? readFileSync(ruta, 'utf8') : '';
@@ -128,6 +164,21 @@ function main() {
   mkdirSync(dirname(ruta), { recursive: true });
   writeFileSync(ruta, r.texto);
   console.log(`OK: lección ${r.numero} anotada en ${ruta}`);
+}
+
+function promover(v, proyecto, hoy) {
+  if (!v.herida || !v.texto || !v.detector || !v.sabotaje) usage();
+  const ruta = join(proyecto, '.ia-stack', 'REGLAS.md');
+  const actual = existsSync(ruta) ? readFileSync(ruta, 'utf8') : PLANTILLA_REGLAS;
+  const r = agregarRegla(actual, v, hoy);
+  if (!r.ok) {
+    console.error(`REJECTED: ${r.reason}`);
+    process.exit(1);
+  }
+  mkdirSync(dirname(ruta), { recursive: true });
+  writeFileSync(ruta, r.texto);
+  console.log(`OK: regla ${r.id} creada en ${ruta}. Su Texto va a la doc viva del proyecto (CLAUDE.md o AGENTS.md).`);
+  for (const aviso of avisosReglas(r.texto, { root: proyecto })) console.log(`AVISO: ${aviso}`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('leccion.mjs')) main();

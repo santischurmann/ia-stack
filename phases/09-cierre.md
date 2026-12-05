@@ -21,7 +21,8 @@ Rutas: `scripts/...` de los pasos 2, 6 y 7 (en un proyecto instalado: `.ia-stack
 5. Pasá a `.ia-stack/historial.md` lo que ya no hace falta en `ESTADO.md`.
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
    anotá sólo lo que no se anotó en su fase: `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
-   --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0.
+   --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0 y pasan a regla con
+   `node scripts/leccion.mjs promover` si la persona ya lo decidió.
 7. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
    línea en `metricas.jsonl`.
 8. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.

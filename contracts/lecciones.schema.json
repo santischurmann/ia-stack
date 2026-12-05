@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ia.lecciones/1",
+  "title": "Lección y regla de IA Stack",
+  "description": "Forma de una lección (`.ia-stack/LECCIONES.md`, la escribe `scripts/leccion.mjs anotar`) y de una regla (`.ia-stack/REGLAS.md`, la escribe `scripts/leccion.mjs promover`). Los archivos son Markdown; este esquema describe los campos de cada bloque y `scripts/verify-lessons.mjs` los valida (`check` y `check-reglas`). Sin datos del operador: los campos describen el problema y el proyecto, nunca a la persona.",
+  "$defs": {
+    "fecha": { "type": "string", "pattern": "^\\d{2}-\\d{2}-\\d{4}$", "description": "DD-MM-AAAA, hora argentina; real y no futura." },
+    "texto": { "type": "string", "minLength": 12, "description": "Contenido real: no vale relleno (tbd, pendiente, n/a) ni un marcador <...>." },
+    "leccion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fecha", "tipo", "sintoma", "causa", "archivo", "evitar"],
+      "properties": {
+        "fecha": { "$ref": "#/$defs/fecha" },
+        "tipo": { "enum": ["escalada", "retrabajo"] },
+        "sintoma": { "$ref": "#/$defs/texto", "description": "Campo «Síntoma»: qué se vio fallar." },
+        "causa": { "$ref": "#/$defs/texto", "description": "Campo «Causa»: por qué falló. Dos lecciones con la misma causa en 30 días se muestran en la fase 0." },
+        "archivo": { "type": "string", "minLength": 1, "description": "Campo «Archivo»: dónde estaba el problema." },
+        "evitar": { "$ref": "#/$defs/texto", "description": "Campo «Cómo evitarlo»." }
+      }
+    },
+    "regla": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "fecha", "herida", "texto", "detector", "sabotaje"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R-\\d{3,}$", "description": "Correlativo y único: R-001, R-002… Nunca se reusa ni se renumera." },
+        "fecha": { "$ref": "#/$defs/fecha" },
+        "herida": { "$ref": "#/$defs/texto", "description": "Campo «Herida»: qué pasó (la lección repetida que la originó)." },
+        "texto": { "$ref": "#/$defs/texto", "description": "Campo «Texto»: la regla tal como va a la doc viva del proyecto (CLAUDE.md o AGENTS.md)." },
+        "detector": { "type": "string", "minLength": 1, "description": "Campo «Detector»: el script, test o grep que la hace cumplir, o «manual». Si nombra un archivo que no existe, el validador avisa." },
+        "sabotaje": { "$ref": "#/$defs/texto", "description": "Campo «Sabotaje»: el cambio que la rompería y que el detector tiene que atrapar." }
+      }
+    }
+  }
+}
