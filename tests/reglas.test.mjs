@@ -220,5 +220,5 @@ test('reglas · la fase 9 manda validar LECCIONES.md y REGLAS.md y corregir si s
   const nueve = readFileSync(join(repoRoot, 'phases', '09-cierre.md'), 'utf8');
   assert.match(nueve, /verify-lessons\.mjs check \.ia-stack\/LECCIONES\.md/u);
   assert.match(nueve, /verify-lessons\.mjs check-reglas \.ia-stack\/REGLAS\.md/u);
-  assert.match(nueve, /REJECTED[^\n]*(corrig|arregl)/iu);
+  assert.match(nueve, /REJECTED[^\n]*(corregí|arregl)/iu);
 });
