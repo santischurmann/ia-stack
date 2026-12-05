@@ -39,7 +39,7 @@
     "planificador": { "nivel": "fuerte", "esfuerzo": "medium", "para": "marca, spec y plan" },
     "seguridad": { "nivel": "fuerte", "esfuerzo": "medium", "para": "revisión de seguridad antes de publicar" },
     "ronda_brainstorm_egm": { "nivel": "fuerte", "esfuerzo": "medium", "para": "ronda de brainstormings y rondas de EGM (skills/brainstorm-egm.md); nunca en barato ni medio" },
-    "revisor": { "nivel": "fuerte", "esfuerzo": "medium", "para": "revisión antes de publicar; una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), que abre su rama sin su conversación (con `/code-review medium` si el host lo tiene); si no hay, revisa la persona" },
+    "revisor": { "nivel": "fuerte", "esfuerzo": "medium", "para": "revisión antes de publicar; una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), que abre su rama sin su conversación (con `/code-review medium` si el host lo tiene); si no hay, la persona sólo si sabe leer código; si no, publica sin revisión anotado en `limits`" },
     "orquestador": { "nivel": "orquestador", "esfuerzo": "medium", "para": "reparte tareas y recibe conclusiones; no lee código" }
   },
   "complejidad": {
@@ -90,7 +90,7 @@
     "ventana_vale_para": "toda sesión abierta en un proyecto instalado; una anidada (subagente) queda cubierta sólo si el host le pasa la variable",
     "al_llenarse": "compactar",
     "handoff": { "archivo": ".ia-stack/handoffs/ULTIMO.md", "max_lineas": 40, "max_caracteres": 6000, "max_horas": 24, "antes_de_compactar": 0.6 },
-    "por_que": "Cada turno vuelve a pagar todo el contexto. Al 70 % del tope se guarda el estado y se abre una sesión nueva; pasado el tope no se sigue trabajando. La ventana de 300K es el techo donde el host recibe la variable de ventana (la deja ventana.mjs en un proyecto instalado): ahí compacta apenas se llena. En las demás sesiones el respaldo es el guard, que mide sobre mensajes, sin el costo fijo de la sesión, y sólo avisa."
+    "por_que": "Cada turno vuelve a pagar todo el contexto. Al 70 % del tope el guard sólo avisa (conviene hacer el relevo: estado guardado y sesión nueva); a 120K/60K ordena cerrar y pasado el tope no se sigue trabajando. La ventana de 300K es el techo donde el host recibe la variable de ventana (la deja ventana.mjs en un proyecto instalado): ahí compacta apenas se llena. En las demás sesiones el respaldo es el guard, que mide sobre mensajes, sin el costo fijo de la sesión, y sólo avisa."
   },
   "encargo": {
     "modo_breve_entre_agentes": "full",

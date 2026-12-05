@@ -19,7 +19,7 @@ ARCHIVOS: <hasta 3 rutas>
 NO TOCAR: <rutas o áreas prohibidas>
 CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento del código>
 VERIFICAR: <comando exacto y salida esperada>
-CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea>
+CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea, cada uno con el comando que lo verifica>
 NIVEL: barato | medio | fuerte
 REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
 ```
@@ -53,7 +53,7 @@ ya probado: <qué se intentó y por qué no alcanzó>
   worktree; si pasa, su rama se mergea en local a la de trabajo y se quita el worktree.
 - Workflows (`.claude/workflows/`): sólo si la persona lo pide; un agente por paso, en orden.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
-- Advisor: no (factura aparte y saca a Fable del orquestador). Skills desde MCP: no (beta; el
+- Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el
   protocolo se instala como archivos).
 
 ## Formato del reporte
