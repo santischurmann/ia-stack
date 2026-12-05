@@ -4,6 +4,7 @@ Un encargo le pasa a otro agente una tarea chica con todo lo que necesita y nada
 manda la conversación entera.
 
 ## Topes
+Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 - Hasta 4.000 tokens y 3 archivos (`contracts/model-routing.json`, sección `encargo`).
 - Comprobalo: `node scripts/verify-brief-size.mjs check <encargo.md>`. El archivo declara sus
   archivos en una sola línea `ARCHIVOS: a, b, c` (`ARCHIVOS: ninguno` si no hay).
@@ -34,6 +35,7 @@ REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
   y preguntale a la persona. Un error de cupo no es una falla: se espera.
 - Tope por área: `max_intentos` en `contracts/sesiones.json` (sale de esa escalada; nunca más de 3).
   Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone.
+- Como el rechazo cuenta como intento, el rechazo del revisor cuenta como falla: el intento siguiente sube un nivel según `escalada.por_falla` y lleva el bloque FALLA con lo que objetó.
 - Sin área y sin código: la hace el orquestador. Sin área y con código (`contracts/sesiones.json` § sin_area): nivel medio y 2 intentos; si el piso por riesgo sube el nivel
   (`contracts/model-routing.json` § piso_por_riesgo), los intentos se cuentan desde el nivel nuevo.
 - El área trabaja con el modo y el permiso de su `herramientas` (lectura o escritura).
@@ -49,8 +51,8 @@ ya probado: <qué se intentó y por qué no alcanzó>
 ## Si el host lo tiene
 - Subagente: `model` y `effort` iguales al contrato; `maxTurns` sólo con el tope que fije la persona
   (el contrato no trae uno); `isolation: worktree` si escribe en paralelo con otro (con su puerto y
-  su base de prueba). Al terminar, se corre `node scripts/verify-scope-diff.mjs check` en el
-  worktree; si pasa, su rama se mergea en local a la de trabajo y se quita el worktree.
+  su base de prueba). Al terminar, en el worktree: `node scripts/verify-scope-diff.mjs check --tasks <tasks.json> --task <id> --base <rama de trabajo>`.
+  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa, su rama se mergea en local a la de trabajo y se quita el worktree.
 - Workflows (`.claude/workflows/`): sólo si la persona lo pide; un agente por paso, en orden.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
 - Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el

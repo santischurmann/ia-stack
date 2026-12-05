@@ -1,5 +1,7 @@
 # Fuentes de F3
 
+F3 es la fase 3 del plan de mejoras de IA Stack: seguridad base, dependencias, lección → regla y roles por área.
+
 Ideas que IA Stack tomó de repositorios públicos, con su licencia y el archivo donde quedaron. De
 cada fuente se tomó la idea; el texto y el código son propios. Un repositorio sin licencia sólo
 aporta la idea.
