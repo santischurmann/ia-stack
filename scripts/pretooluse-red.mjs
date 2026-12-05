@@ -51,7 +51,7 @@ function receiptPath(feature, task, cwd = '.') {
 function activeFeature(cwd = '.') {
   const session = join(cwd, SESSION_PATH);
   if (!existsSync(session)) return null;
-  const match = readFileSync(session, 'utf8').match(/^\*\*Feature slug:\*\*\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/imu);
+  const match = readFileSync(session, 'utf8').match(/^\*\*Feature slug:\*\*\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/mu);
   return match?.[1] ?? null;
 }
 

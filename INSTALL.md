@@ -24,8 +24,10 @@ El instalador escribe tres cosas:
 1. La skill, un `SKILL.md` puntero (no una copia del protocolo) en `~/.claude/skills/ia-stack/` (salvo con `--project-only`), y
    el mismo puntero en `<proyecto>/.claude/skills/ia-stack/` y `<proyecto>/.agents/skills/ia-stack/` (Codex).
 2. Un runtime global en `~/.claude/ia-stack-runtime/` (salvo con `--project-only`).
-3. Un runtime autocontenido en `<proyecto>/.ia-stack/runtime/`, con `SKILL.md`, `phases/`,
-   `skills/`, `contracts/`, `scripts/` y `templates/`.
+3. Un runtime autocontenido en `<proyecto>/.ia-stack/runtime/`, con `SKILL.md`, `AGENTS.md`, `SECURITY.md`, `phases/`,
+   `skills/`, `contracts/`, `scripts/`, `templates/`, `tests/` y `.agents/`.
+
+También crea `AGENTS.md` en el proyecto si no existe, o lo actualiza si es el de un instalador anterior sin editar; si lo editaste, no lo toca.
 
 Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handoffs/`) y copia ahí los archivos de
 `templates/estado/`: `APROBACIONES.md`, `ESTADO.md`, `HANDOFF.md` y `LECCIONES.md`, y agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
@@ -33,10 +35,10 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
 
 ## Después
 
-1. Pedile a Claude: «agregá los dos hooks de INSTALL § Hooks a mano». Sin el de aprobaciones, registrá cada una con
-   `aprobar.mjs registrar`; el del gate 1 no tiene reemplazo.
-2. Reiniciá Claude Code.
-3. Abrí el proyecto.
+1. Reiniciá Claude Code.
+2. Abrí el proyecto.
+3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de § Hooks a mano (está en INSTALL.md del clon de ia-stack)
+   y pedile que lo sume. Sin el de aprobaciones, registrá cada una con `aprobar.mjs registrar`; el del gate 1 no tiene reemplazo.
 4. Mandá cualquier mensaje: al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0 (`/ia-stack` es opcional).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
@@ -155,7 +157,7 @@ reescriben: se cambian a mano.
   `~/.claude/skills/ia-stack/`. Un `.md` suelto en `skills/` no se carga.
 - **«file not found» al correr un comando:** ejecutalo desde el proyecto con
   `.ia-stack/runtime/scripts/...`, no `./scripts/...`.
-- **El control del test que falla primero rechaza mi comando:** el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check` (ese script tiene adaptadores para Node, Vitest y pytest).
+- **El control del test que falla primero rechaza mi comando:** el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check` (ese script tiene adaptadores para Node, Vitest y pytest). `--command` tiene que coincidir exacto con `contracts/red-adapters.json` (`node --test`, `pytest`, `vitest`): `npx vitest run` no vale.
 
 ## Desinstalar
 

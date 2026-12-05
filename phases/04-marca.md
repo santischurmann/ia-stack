@@ -22,7 +22,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
    `docs/marca.md` con `templates/marca.md`, armá una hoja de marca que se abra en el navegador,
    mostrala y aceptá una sola ronda de cambios.
 7. En tamaño grande, ronda de brainstormings sobre la identidad (`skills/brainstorm-egm.md`): siempre nivel fuerte; la persona elige.
-8. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
+8. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/marca.md` y la hoja de marca, con los tokens listos para usar en el preview.
@@ -35,4 +35,6 @@ registrar --tipo marca --ref v1 --texto "<lo que escribió>"`). No hay otro scri
 Nivel fuerte. La marca se decide una vez y condiciona todo lo que sigue.
 
 ## Preguntas
-Ninguna.
+- ¿Tenés un logo, una imagen o una referencia que te guste? — sí, te la paso (recomendada) | no, elijo entre tres referencias del research
+- ¿Qué cambiás de la hoja de marca (una sola ronda)? — nada, así está bien (recomendada) | cambios puntuales que te digo
+- ¿Qué identidad elegís del brainstorming? (sólo en tamaño grande) — la mejor puntuada (recomendada) | otra de las propuestas | una mezcla

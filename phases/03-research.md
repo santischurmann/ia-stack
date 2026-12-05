@@ -25,7 +25,7 @@ usar hoy sin romper nada.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:
    `node scripts/aprobar.mjs registrar --tipo research --ref v1 --texto "<lo que escribió>"`.
-8. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
+8. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 `docs/research.md`: competidores, prácticas, stack con versiones fijadas y fecha del radar

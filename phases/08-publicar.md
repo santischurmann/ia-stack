@@ -19,7 +19,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
    este u otro host, que abre la rama del constructor sin su conversación, con la spec; a otro host
    la rama llega por `git bundle`, nunca por push. Si el host lo tiene, corre `/code-review medium <rama>`,
-   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra sesión, abrí otra sesión nueva; la persona revisa sólo si sabe leer código.
+   sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra, Claude abre una sesión nueva de nivel fuerte; si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código.
 5. En tamaño grande o con área de riesgo, rondas de EGM sobre el diff y las secciones de la spec que
    toca (`skills/brainstorm-egm.md`), registradas con `--pieza publicar`: 5 a 10, nivel fuerte. Suma
    una lectura sin contexto; no reemplaza al revisor. En cualquier tamaño, si los pasos 4 o 5 cambian
@@ -37,12 +37,12 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    Es retrabajo: `node scripts/leccion.mjs anotar --tipo retrabajo --sintoma <t> --causa <t> --archivo
    <ruta>`, y `LECCIONES.md` entra en el commit de la corrección. Si el CI de corrección también
    falla, se frena y decide la persona.
-9. Producción sólo con la orden **«apruebo produccion <sha>»** (sha del último commit pusheado con CI en verde). Verificala
+9. Producción sólo con la orden **«apruebo produccion <sha>»**: Claude te muestra la frase exacta con el sha (el código del último commit subido con CI en verde) para que la copies. Verificala
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
    queda en un commit local y viaja en el push de la próxima tarea.
-10. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
+10. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega
 Recibo verificado y un push. La publicación a producción, sólo con orden.
@@ -57,4 +57,4 @@ Scripts para los gates. Nivel fuerte para la revisión, en una sesión distinta 
 
 ## Preguntas
 - ¿Hay una tarea «en pausa»: publicamos igual? — no, terminarla antes (recomendada) | sí, publicar sin ella
-- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? (Si elegís revisar en tu PC: corrés las pruebas ahí con Claude, se arregla y recién después se sube.) — frenar y revisar en tu PC (recomendada) | subir otro arreglo (es un segundo push de corrección: el gate 8 admite uno solo, así que lo autorizás vos), anotando la lección
+- ¿Las pruebas automáticas fallaron otra vez después del arreglo: frenamos y revisamos en tu PC o subimos otro arreglo? (Si elegís revisar en tu PC: corrés las pruebas ahí con Claude, se arregla y recién después se sube.) — frenar y revisar en tu PC (recomendada) | subir otro arreglo (es un segundo push de corrección; el gate 8 no cuenta pushes: no hay frase ni comando, lo autorizás eligiendo esta opción), anotando la lección

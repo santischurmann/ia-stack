@@ -8,6 +8,7 @@ Dejar el proyecto sin residuos y anotar lo que costó más de lo esperado.
 - `.ia-stack/ESTADO.md` con la cola de tareas.
 
 ## Pasos
+Rutas: `scripts/...` de los pasos 2, 6 y 7 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 1. Respaldo verificado antes de borrar nada: `git bundle create <carpeta-fuera-del-repo>/respaldo.bundle
    --all` y después `git bundle verify <carpeta-fuera-del-repo>/respaldo.bundle`.
 2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar --tests <raíz del proyecto>`.
@@ -34,4 +35,4 @@ Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta.
 Script. Nivel barato para redactar la lección.
 
 ## Preguntas
-Ninguna.
+- ¿Encontré algo sin respaldo: qué hago? — respaldarlo y recién después borrarlo (recomendada) | dejarlo como está | decime qué es y lo decido yo

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-<!-- Máximo 60 líneas. Lo que sobra va a historial.md. Lo lee scripts/arranque.mjs. -->
+<!-- Máximo 60 líneas. Lo que sobra va a historial.md. Lo leen `scripts/arranque.mjs` e `scripts/inicio.mjs`. -->
 
 ## Fase
 

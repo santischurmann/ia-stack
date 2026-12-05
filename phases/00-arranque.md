@@ -5,7 +5,7 @@ Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto
 sesiones quedaron colgadas.
 
 Glosario: cupo = uso que queda del plan de Claude; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = del proyecto: chico, medio o grande (fase 1, `tamano.mjs`);
-lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = instrucción fija del protocolo (`SKILL.md`); gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir; protegido = gate que ninguna poda saca (`contracts/gates.json`); subsesión = sesión anidada; handoff = nota de relevo.
+lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = instrucción fija del protocolo (`SKILL.md`); gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir; protegido = gate que ninguna poda saca (`contracts/gates.json`); subsesión = sesión anidada; handoff = nota de relevo; nivel = barato (haiku), medio (sonnet), fuerte (opus).
 No hay un número tope de reglas: el protocolo tiene tope de líneas, así que para sumar una regla hay que sacar otra.
 
 ## Entra
@@ -26,8 +26,8 @@ con las herramientas de la app, que te piden permiso.
 1. Claude corre (en bash): `node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`
    (`keep-awake` en vez de `remote` si está esa). Sin una de las dos prendida,
    el script se frena y avisa, también en proyecto nuevo. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
-   de la app que Claude ve con sus herramientas de sesiones; sin `--sesiones` no se detecta ninguna huérfana. Opcionales: `--ventana <pct>` y
-   `--semana <pct>`, el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
+   de la app que Claude ve con sus herramientas de sesiones; sin `--sesiones` no se detecta ninguna huérfana. Opcionales: `--ventana <pct>` = % del límite de 5 h y
+   `--semana <pct>` = % del límite semanal: el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Claude, si no hay `.ia-stack/ESTADO.md` o está la plantilla sin llenar (cuenta como proyecto nuevo),
    copia sólo los archivos que falten de `.ia-stack/runtime/templates/estado/`; APROBACIONES.md y LECCIONES.md existentes no se tocan. Los marcadores `<...>` los llena la fase 1.
 3. Claude, si el cupo es «desconocido» y la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía (proyecto nuevo o no),
@@ -37,7 +37,7 @@ con las herramientas de la app, que te piden permiso.
 5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay,
    preguntale a la persona cuál pasa a regla y qué regla sale a cambio. Es el único lugar donde se muestran.
 6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` y le dice
-   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente (`1 · Pedido`).
+   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
 
 ## Entrega
 El script imprime hasta 5 líneas: fase y tamaño, tareas en curso y pendientes, cupo, avisos y

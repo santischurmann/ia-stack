@@ -53,14 +53,16 @@ export function armarEstado(texto) {
   const cola = tomar(indicesDe(TILDE).slice(-20))
     .map((l) => { const [, t, resto] = TILDE.exec(l); return `- [${t === ' ' ? 'pendiente' : 'hecha'}] ${resto}`; });
 
-  // Cómo retomar: la sección «Interrumpido en» si existe; si no, el final de la sesión.
+  // Cómo retomar: la sección «Interrumpido en» si existe; si no, el final de la sesión. En las dos
+  // ramas se saltean los títulos `#`; en «Interrumpido en», también los tildes vacíos `- [ ]`.
   let retomar = [];
   const inicio = lineas.findIndex((l) => /^##\s+Interrumpido en\s*$/u.test(l));
   if (inicio >= 0) {
     const resto = lineas.slice(inicio + 1);
     const fin = resto.findIndex((l) => /^##\s/u.test(l));
+    const sobra = (l) => l.trim() === '' || l.startsWith('#') || TILDE.exec(l)?.[2].trim() === '';
     const indices = (fin < 0 ? resto : resto.slice(0, fin))
-      .map((l, k) => (l.trim() === '' || usadas.has(inicio + 1 + k) ? -1 : inicio + 1 + k)).filter((i) => i >= 0);
+      .map((l, k) => (sobra(l) || usadas.has(inicio + 1 + k) ? -1 : inicio + 1 + k)).filter((i) => i >= 0);
     retomar = tomar(indices.slice(0, 12));
   } else {
     const ultimas = lineas.map((l, i) => (l.trim() === '' || l.startsWith('#') || usadas.has(i) ? -1 : i)).filter((i) => i >= 0).slice(-8);

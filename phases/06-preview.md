@@ -7,6 +7,7 @@ aprobación.
 ## Entra
 - `docs/spec.md` en borrador.
 - `docs/marca.md` y sus tokens, o los tokens del proyecto en tamaño medio.
+- En chico no corre: vale el boceto.
 
 ## Pasos
 1. Armá una maqueta navegable: pantallas conectadas entre sí, con la marca aplicada y datos de
@@ -24,9 +25,9 @@ aprobación.
    --tipo retrabajo --sintoma <t> --causa <t> --archivo <ruta>` la anota.
 7. Pedí la aprobación 4: que la persona escriba **«apruebo preview v1»** (cada ronda con cambios sube la versión: v1, v2, v3).
    El hook `node scripts/aprobar.mjs hook` la registra. Sin hook: `node scripts/aprobar.mjs registrar
-   --tipo preview --ref v1 --texto "<lo que escribió>"`.
+   --tipo preview --ref v<N> --texto "<lo que escribió>"` (v<N> = la versión que aprobó).
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.
-9. Al terminar, anotá en `## Fase` de ESTADO.md el número y nombre de la fase siguiente del recorrido.
+9. Al terminar, reemplazá la línea de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
 Preview aprobado y spec congelada. Si más tarde cambia el tamaño, la spec sube de versión y se
