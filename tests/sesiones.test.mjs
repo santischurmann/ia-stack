@@ -84,17 +84,19 @@ test('sesiones · skills/encargo.md pide el checklist del área y el tope de int
   assert.match(t, /qué se intentó, por qué falló y qué se propone/u);
 });
 
-test('sesiones · una tarea sin área se delega por encargo (el orquestador no construye) y define su CHECKLIST', () => {
+// Decisión de la persona (05-12-2026): una tarea sin área que no es código la hace el orquestador;
+// si toca código, se delega por encargo a un subagente de nivel medio (el orquestador no construye código).
+test('sesiones · tarea sin área: sin código la hace el orquestador; con código va por encargo y define su CHECKLIST', () => {
   const s = sesiones.sin_area;
-  assert.doesNotMatch(s, /la hace el orquestador/u);
-  assert.match(s, /subagente/u);
-  assert.match(s, /encargo/u);
-  assert.match(s, /nivel medio/u);
+  assert.match(s, /no toca código ([^)]*), la hace el orquestador/u);
+  assert.match(s, /toca código[^.]*encargo[^.]*subagente de nivel medio/u);
   assert.match(s, /CHECKLIST/u);
   assert.match(s, /criterios de aceptación/u);
-  assert.match(s, /model-routing\.json` § piso_por_riesgo/u);
+  assert.match(s, /model-routing.json` § piso_por_riesgo/u);
   const e = leer('skills/encargo.md');
-  assert.match(e, /sin área/u);
-  assert.match(e, /sesiones\.json` § sin_area/u);
-  assert.match(e, /model-routing\.json` § piso_por_riesgo/u);
+  assert.match(e, /Sin área y sin código: la hace el orquestador/u);
+  assert.match(e, /sesiones.json` § sin_area/u);
+  assert.match(e, /model-routing.json` § piso_por_riesgo/u);
+  assert.match(e, /El orquestador reparte; no construye ni lee código. Sólo hace él mismo las tareas sin área que no son código/u);
+  assert.match(JSON.stringify(JSON.parse(leer('contracts/model-routing.json'))), /no construye código; hace él mismo las tareas sin área que no son código/u);
 });

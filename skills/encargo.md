@@ -28,13 +28,13 @@ REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
 - Barato: leer, buscar, logs, git, edición mecánica, documentación.
 - Medio: pruebas, pantallas, un patrón que ya existe en el código, y código sin señal clara.
 - Fuerte: marca, spec, plan, rondas de brainstormings y de EGM, plata, seguridad, autenticación, migraciones, revisión antes de publicar.
-- El orquestador reparte; no construye ni lee código.
+- El orquestador reparte; no construye ni lee código. Sólo hace él mismo las tareas sin área que no son código.
 - Si el encargo falla: subí un nivel (barato → medio → fuerte, según `escalada.por_falla` del
   contrato) y pegá la falla exacta al encargo nuevo. Si falla el fuerte, frená
   y preguntale a la persona. Un error de cupo no es una falla: se espera.
 - Tope por área: `max_intentos` en `contracts/sesiones.json` (sale de esa escalada; nunca más de 3).
   Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone.
-- Sin área (`contracts/sesiones.json` § sin_area): nivel medio y 2 intentos; si el piso por riesgo sube el nivel
+- Sin área y sin código: la hace el orquestador. Sin área y con código (`contracts/sesiones.json` § sin_area): nivel medio y 2 intentos; si el piso por riesgo sube el nivel
   (`contracts/model-routing.json` § piso_por_riesgo), los intentos se cuentan desde el nivel nuevo.
 - El área trabaja con el modo y el permiso de su `herramientas` (lectura o escritura).
 

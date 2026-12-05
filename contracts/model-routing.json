@@ -27,7 +27,7 @@
       "modelo": "fable",
       "esfuerzo": "medium",
       "codex": { "familia": "astra", "esfuerzo": "medium" },
-      "para": "sólo la sesión que reparte trabajo a subsesiones; no construye"
+      "para": "sólo la sesión que reparte trabajo a subsesiones; no construye código; hace él mismo las tareas sin área que no son código (contracts/sesiones.json § sin_area)"
     }
   },
   "roles": {
