@@ -2,6 +2,7 @@
 
 ## Para qué
 Comprobar que todo anda con evidencia real, y publicar una sola vez.
+Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la rama en un solo archivo; push = subir commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia; /code-review = comando que revisa el diff y lista los errores.
 
 ## Entra
 - Todas las tareas del plan hechas y con commit local; con una «en pausa», decide la persona.
@@ -9,7 +10,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 - El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si falta, se frena y se le pregunta a la persona.
 
 ## Pasos
-Rutas: `scripts/...` de los pasos 2, 3, 6 (verify-receipt, vía la skill del recibo), 7, 8 y 9 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
+Rutas: `scripts/...` de los pasos 2, 3, 5, 6 (verify-receipt, vía la skill del recibo), 7, 8 y 9 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 1. Corré las suites completas en local; si van a la vez, cada una con su puerto y su base de prueba
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
@@ -21,19 +22,17 @@ Rutas: `scripts/...` de los pasos 2, 3, 6 (verify-receipt, vía la skill del rec
    la rama llega por `git bundle`, nunca por push. Si el host lo tiene, corre `/code-review medium <rama>`,
    sin `--fix`; otro nivel, sólo si la persona lo pide. Si no hay otra sesión disponible, Claude abre una nueva de nivel fuerte en la app (sesión nueva, con la spec); si no puede, te pide que la abras vos; la persona revisa sólo si sabe leer código; si no, decide publicar sin revisión con eso anotado en `limits`. Las fallas del revisor las corrige el área que construyó y el rechazo cuenta como un intento (`skills/encargo.md`).
 5. En tamaño grande o con área de riesgo, rondas de EGM sobre el diff y las secciones de la spec que
-   toca (`skills/brainstorm-egm.md`), registradas con `--pieza publicar`: 5 a 10, nivel fuerte. Suma
+   toca (`skills/brainstorm-egm.md`): 5 a 10, nivel fuerte, cada una registrada con `node scripts/metricas.mjs egm --pieza publicar --lectores <n> --ronda <n> --altos <n> --medios <n> --bajos <n>`. Suma
    una lectura sin contexto; no reemplaza al revisor. En cualquier tamaño, si los pasos 4 o 5 cambian
    código, commit local, repetí los pasos 1 a 3 y seguí con la ronda siguiente (si la hay), sin reiniciar la pieza; el paso 4
    se repite una vez sobre el diff final (si vuelve a cambiar código, decide la persona). Lo nuevo o cambiado en `.ia-stack/` (métricas, estado,
-   lecciones, handoffs, recibos del rojo) va con `git add` antes del paso 6.
+   lecciones, handoffs, recibos del rojo) y la doc viva (`CLAUDE.md` o `AGENTS.md`), sólo si la fase 0 le sumó una regla, van con `git add` antes del paso 6.
 6. Armá el recibo en `.ia-stack/receipts/` (la evidencia de los comandos reales corridos), en el
    orden de `skills/recibo-y-seguridad.md`: lo verifica con `--require-clean-worktree` y lo commitea
    junto con lo que está con `git add`.
-7. Antes del push: repetí los dos comandos del paso 2 (con `--history` y `[--baseline .ia-stack/security-baseline.json]`), porque el commit del recibo del paso 6 no pasó por ellos. Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6. Un hallazgo del escáner que la persona aceptó va en el baseline y ya no frena; si es una vulnerabilidad sin parche o `needs_validation` que la persona aceptó y está en `limits`, se sigue. Después, `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
+7. Antes del push: repetí los dos comandos del paso 2 (con `--history` y `[--baseline .ia-stack/security-baseline.json]`) y el del paso 3, porque el commit del recibo del paso 6 no pasó por ellos. Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6. Un hallazgo del escáner que la persona aceptó va en el baseline y ya no frena; si es una vulnerabilidad sin parche o `needs_validation` que la persona aceptó y está en `limits`, se sigue. Después, `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
    `/ship` y `/steward` no se usan: pushean sin recibo ni gate 8, su watch empuja arreglos solo y `/ship` se revisa en la misma sesión.
-   Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la rama en un solo archivo; push = subir
-   commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia; /code-review = comando que revisa el diff y lista los errores.
-8. Si el CI falla, corregí en local, armá un recibo nuevo y hacé un único push de corrección.
+8. Si el CI falla, corregí en local (con un recibo nuevo), repetí los pasos 1 a 3, 6 y 7 y hacé un único push de corrección.
    Es retrabajo: `node scripts/leccion.mjs anotar --tipo retrabajo --sintoma <t> --causa <t> --archivo
    <ruta>`, y `LECCIONES.md` entra en el commit de la corrección. Si el CI de corrección también
    falla, se frena y decide la persona.
@@ -41,7 +40,7 @@ Rutas: `scripts/...` de los pasos 2, 3, 6 (verify-receipt, vía la skill del rec
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
-   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local (o en uno posterior) recién cuando `git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0 (`<sha-del-secreto>`: el de `added in commit` en la evidencia, no el de producción; el commit ya está en la base).
+   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local (o en uno posterior) recién cuando `git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la rama remota del paso 2; `<sha-del-secreto>`: el de `added in commit` en la evidencia, no el de producción; el commit ya está en la base).
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega

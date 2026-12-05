@@ -20,7 +20,8 @@ const SOLO_FUENTE = esRuntimeInstalado(raiz) ? { skip: 'runtime instalado: SECUR
 const skill = () => plano(leer('skills/recibo-y-seguridad.md'));
 const seguridad = () => plano(leer('SECURITY.md'));
 const fase8 = () => plano(leer('phases/08-publicar.md'));
-const ANCESTRO = '`git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0';
+// Ronda 5: contra `<base>` (la rama remota del `--base`), no contra `origin/main` fijo.
+const ANCESTRO = '`git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0';
 const SIN_AMBIGUEDAD = 'si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar';
 
 const noAceptables = (t, donde) => {
@@ -62,7 +63,7 @@ test('hallazgo 2: la fase 8 separa el sha del secreto del sha de producción', (
 test('hallazgo 3: la línea de rutas de la fase 8 incluye el paso 6', () => {
   const l = leer('phases/08-publicar.md').split(/\r?\n/u);
   const rutas = l[l.indexOf('## Pasos') + 1];
-  assert.match(rutas, /^Rutas: `scripts\/\.\.\.` de los pasos 2, 3, 6 \(verify-receipt, vía la skill del recibo\), 7, 8 y 9 /u, rutas);
+  assert.match(rutas, /^Rutas: `scripts\/\.\.\.` de los pasos 2, 3, 5, 6 \(verify-receipt, vía la skill del recibo\), 7, 8 y 9 /u, rutas);
 });
 
 test('hallazgo 4: la skill dice dónde están los scripts en un proyecto instalado', () => {

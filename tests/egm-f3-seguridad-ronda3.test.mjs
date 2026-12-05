@@ -19,7 +19,8 @@ const plano = (t) => t.replace(/\s+/gu, ' ');
 const SOLO_FUENTE = esRuntimeInstalado(raiz) ? { skip: 'runtime instalado: SECURITY.md no se copia' } : {};
 const skill = () => plano(leer('skills/recibo-y-seguridad.md'));
 // Ronda 4: el sha del merge-base es el de la evidencia del hallazgo, no el de producción.
-const ANCESTRO = '`git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0';
+// Ronda 5: contra `<base>` (la rama remota del `--base`), no contra `origin/main` fijo.
+const ANCESTRO = '`git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0';
 
 test('hallazgo 1: la skill de recibo dice «crítica o alta» con parche y sin parche, como sale verify-deps', () => {
   const t = skill();

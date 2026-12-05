@@ -17,7 +17,7 @@ primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904`
 El primero bloquea (crítico o alto, sale 1) secretos y claves privadas, archivos sensibles
 (`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de
 GitHub Actions, lockfiles que no acompañan a su manifiesto, políticas RLS abiertas (`USING (true)`,
-`WITH CHECK (true)`) y entradas que el escáner no puede inspeccionar con seguridad. Sólo avisa
+`WITH CHECK (true)`), archivos de más de 1 MiB (`unscanned-large-source`) y entradas que el escáner no puede inspeccionar con seguridad. Sólo avisa
 (AVISO MEDIUM, sale 0): tablas SQL creadas sin RLS en el mismo archivo, scripts de instalación o
 dependencias sin fijar en `package.json`, e instalación en CI sin `npm ci` ni `--frozen-lockfile`.
 Con `--history` también mira las líneas que sumó cada commit que se va a subir: un secreto que se
@@ -32,12 +32,13 @@ ese mismo hallazgo anotado en `limits` del recibo (vulnerabilidad sin parche, `n
 por cualquier causa); al repetir el gate antes del push, ese rojo no frena. La excepción de `limits` es sólo de verify-deps:
 un hallazgo del escáner que la persona acepta va en `--baseline` (`skills/recibo-y-seguridad.md`) y con él ya no frena.
 Salvo dos: `unsafe-scan-input` y `unsafe-scan-path` no se aceptan nunca (el baseline da REJECTED): se saca el enlace o la ruta del delta y se vuelve a correr.
+`unscanned-large-source` sí se acepta en `--baseline` si la persona lo decide (p. ej. un lockfile o un asset legítimo grande).
 
 Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credencial; después, o se
 reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en
 `--baseline` sabiendo que el valor sube igual. El sha del commit está en la evidencia del hallazgo
 (`added in commit <12 hex>`), no en el `finding_id`, que es un hash. La entrada se borra después del push, recién cuando
-`git merge-base --is-ancestor <sha-del-secreto> origin/main` sale 0, con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar. Cómo se arma esa entrada y de dónde sale su `finding_id`:
+`git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la rama remota del `--base`, `origin/main` arriba), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar. Cómo se arma esa entrada y de dónde sale su `finding_id`:
 `skills/recibo-y-seguridad.md`.
 
 ## Información externa
