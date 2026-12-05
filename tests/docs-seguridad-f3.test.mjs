@@ -55,7 +55,7 @@ test('fase 8: primer push, una vez por carpeta con lockfile, rojo sin parche y -
   assert.ok(paso2.includes('primer push: `<base>` = árbol vacío `4b825dc'), paso2);
   assert.ok(paso2.includes('una vez por carpeta con lockfile (`--dir`)'), paso2);
   // EGM F3 ronda 2 (minor 3): needs_validation es exit 3 por cualquier causa, no sólo «sin red».
-  assert.match(paso2, /vulnerabilidad crítica o alta sin parche o `needs_validation`[^.]*se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo/u);
+  assert.match(paso2, /vulnerabilidad crítica o alta sin parche o `needs_validation`[^.]*se frena y decide la persona; si publica con verify-deps en rojo, va anotado en `limits` del recibo/u);
   const paso7 = lineas.find((l) => l.startsWith('7. Antes del push'));
   // EGM F3 ronda 1 (M1, minor 7): «se vuelve al paso 6» a secas chocaba con publicar en rojo
   // anotado en `limits` (bucle) y no decía cómo corregir. Ahora remite a la skill y tiene excepción.

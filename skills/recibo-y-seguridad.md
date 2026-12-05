@@ -14,7 +14,7 @@ node scripts/verify-deps.mjs check [--dir <carpeta>]
 - Lee sin escribir: lo que cambió respecto de la base, lo que está o no en el índice y lo no versionado. Un secreto recién escrito se frena antes del `git add`.
 - Bloquea (crítico o alto, sale 1; se corrige y se vuelve a correr): secretos y claves; archivos sensibles
   (`.env`, `.env.<entorno>`, `*.pem`, `*.key`); secretos expuestos al cliente (`client-exposed-secret`: prefijo público del bundler, `service_role` en el front); superficie de inyección; GitHub Actions (acciones sin fijar por
-  sha, `pull_request_target`, `github.event` interpolado en un `run`: `ci-expression-in-run`); entradas fuera del proyecto o de más de 1 MiB (`unscanned-large-source`); lockfile que no acompaña a su
+  sha, `pull_request_target`, `github.event` interpolado en un `run`: `ci-expression-in-run`); entradas fuera del proyecto o enlaces (`unsafe-scan-path`, `unsafe-scan-input`), ilegibles (`unscannable-source`) o de más de 1 MiB (`unscanned-large-source`); lockfile que no acompaña a su
   manifiesto; políticas RLS abiertas (`USING (true)`, `WITH CHECK (true)`).
 - Avisa (`AVISO MEDIUM`, sale 0): tabla SQL creada sin RLS en el mismo archivo; scripts de instalación o dependencias sin fijar en `package.json`; instalación en CI sin `npm ci`.
 - `--history <revisión>` mira además las líneas que sumó cada commit de `<revisión>..HEAD`.
@@ -26,10 +26,10 @@ node scripts/verify-deps.mjs check [--dir <carpeta>]
   (entre `— ` y ` (finding_id`) se copian tal cual del rojo: el id es su hash y se verifica. `reason`: 8
   caracteres o más; `accepted_at`: `AAAA-MM-DD`. Si se escanea el archivo del hallazgo y el hallazgo ya no aparece, sale REJECTED: borrá esa entrada del baseline.
   `unsafe-scan-input` y `unsafe-scan-path` no se aceptan nunca (REJECTED): se saca el enlace o la ruta del delta y se vuelve a correr.
-  `unscanned-large-source` sí se acepta en `--baseline` si la persona lo decide (p. ej. un lockfile o un asset legítimo grande).
-- `secret-in-history`: rotar siempre la credencial; después, o se reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo
+  `unscanned-large-source` sí se acepta en `--baseline` si la persona lo decide (p. ej. un lockfile o un asset legítimo grande); la aceptación de `unscanned-large-source` no vence: mientras el archivo pese más de 1 MiB, lo que se le agregue tampoco se escanea (`--history` sólo busca secretos en sus líneas nuevas).
+- `secret-in-history`: rotar siempre la credencial (la rota la persona en el proveedor: el agente no tiene acceso y se frena hasta que ella confirme); después, o se reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo
   acepta en `--baseline` sabiendo que el valor sube igual. El sha está en la evidencia (`added in commit <12 hex>`), no en el `finding_id`. La entrada se borra
-  después del push, recién cuando `git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la de `--base`), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar.
+  después del push, recién cuando `git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la de `--base`; si `--base` fue el árbol vacío (primer push), `<base>` es la rama remota recién creada), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar.
 - `verify-deps` corre `npm audit` (dependencias de producción): crítica o alta sale 1; sin red, npm que no corrió o salida
   ilegible, 3 (`needs_validation`, no es verde); una `--dir` que no es carpeta, 2. Sólo npm: una corrida por carpeta de
   `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; el AVISO de pnpm, yarn o bun va en `limits`.
@@ -49,7 +49,7 @@ exige de verdad; todo otro campo es opcional y no se valida.
 - `review_4r`: los objetos `risk`, `readability`, `reliability` y `resilience` (su contenido no se valida).
 - `measurements`: lista de al menos una, cada una con `metric`, `measured` (booleano) y `before` y `after` numéricos. `reproduction` y `not_reviewed`: textos. `evidence`: lista no vacía de textos
   (comandos reales corridos).
-- Listas que pueden ir vacías: `limits`: objetos con `id`, `what`, `why_acceptable` y `owner` (sin `before`); `regressions`: objetos con `id`, `what`, `before`, `after` y `evidence`, más `resolution` (`fixed`, `reverted` o `accepted_by_user` con `user_decision_ref`: el `current_hash` de una decisión con `status: "decided"` en `docs/phase-decisions.json` de la raíz del proyecto).
+- Listas que pueden ir vacías: `limits`: objetos con `id`, `what`, `why_acceptable` y `owner` (sin `before`); `regressions`: objetos con `id`, `what`, `before`, `after` y `evidence`, más `resolution` (`fixed`, `reverted` o `accepted_by_user` con `user_decision_ref`: el `current_hash` de una decisión con `status: "decided"` en `docs/phase-decisions.json` de la raíz del proyecto: lo escribe Claude con la decisión literal de la persona, mínimo `{"decisions":[{"status":"decided","current_hash":"<id>"}]}` más campos libres como el texto de la persona; `<id>`: cualquier id único que el recibo cita; el script sólo comprueba que coincidan, no quién decidió).
   `support`: cuatro textos (`correlation`, `actor_on_writes`, `failure_visible`, `diagnostic_command`); «ninguno» a secas se rechaza: «ninguno — <motivo>». `refutation`: enteros `proposed`, `survived`, `refuted` e `inconclusive`
   (los tres últimos suman `proposed`) y el objeto `by_lens`.
 - `git_head`, `tree_fingerprint` y `terminal_state` (`approved`).
