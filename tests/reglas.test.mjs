@@ -107,7 +107,7 @@ test('reglas · archivosDelDetector saca las rutas de un comando o grep', () => 
   assert.deepEqual(archivosDelDetector('grep -q "R-001" `AGENTS.md`'), ['AGENTS.md']);
   assert.deepEqual(archivosDelDetector('revisar la versión 1.5 a mano'), []);
   // Un acceso a propiedad (process.env, fs.readFileSync) no es un archivo: sin «/» hace falta una extensión de la lista.
-  assert.deepEqual(archivosDelDetector('grep -q process.env scripts/x.mjs console.log fs.readFileSync'), ['scripts/x.mjs']);
+  assert.deepEqual(archivosDelDetector('grep -q process.env scripts/leccion.mjs console.log fs.readFileSync'), ['scripts/leccion.mjs']);
   assert.deepEqual(archivosDelDetector('CLAUDE.md a.json b.sql c.py d.ts e.js f.mjs'), ['CLAUDE.md', 'a.json', 'b.sql', 'c.py', 'd.ts', 'e.js', 'f.mjs']);
   assert.deepEqual(archivosDelDetector('src/process.env'), ['src/process.env']);
 });
