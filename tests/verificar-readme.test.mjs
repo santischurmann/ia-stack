@@ -187,8 +187,8 @@ const opts = (archivos, over = {}) => ({
 
 test('checkReadme: ancla ausente en la afirmación, corta o numérica', () => {
   const archivos = { 'tests/r.test.mjs': RESPALDO_TEST };
-  const md = 'Título\n\nUsa alto. <!-- respaldo: tests/r.test.mjs "medium" -->\n\nCorta. <!-- respaldo: tests/r.test.mjs "ass" -->\n\nSon 8 gates. <!-- respaldo: contracts/g.json "8" -->';
-  const r = checkReadme(md, opts({ ...archivos, 'contracts/g.json': '{"gates": 8}' }));
+  const md = 'Título\n\nUsa alto. <!-- respaldo: tests/r.test.mjs "medium" -->\n\nCorta. <!-- respaldo: tests/r.test.mjs "ass" -->\n\nSon 8 gates. <!-- respaldo: datos/g.json "8" -->';
+  const r = checkReadme(md, opts({ ...archivos, 'datos/g.json': '{"gates": 8}' }));
   assert.equal(r.ok, false);
   assert.deepEqual(r.violaciones.map((v) => v.linea), [1, 3, 5]);
   assert.match(r.violaciones[1].motivo, /no aparece en la afirmación/u);
