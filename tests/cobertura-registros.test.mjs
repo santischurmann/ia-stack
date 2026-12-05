@@ -123,7 +123,7 @@ test('handoff · mostrar avisa cuando el handoff es viejo', (t) => {
 // ── leccion ──────────────────────────────────────────────────────────────
 
 test('leccion · agregarLeccion sobre un texto sin salto final', () => {
-  const r = agregarLeccion('# Lecciones', { tipo: 'retrabajo', sintoma: 'el test quedó en rojo', causa: 'faltaba un caso borde', archivo: 'scripts/a.mjs' }, '01-12-2026');
+  const r = agregarLeccion('# Lecciones', { tipo: 'retrabajo', sintoma: 'el test quedó en rojo', causa: 'faltaba un caso borde', archivo: 'scripts/leccion.mjs' }, '01-12-2026');
   assert.equal(r.ok, true, r.reason);
   assert.match(r.texto, /^# Lecciones\n\n## 01-12-2026 · retrabajo/u);
 });
