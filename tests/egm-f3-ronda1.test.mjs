@@ -30,9 +30,11 @@ test('H1: regla = R-NNN de REGLAS.md y su Texto va a CLAUDE.md o AGENTS.md; el c
   for (const t of [leer('templates/estado/REGLAS.md'), PLANTILLA_REGLAS]) assert.match(plano(t), /Claude redacta/u);
 });
 
-test('H2: la pregunta del canje ofrece «ninguna»', () => {
+// La pregunta sólo se hace si la doc viva llegó a su tope (paso 5), así que siempre hay reglas: la
+// recomendada va primero (tests/fases-preguntas) y «ninguna» queda como subir el tope.
+test('H2: la pregunta del canje ofrece «ninguna» y la recomendada va primero', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /¿Qué regla sale de la doc viva a cambio\?[^|]*— ninguna \(no hay tope o todavía no hay reglas/u);
+  assert.match(t, /¿Qué regla sale de la doc viva a cambio\? \(sólo si el proyecto declara un tope de esa doc y se llegó[^|]*— la menos usada \(recomendada\) \| otra que elijas \| ninguna: subo el tope/u);
 });
 
 test('H3: todo `leccion.mjs promover` de la fase 0 lleva la ruta del runtime', () => {

@@ -57,4 +57,4 @@ Script. Si hay que leer algo a mano, nivel barato.
 ## Preguntas
 - ¿Cuál es tu plan de Claude? (sólo si no pasaste `--ventana`/`--semana` (o la salida dice desconocido) y `## Plan de Claude` está vacía) — el que figura en la app (recomendada) | otro de `planes.json`
 - ¿Qué lección repetida pasa a regla? — la de más repeticiones (recomendada) | otra de la lista | ninguna por ahora
-- ¿Qué regla sale de la doc viva a cambio? (sólo si el proyecto declara un tope de esa doc y se llegó; en REGLAS.md queda como historia) — ninguna (no hay tope o todavía no hay reglas; recomendada en ese caso) | la menos usada (recomendada si hay tope) | otra que elijas
+- ¿Qué regla sale de la doc viva a cambio? (sólo si el proyecto declara un tope de esa doc y se llegó; en REGLAS.md queda como historia) — la menos usada (recomendada) | otra que elijas | ninguna: subo el tope de la doc viva
