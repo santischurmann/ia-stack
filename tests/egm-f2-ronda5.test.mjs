@@ -3,7 +3,7 @@
 //
 // LO QUE NO CUBRE: que la redacción se entienda; sólo que diga lo que la ronda pidió.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,9 +13,12 @@ import { TOPE_CARACTERES, contexto } from '../scripts/inicio.mjs';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
+// docs/spec.md es local (está en .git/info/exclude): en un clon limpio no existe y su chequeo se saltea.
+const SIN_SPEC = !existsSync(join(raiz, "docs", "spec.md")) && "docs/spec.md es local, no versionada";
 
 test('MAJOR: planes.json y spec guardan el plan en ESTADO.md § Plan de Claude', () => {
   assert.equal(JSON.parse(leer('contracts/planes.json')).sin_herramienta.guarda_en, 'ESTADO.md § Plan de Claude');
+  if (SIN_SPEC) return;
   const spec = leer('docs/spec.md');
   assert.doesNotMatch(spec, /lo guarda en `\.ia-stack\/plan\.json`/u);
   assert.match(spec, /`## Plan de Claude` de `ESTADO\.md`.*`plan\.json` es la lista de tareas/su);

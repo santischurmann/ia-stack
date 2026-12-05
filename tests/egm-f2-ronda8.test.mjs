@@ -3,7 +3,7 @@
 //
 // LO QUE NO CUBRE: que la redacción se entienda; sólo que diga lo que la ronda pidió.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,8 @@ import { contexto, TOPE_CARACTERES } from '../scripts/inicio.mjs';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
+// docs/spec.md es local (está en .git/info/exclude): en un clon limpio no existe y su chequeo se saltea.
+const SIN_SPEC = !existsSync(join(raiz, "docs", "spec.md")) && "docs/spec.md es local, no versionada";
 const TITULOS = ['## Fase', '## Tamaño', '## Recorrido', '## Plan de Claude', '## Cola', '## Pruebas', '## Preview', '## Cómo retomar'];
 
 test('MAJOR: migrar descarta los renglones que empiezan con # en Fase y en Cómo retomar', () => {
@@ -28,7 +30,7 @@ test('MAJOR: migrar descarta los renglones que empiezan con # en Fase y en Cómo
   }
 });
 
-test('MAJOR: docs/spec.md coincide con model-routing, planes, SKILL y fases', () => {
+test('MAJOR: docs/spec.md coincide con model-routing, planes, SKILL y fases', { skip: SIN_SPEC }, () => {
   const spec = leer('docs/spec.md');
   const ruteo = JSON.parse(leer('contracts/model-routing.json'));
   assert.equal(ruteo.escalada.intentos_fallidos, 1);

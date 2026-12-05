@@ -3,7 +3,7 @@
 //
 // LO QUE NO CUBRE: que la redacción se entienda; sólo que diga lo que la ronda pidió.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,8 @@ import { contexto } from '../scripts/inicio.mjs';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
+// docs/spec.md es local (está en .git/info/exclude): en un clon limpio no existe y su chequeo se saltea.
+const SIN_SPEC = !existsSync(join(raiz, "docs", "spec.md")) && "docs/spec.md es local, no versionada";
 
 test('MAJOR: el arranque avisa las líneas de la cola con estado desconocido', () => {
   const e = parseEstado('## Fase\n\n1\n\n## Cola\n\n- [ ] a\n- [rara] b\n- [hecha] c\n');
@@ -24,7 +26,7 @@ test('MAJOR: el arranque avisa las líneas de la cola con estado desconocido', (
   assert.doesNotMatch(limpio, /estado desconocido/u);
 });
 
-test('MAJOR: docs/spec.md coincide con el ruteo, las rondas de EGM y la versión', () => {
+test('MAJOR: docs/spec.md coincide con el ruteo, las rondas de EGM y la versión', { skip: SIN_SPEC }, () => {
   const spec = leer('docs/spec.md');
   const version = /\*\*Versión:\*\* (\d+\.\d+\.\d+)/u.exec(leer('SKILL.md'))[1];
   assert.equal(JSON.parse(leer('contracts/model-routing.json')).esfuerzo, 'medium');
