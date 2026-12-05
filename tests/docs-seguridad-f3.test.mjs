@@ -56,5 +56,39 @@ test('fase 8: primer push, una vez por carpeta con lockfile, rojo sin parche y -
   assert.ok(paso2.includes('una vez por carpeta con lockfile (`--dir`)'), paso2);
   assert.match(paso2, /vulnerabilidad alta sin parche o `needs_validation` sin red[^.]*se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo/u);
   const paso7 = lineas.find((l) => l.startsWith('7. Antes del push'));
-  assert.match(paso7, /--history[^.]*si encuentra algo, se vuelve al paso 6/u);
+  // EGM F3 ronda 1 (M1, minor 7): «se vuelve al paso 6» a secas chocaba con publicar en rojo
+  // anotado en `limits` (bucle) y no decía cómo corregir. Ahora remite a la skill y tiene excepción.
+  assert.match(paso7, /--history/u);
+  assert.ok(paso7.includes('Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6'), paso7);
+  assert.ok(paso7.includes('si es el mismo hallazgo que la persona aceptó y está en `limits`, se sigue'), paso7);
+});
+
+test('EGM F3 ronda 1: excepción de `limits`, bloquea/avisa separados, forma del baseline, carpetas y revisión', () => {
+  const sec = plano(readFileSync(join(repoRoot, 'SECURITY.md'), 'utf8'));
+  const skill = plano(readFileSync(join(repoRoot, 'skills', 'recibo-y-seguridad.md'), 'utf8'));
+  const encargo = plano(readFileSync(join(repoRoot, 'skills', 'encargo.md'), 'utf8'));
+  const f8 = plano(fase8().join('\n'));
+  // M1: SECURITY.md con la misma excepción que la fase 8.
+  assert.match(sec, /Única excepción: la persona decide publicar con ese mismo hallazgo anotado en `limits`/u);
+  // Minor 1: RLS sin habilitar avisa; la política abierta bloquea.
+  for (const t of [sec, skill]) {
+    assert.doesNotMatch(t, /tablas SQL sin RLS/u);
+    assert.match(t, /USING \(true\)/u);
+    assert.match(t, /AVISO MEDIUM/u);
+  }
+  // M2: forma del baseline y origen del finding_id.
+  for (const p of ['ia.security-baseline/1', '"finding_id", "category", "path", "evidence", "reason", "accepted_by", "accepted_at"', '8 caracteres o más', '`AAAA-MM-DD`', '.ia-stack/security-baseline.json', '(finding_id <64 hex>)']) assert.ok(skill.includes(p), p);
+  // Minor 4 y 6: cómo hallar las carpetas y cuándo va el árbol vacío.
+  assert.ok(f8.includes("git ls-files '*package-lock.json' '*npm-shrinkwrap.json'"));
+  assert.ok(skill.includes("git ls-files '*package-lock.json' '*npm-shrinkwrap.json'"));
+  for (const t of [sec, f8, skill]) assert.match(t, /sólo si el remoto no tiene ninguna rama/u);
+  // Minor 9: --base obligatorio en la práctica.
+  assert.match(skill, /`--base` es obligatorio en la práctica/u);
+  // Minor 3 y 8: una sola regla de revisión en los tres, con «no sabe leer código».
+  for (const t of [f8, skill, encargo]) {
+    assert.match(t, /la persona revisa sólo si sabe leer código; si no, decide publicar sin revisión con eso anotado en `limits`/u);
+    assert.match(t, /rechazo cuenta como un intento/u);
+  }
+  // Minor 5: quién corrige una vulnerabilidad alta con parche.
+  assert.match(skill, /backend o devops por encargo/u);
 });

@@ -9,27 +9,33 @@ En la fase 8 corre la seguridad base sobre lo que se va a publicar:
 
 ```bash
 node scripts/verify-security-baseline.mjs check --base origin/main --history origin/main
-node scripts/verify-deps.mjs check
+node scripts/verify-deps.mjs check --dir <carpeta>   # una vez por carpeta con lockfile de npm
 ```
 
-primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` (no hay rama remota todavía) en lugar de `origin/main`.
+primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` en lugar de `origin/main`, sólo si el remoto no tiene ninguna rama; una rama nueva con `origin/main` existente usa `origin/main`.
 
-El primero bloquea hallazgos críticos y altos de secretos y claves privadas, archivos sensibles
+El primero bloquea (crítico o alto, sale 1) secretos y claves privadas, archivos sensibles
 (`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de
-GitHub Actions, lockfiles que no acompañan a su manifiesto, tablas SQL sin RLS y entradas que el
-escáner no puede inspeccionar con seguridad. Con `--history` también mira las líneas que sumó cada
-commit que se va a subir: un secreto que se commiteó y se borró después igual viaja en el push.
+GitHub Actions, lockfiles que no acompañan a su manifiesto, políticas RLS abiertas (`USING (true)`,
+`WITH CHECK (true)`) y entradas que el escáner no puede inspeccionar con seguridad. Sólo avisa
+(AVISO MEDIUM, sale 0): tablas SQL creadas sin RLS en el mismo archivo, scripts de instalación o
+dependencias sin fijar en `package.json`, e instalación en CI sin `npm ci` ni `--frozen-lockfile`.
+Con `--history` también mira las líneas que sumó cada commit que se va a subir: un secreto que se
+commiteó y se borró después igual viaja en el push.
 
 El segundo corre `npm audit` sobre las dependencias de producción y bloquea las vulnerabilidades
 críticas y altas. Mira sólo lockfiles de npm y necesita red: si no pudo mirar, sale
 `needs_validation`, que no es verde.
 
-El push no sigue hasta corregir y volver a correr.
+El push no sigue hasta corregir y volver a correr. Única excepción: la persona decide publicar con
+ese mismo hallazgo anotado en `limits` del recibo (vulnerabilidad sin parche, `needs_validation`
+sin red); al repetir el gate antes del push, ese rojo no frena.
 
 Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credencial; después, o se
 reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en
 `--baseline` sabiendo que el valor sube igual (el id lleva el sha; borrar la entrada después del
-push, si no queda vieja y da REJECTED).
+push, si no queda vieja y da REJECTED). Cómo se arma esa entrada y de dónde sale su `finding_id`:
+`skills/recibo-y-seguridad.md`.
 
 ## Información externa
 
@@ -57,4 +63,4 @@ persona dice en el chat.
 
 No digas «todo seguro». Anotá severidad, archivo y línea, reproducción, impacto, arreglo, comando
 para volver a probar y lo que quedó fuera de cobertura. Lo crítico y lo alto se resuelve antes de
-publicar. Lo medio y lo bajo queda anotado con la decisión de la persona.
+publicar, salvo la excepción de la fase 8 (decisión de la persona, anotada en `limits`). Lo medio y lo bajo queda anotado con la decisión de la persona.

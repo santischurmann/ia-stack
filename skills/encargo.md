@@ -67,4 +67,7 @@ SIGUE: <próximo paso o pregunta>
 - Largo y destino: `skills/modo-breve.md`.
 - Sin evidencia de un comando real, el estado no puede ser «hecho».
 - Quien construyó no revisa su propio trabajo: el revisor es una sesión de nivel fuerte distinta
-  de la que construyó (puede ser el mismo modelo; si no hay, revisa la persona).
+  de la que construyó (puede ser el mismo modelo). Si no hay otra sesión, se abre una nueva de nivel
+  fuerte; si no se puede, la persona revisa sólo si sabe leer código; si no, decide publicar sin
+  revisión con eso anotado en `limits`. Las fallas del revisor las corrige el área que construyó y el
+  rechazo cuenta como un intento de su `max_intentos`.
