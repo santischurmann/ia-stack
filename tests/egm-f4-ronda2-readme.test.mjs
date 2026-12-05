@@ -62,12 +62,13 @@ test('M1 · el clone sale del botón «Code», sin usuario de GitHub, en README 
   assert.ok(install.includes('botón verde «Code»'), 'INSTALL.md no dice de dónde sale la dirección');
 });
 
-test('M2 · Windows: un solo camino en Git Bash, clone fuera del proyecto, PowerShell como alternativa', (t) => {
+test('M2 · Windows: un solo camino en Git Bash, clone fuera del proyecto, PowerShell sólo en INSTALL.md', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: Windows')) return;
   const s = seccion('Instalación');
   contiene(s, ['`cd ~`', 'fuera de', './scripts/install.sh --project ~/proyectos/mi-tienda',
-    'C:\\Users\\<tu-usuario-de-Windows>\\proyectos\\mi-tienda',
-    'powershell -ExecutionPolicy Bypass -File .\\scripts\\install.ps1 -ProjectDir'], '## Instalación');
+    'C:\\Users\\<tu-usuario-de-Windows>\\proyectos\\mi-tienda'], '## Instalación');
+  // ronda 3: PowerShell sale del README (sus hooks igual necesitan bash); queda sólo en INSTALL.md.
+  assert.ok(!s.includes('install.ps1'), 'sin alternativa PowerShell en el README');
   assert.ok(s.indexOf('`cd ~`') < s.indexOf('git clone <dirección-copiada>'), 'el `cd ~` va antes del clone');
 });
 

@@ -68,9 +68,7 @@ necesitan bash igual. Ahí `~/proyectos/mi-tienda` es
    `cd ~`, corré `git clone <dirección-copiada>` (pegá la dirección en lugar de
    `<dirección-copiada>`, sin los `< >`) y entrá con `cd ia-stack`. <!-- respaldo: INSTALL.md "botón verde «Code»"; INSTALL.md "sin los `< >`"; INSTALL.md "cd ~" -->
 2. Desde la carpeta `ia-stack`, instalalo en tu proyecto:
-   `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). Sólo si en
-   Windows no usás Git Bash, la alternativa es PowerShell:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto`. <!-- respaldo: INSTALL.md "./scripts/install.sh --project"; INSTALL.md "powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto" -->
+   `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). <!-- respaldo: INSTALL.md "./scripts/install.sh --project" -->
 3. Reiniciá Claude Code y abrí el proyecto: cerrá y volvé a abrir la app de escritorio de Claude,
    entrá a la pestaña Code y elegí la carpeta de tu proyecto (`~/proyectos/mi-tienda`). <!-- respaldo: INSTALL.md "Reiniciá Claude Code"; INSTALL.md "elegí la carpeta" -->
 4. Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» en la configuración de
