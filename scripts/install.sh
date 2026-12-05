@@ -163,7 +163,11 @@ if [ -n "$PROJECT_DIR" ]; then
   STATE_DIR="$PROJECT_DIR/.ia-stack"
   if [ ! -d "$STATE_DIR" ]; then
     mkdir -p "$STATE_DIR/sessions" "$STATE_DIR/receipts" "$STATE_DIR/handoffs"
-    cp "$PACKAGE_DIR/templates/estado/"* "$STATE_DIR/"
+    # HANDOFF.md es solo la plantilla de handoffs/ULTIMO.md: queda en el runtime, no se copia al estado.
+    for plantilla in "$PACKAGE_DIR/templates/estado/"*; do
+      [ "$(basename "$plantilla")" = "HANDOFF.md" ] && continue
+      cp "$plantilla" "$STATE_DIR/"
+    done
   fi
   copy_runtime "$STATE_DIR/runtime"
   chmod +x "$STATE_DIR/runtime/scripts/"*.sh

@@ -30,7 +30,7 @@ El instalador escribe tres cosas:
 También crea `AGENTS.md` en el proyecto si no existe, o lo actualiza si es el de un instalador anterior sin editar; si lo editaste, no lo toca.
 
 Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handoffs/`) y copia ahí los archivos de
-`templates/estado/`: `APROBACIONES.md`, `ESTADO.md`, `HANDOFF.md` y `LECCIONES.md`, y agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
+`templates/estado/`: `APROBACIONES.md`, `ESTADO.md`, `LECCIONES.md` y `REGLAS.md` (`HANDOFF.md` no se copia: es la plantilla de `handoffs/ULTIMO.md` y queda en el runtime), y agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
 `.gitignore` del proyecto. El resto de `.ia-stack/` se versiona.
 
 ## Después

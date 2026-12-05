@@ -253,6 +253,13 @@ export function assertRuntime(project, target, runtime) {
   assert.equal(existsSync(join(project, '.ia-stack', 'runtime', 'contracts', 'contracts')), false, 'project runtime must not nest contracts on reinstall');
   assert.equal(existsSync(join(project, '.ia-stack', 'runtime', 'tests', 'tests')), false, 'project runtime must not nest tests on reinstall');
   assert.equal(existsSync(join(project, '.ia-stack', 'runtime', 'templates', 'estado', 'LECCIONES.md')), true);
+  // El estado del proyecto lleva lo que el protocolo edita (APROBACIONES, ESTADO, LECCIONES, REGLAS) y NO
+  // HANDOFF.md: es solo la plantilla de `handoffs/ULTIMO.md` y vive en el runtime (templates/estado/).
+  for (const f of ['APROBACIONES.md', 'ESTADO.md', 'LECCIONES.md', 'REGLAS.md']) {
+    assert.equal(existsSync(join(project, '.ia-stack', f)), true, `${f} se copia al estado del proyecto`);
+  }
+  assert.equal(existsSync(join(project, '.ia-stack', 'HANDOFF.md')), false, 'HANDOFF.md es plantilla: no se copia al estado del proyecto');
+  assert.equal(existsSync(join(project, '.ia-stack', 'runtime', 'templates', 'estado', 'HANDOFF.md')), true, 'la plantilla sigue en el runtime');
   const check = run(process.execPath, ['.ia-stack/runtime/scripts/verify-red-node.mjs'], { cwd: project });
   assert.equal(check.status, 2, check.output);
 }

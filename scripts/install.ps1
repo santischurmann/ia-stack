@@ -186,7 +186,8 @@ if ($ProjectDir) {
   $StateDir = Join-Path $ProjectDir '.ia-stack'
   if (-not (Test-Path -LiteralPath $StateDir)) {
     New-Item -ItemType Directory -Force -Path "$StateDir\sessions", "$StateDir\receipts", "$StateDir\handoffs" | Out-Null
-    Copy-Item "$PackageDir\templates\estado\*" $StateDir -Force
+    # HANDOFF.md es solo la plantilla de handoffs/ULTIMO.md: queda en el runtime, no se copia al estado.
+    Copy-Item "$PackageDir\templates\estado\*" $StateDir -Force -Exclude 'HANDOFF.md'
   }
   Copy-Runtime "$StateDir\runtime"
   # El runtime es una copia de esta herramienta, no codigo del proyecto. Sin esta regla queda como
