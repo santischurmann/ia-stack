@@ -63,7 +63,7 @@ test('textos: fases, INSTALL y SKILL dicen lo que pidió la ronda', () => {
   const f0 = leer('phases/00-arranque.md');
   assert.match(f0, /`tamano\.mjs`/u);
   assert.doesNotMatch(f0, /tamaño[^.]*clasificar-tarea/u); // ronda 5: la fase 0 nombra `ritmoPresupuesto` sólo por el freno, no para el tamaño
-  assert.match(f0, /`plan\.json`.*opcional/su);
+  assert.match(f0, /`docs\/tasks\.json` es otra cosa/u);
   const inst = leer('INSTALL.md');
   assert.match(inst, /pegale el bloque JSON de la sección «§ Hooks a mano» \(está en INSTALL\.md del clon de ia-stack\)/u);
   assert.match(inst, /rojo = la prueba que falla antes de escribir el código/u);

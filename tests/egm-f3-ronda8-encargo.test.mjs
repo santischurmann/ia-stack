@@ -5,7 +5,7 @@
 //   - `emit` escribe el recibo relativo a la carpeta actual (pretooluse-red.mjs main con cwd '.').
 //   - El mtime de ESTADO.md se toma sólo si existe (en proyecto nuevo lo crea el paso 2).
 //   - El commit local de la fase 9 es su paso 10 (el 9 deja `1 · Pedido`).
-//   - `plan.json` de la fase 0 es la lista que lee arranque.mjs (`.ia-stack/` o `docs/`).
+//   - `docs/tasks.json` de la fase 0 es la lista que lee arranque.mjs (`plan.json` queda de respaldo).
 //
 // LO QUE NO CUBRE: que la redacción se entienda ni un worktree real; sólo que el texto diga lo que
 // la ronda pidió y que el código que lo respalda siga así.
@@ -49,9 +49,9 @@ test('R8-4: el commit local es el paso 10 de la fase 9', () => {
   assert.match(plano('phases/09-cierre.md'), /9\. Reemplazá la línea del número de fase .* por `1 · Pedido`/u);
 });
 
-test('R8-5: plan.json de la fase 0 es la lista que lee arranque.mjs', () => {
-  assert.match(plano('phases/00-arranque.md'), /`plan\.json` \(opcional, en `\.ia-stack\/` o `docs\/`\) es otra cosa: la lista de tareas que lee `arranque\.mjs`/u);
-  assert.match(leer('scripts/arranque.mjs'), /join\(proyecto, '\.ia-stack', 'plan\.json'\), join\(proyecto, 'docs', 'plan\.json'\)/u);
+test('R8-5: docs/tasks.json de la fase 0 es la lista que lee arranque.mjs', () => {
+  assert.match(plano('phases/00-arranque.md'), /`docs\/tasks\.json` es otra cosa: la lista de tareas que lee `arranque\.mjs`/u);
+  assert.match(leer('scripts/arranque.mjs'), /join\(proyecto, 'docs', 'tasks\.json'\), join\(proyecto, '\.ia-stack', 'plan\.json'\), join\(proyecto, 'docs', 'plan\.json'\)/u);
 });
 
 test('R8-T: topes de tamaño', () => {

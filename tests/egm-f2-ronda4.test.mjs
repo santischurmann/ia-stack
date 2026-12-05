@@ -17,7 +17,7 @@ test('MAJOR: el plan de Claude vive en ESTADO.md; plan.json es sólo la lista de
   const skill = leer('SKILL.md');
   assert.match(leer('templates/estado/ESTADO.md'), /^## Plan de Claude$/mu);
   assert.match(f0, /`## Plan de Claude` de `\.ia-stack\/ESTADO\.md`/u);
-  assert.match(f0, /`plan\.json` \(opcional[,)].*lista de tareas/su);
+  assert.match(f0, /`docs\/tasks\.json` es otra cosa: la lista de tareas/su);
   assert.doesNotMatch(f0, /no hay `?\.?i?a?-?s?t?a?c?k?\/?plan\.json`?/u);
   assert.doesNotMatch(skill, /pregunta el plan una vez\s*\(`\.ia-stack\/plan\.json`\)/u);
   assert.match(skill, /`## Plan de Claude` de `ESTADO\.md`/u);
