@@ -97,6 +97,14 @@ test('aprobar · interpretarPrompt: sólo «apruebo <tipo> <vN|sha>» con las re
   assert.equal(interpretarPrompt(undefined), null);
 });
 
+test('aprobar · interpretarPrompt: puntuación pegada a la versión o tildes en el tipo no registran', () => {
+  assert.equal(interpretarPrompt('apruebo preview v1.'), null, 'sin punto ni coma después de la versión');
+  assert.equal(interpretarPrompt('apruebo preview v1,'), null, 'sin punto ni coma después de la versión');
+  assert.equal(interpretarPrompt('apruebo producción abcdef1'), null, 'sin tildes');
+  assert.equal(interpretarPrompt('apruebo preview v1').ref, 'v1', 'la forma sin puntuación sí registra');
+  assert.equal(interpretarPrompt('apruebo produccion abcdef1').tipo, 'produccion', 'la forma sin tilde sí registra');
+});
+
 test('aprobar · CLI registrar, check y el gate de aprobación humana lo aceptan', () => {
   conProyecto((root, ledger) => {
     const r = run(['registrar', '--tipo', 'produccion', '--pieza', 'main', '--ref', SHA, '--texto', `apruebo produccion ${SHA}`, '--quien', 'Ana', '--proyecto', root]);

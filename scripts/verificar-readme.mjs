@@ -3,8 +3,8 @@
 //
 // EL PROBLEMA QUE RESUELVE. Un README que promete comportamientos sin nada que los respalde se
 // desincroniza en silencio: la frase queda cuando el comportamiento ya cambió. Acá cada bloque de
-// prosa (párrafo, ítem de lista, fila del cuerpo de una tabla, título con una cifra) lleva al final
-// una marca invisible:
+// prosa (párrafo, ítem de lista, fila del cuerpo de una tabla, título con una cifra) lleva una marca
+// invisible en cualquier lugar del bloque (por convención al final):
 //
 //   <!-- respaldo: tests/ruteo.test.mjs "medium" -->
 //   <!-- respaldo: tests/ventana.test.mjs "300.000" "300000"; contracts/gates.json "protegido" -->
@@ -30,7 +30,12 @@
 //     no cuentan y los strings sí (un mensaje de error es comportamiento). En .md, .json y el resto
 //     se busca en todo el archivo, porque ahí no hay comentarios que separar del contenido;
 //   - la forma doble (`"120.000" "120000"`) vale solo si las dos anclas son puramente numéricas
-//     (dígitos, espacios, `.`, `,` y corchetes) y tienen los mismos dígitos.
+//     (dígitos, espacios, `.`, `,` y corchetes) y tienen los mismos dígitos;
+//   - un respaldo `scripts/**/*.mjs` tiene que parsear (`node --check`) y ningún respaldo puede ser
+//     un enlace simbólico; un test o script que copie frases del README dentro de código válido sigue
+//     pasando y lo revisa el EGM;
+//   - falsos rojos conocidos: una continuación de párrafo que empieza con «N. » se lee como ítem y
+//     parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).
 // CIRCULARIDAD Y CATÁLOGOS. Solo valen respaldos de la lista blanca (RESPALDOS_ARCHIVOS y
 // RESPALDOS_CARPETAS). Fuera de tests/ y scripts/, un respaldo que mencione «readme» en cualquier
 // capitalización se rechaza: así no se puede armar un archivo-catálogo que copie las frases del README
@@ -39,7 +44,7 @@
 // `assert.ok(true, 'frase')`) no lo detecta este check: lo detecta la revisión EGM del diff de marcas.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,7 +63,7 @@ export const RESPALDOS_CARPETAS = Object.freeze(['contracts', 'phases', 'skills'
 /** Carpetas donde la circularidad se mide por el literal README.md y no por cualquier «readme». */
 const CARPETAS_CON_LITERAL = Object.freeze(['tests', 'scripts']);
 const MIN_MOTIVO = 15;
-const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; el código y el HTML están exentos.';
+const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; el código y el HTML están exentos. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -375,8 +380,12 @@ const anclaValida = (ancla) => colapsar(ancla).length >= (/\d/u.test(ancla) ? MI
 const canonica = (ruta) => ruta.replace(/\\/gu, '/').split('/').filter((p) => p !== '' && p !== '.').join('/');
 const enListaBlanca = (ruta) => RESPALDOS_ARCHIVOS.includes(ruta) || (ruta.includes('/') && RESPALDOS_CARPETAS.includes(ruta.split('/')[0]));
 
-/** Valida el README. `read`, `exists`, `tracked` y `limpio` son inyectables; las rutas se resuelven contra `root`. */
-export function checkReadme(texto, { root, read, exists, tracked, limpio }) {
+/**
+ * Valida el README. `read`, `exists`, `tracked`, `limpio`, `sintaxisOk` y `symlink` son
+ * inyectables; las rutas se resuelven contra `root`. Sin `sintaxisOk` ni `symlink` esos dos chequeos
+ * no se hacen: `main` siempre pasa los reales (`node --check` y `lstat`).
+ */
+export function checkReadme(texto, { root, read, exists, tracked, limpio, sintaxisOk = () => true, symlink = () => false }) {
   const violaciones = [];
   const sinRespaldo = [];
   const archivos = new Set();
@@ -392,6 +401,7 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio }) {
   };
   const versionado = memo(tracked);
   const sinCambios = memo(limpio);
+  const parsea = memo(sintaxisOk);
 
   const leer = (ruta) => {
     if (!cache.has(ruta)) {
@@ -411,8 +421,10 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio }) {
     if (canonica(ruta) !== ruta) return `la ruta ${ruta} no es canónica: relativa, con /, sin ./ ni barras dobles (${canonica(ruta)})`;
     if (!enListaBlanca(ruta)) return `el respaldo ${ruta} está fuera de la lista blanca: ${RESPALDOS_ARCHIVOS.join(', ')} o adentro de ${RESPALDOS_CARPETAS.map((c) => `${c}/`).join(', ')}`;
     if (!exists(resolve(root, ruta))) return `el respaldo ${ruta} no existe`;
+    if (symlink(resolve(root, ruta))) return `respaldo symlink: ${ruta} es un enlace simbólico: tiene que ser un archivo común versionado`;
     if (!versionado(ruta)) return `el respaldo ${ruta} no está versionado en git`;
     if (!sinCambios(ruta)) return `respaldo con cambios sin commitear: ${ruta} difiere de HEAD`;
+    if (esRutaDeScript(ruta) && !parsea(ruta)) return `respaldo .mjs que no parsea: ${ruta} falla node --check`;
     const leido = leer(ruta);
     if (leido.error !== undefined) return `no se pudo leer el respaldo ${ruta}: ${leido.error}`;
     if (CARPETAS_CON_LITERAL.includes(ruta.split('/')[0])) {
@@ -467,6 +479,17 @@ const trackedPorGit = (ruta, root) => {
 /** Sin cambios contra HEAD, ni en el índice ni en el árbol. Sin HEAD (repo sin commits) no es limpio. */
 const limpioPorGit = (ruta, root) => spawnSync('git', ['--literal-pathspecs', 'diff', '--quiet', 'HEAD', '--', ruta], { cwd: root, stdio: 'ignore' }).status === 0;
 
+/** El respaldo .mjs parsea: `node --check` termina con 0. */
+const sintaxisPorNode = (ruta, root) => spawnSync(process.execPath, ['--check', resolve(root, ruta)], { stdio: 'ignore' }).status === 0;
+/** ¿Es un enlace simbólico? lstat no lo sigue; si no se puede leer, el chequeo de existencia ya habló. */
+const symlinkPorLstat = (abs) => {
+  try {
+    return lstatSync(abs).isSymbolicLink();
+  } catch {
+    return false;
+  }
+};
+
 /** Runtime instalado: tiene el sello INSTALADO.json o la ruta termina en `.ia-stack/runtime`. */
 function esRuntimeInstalado(root, exists) {
   if (exists(join(root, 'INSTALADO.json'))) return true;
@@ -480,6 +503,8 @@ export function main(args = process.argv.slice(2), options = {}) {
   const exists = options.exists ?? existsSync;
   const tracked = options.tracked ?? trackedPorGit;
   const limpio = options.limpio ?? limpioPorGit;
+  const sintaxisOk = options.sintaxisOk ?? sintaxisPorNode;
+  const symlink = options.symlink ?? symlinkPorLstat;
   const root = options.root ?? RAIZ;
   const cwd = options.cwd ?? process.cwd();
 
@@ -505,7 +530,7 @@ export function main(args = process.argv.slice(2), options = {}) {
     return 1;
   }
 
-  const r = checkReadme(texto, { root: dirname(ruta), read, exists, tracked, limpio });
+  const r = checkReadme(texto, { root: dirname(ruta), read, exists, tracked, limpio, sintaxisOk, symlink });
   if (!r.ok) {
     for (const v of r.violaciones) writeError(`REJECTED: ${nombre}:${v.linea}: ${v.motivo} «${v.extracto}»`);
     return 1;
