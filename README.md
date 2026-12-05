@@ -61,9 +61,7 @@ necesitan bash igual. Ahí `~/proyectos/mi-tienda` es
    tu proyecto, por ejemplo `mkdir -p ~/proyectos/mi-tienda`. <!-- sin-respaldo: son pasos de herramientas de terceros, no comportamientos del método -->
 1. Cloná IA Stack fuera de tu proyecto: andá a tu carpeta personal con `cd ~`, corré
    `git clone <dirección-copiada>` y después `cd ia-stack`. Si leés esto en GitHub, copiá la
-   dirección del botón verde «Code» (termina en `.git`). Tiene la forma
-   `<url-del-repo>/ia-stack.git`, así que el comando queda `git clone <url-del-repo>/ia-stack.git`:
-   no es tu usuario si no hiciste un fork. <!-- respaldo: INSTALL.md "botón verde «Code»" -->
+   dirección del botón verde «Code» (termina en `.git`). <!-- respaldo: INSTALL.md "botón verde «Code»" -->
 2. Desde la carpeta `ia-stack`, instalalo en tu proyecto:
    `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). Sólo si en
    Windows no usás Git Bash, la alternativa es PowerShell:

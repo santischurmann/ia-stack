@@ -62,8 +62,8 @@ test('anclaNumerica: dígitos, espacios, puntos, comas y corchetes; nada más', 
 // --- Minor: en scripts/*.mjs el ancla se busca solo en código ejecutable ------------------------
 
 test('Minor: esRutaDeScript reconoce scripts/**/*.mjs', () => {
-  for (const r of ['scripts/aprobar.mjs', 'scripts/sub/x.mjs']) assert.equal(esRutaDeScript(r), true, r);
-  for (const r of ['scripts/aprobar.sh', 'scripts/x.mjs.bak', 'tests/x.mjs', 'xscripts/a.mjs', 'scripts/x.json']) assert.equal(esRutaDeScript(r), false, r);
+  for (const r of ['scripts/aprobar.mjs', 'scripts/sub/<n>.mjs']) assert.equal(esRutaDeScript(r), true, r);
+  for (const r of ['scripts/<n>.sh', 'scripts/<n>.mjs.bak', 'tests/x.mjs', 'xscripts/a.mjs', 'scripts/<n>.json']) assert.equal(esRutaDeScript(r), false, r);
 });
 
 test('Minor: un ancla que solo está en un comentario de un script no respalda → REJECTED', () => {
@@ -83,6 +83,6 @@ test('Minor: en un script el ancla adentro de un string o de código sí cuenta'
 
 test('Minor: los respaldos .md y .json siguen buscando en todo el archivo', () => {
   assert.deepEqual(motivos('Se usa y vale una vez. <!-- respaldo: SKILL.md "vale una vez" -->', { 'SKILL.md': '<!-- vale una vez -->\n' }), []);
-  assert.deepEqual(motivos('Se usa y vale una vez. <!-- respaldo: contracts/x.json "vale una vez" -->', { 'contracts/x.json': '{ "// nota": "vale una vez" }\n' }), []);
+  assert.deepEqual(motivos('Se usa y vale una vez. <!-- respaldo: contracts/<x>.json "vale una vez" -->', { 'contracts/<x>.json': '{ "// nota": "vale una vez" }\n' }), []);
   assert.equal(anclaEnRespaldo('// vale una vez\n', 'vale una vez', false), true);
 });

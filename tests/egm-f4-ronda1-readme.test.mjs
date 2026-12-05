@@ -53,8 +53,9 @@ test('instalación para quien no programa: terminal, descargas, plan pago y carp
 test('el clone usa la URL real del repositorio, sin <tu-usuario>', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: clone')) return;
   assert.ok(!leer().includes('<tu-usuario>'), 'queda un <tu-usuario> sin explicar');
-  assert.ok(seccion('Instalación').includes('git clone <url-del-repo>/ia-stack.git'), 'falta el clone');
-  assert.match(seccion('Instalación'), /no es tu usuario si no hiciste un fork/u);
+  // ronda 2: la dirección se copia del botón «Code» (sin usuario inventado ni real).
+  assert.ok(seccion('Instalación').includes('git clone <dirección-copiada>'), 'falta el clone');
+  assert.match(seccion('Instalación'), /botón verde «Code»/u);
   assert.doesNotMatch(leer(), /github\.com\/[a-z0-9-]+\/ia-stack/iu, 'sin usuario real en el README');
 });
 
