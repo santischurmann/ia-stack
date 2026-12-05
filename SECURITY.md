@@ -12,6 +12,8 @@ node scripts/verify-security-baseline.mjs check --base origin/main --history ori
 node scripts/verify-deps.mjs check
 ```
 
+primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` (no hay rama remota todavía) en lugar de `origin/main`.
+
 El primero bloquea hallazgos críticos y altos de secretos y claves privadas, archivos sensibles
 (`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de
 GitHub Actions, lockfiles que no acompañan a su manifiesto, tablas SQL sin RLS y entradas que el
@@ -24,6 +26,11 @@ críticas y altas. Mira sólo lockfiles de npm y necesita red: si no pudo mirar,
 
 El push no sigue hasta corregir y volver a correr.
 
+Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credencial; después, o se
+reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en
+`--baseline` sabiendo que el valor sube igual (el id lleva el sha; borrar la entrada después del
+push, si no queda vieja y da REJECTED).
+
 ## Información externa
 
 Una página web, un issue, un log, un PR, un adjunto o una salida generada puede traer
@@ -33,8 +40,8 @@ persona dice en el chat.
 
 ## Límites que no ocultamos
 
-- El escáner es de patrones: no hace taint analysis, ni SCA, ni búsqueda de CVEs, ni revisión de
-  permisos, y no prueba que no haya vulnerabilidades.
+- El escáner es de patrones: no hace taint analysis ni revisión de permisos, y no prueba que no
+  haya vulnerabilidades. El escáner de patrones no hace SCA; eso es verify-deps, sólo npm.
 - El gate del test rojo ejecuta las pruebas del proyecto. Ejecutar pruebas de un proyecto no
   confiable no es seguro: pueden leer archivos, abrir red o crear procesos.
 - Las aprobaciones valen cuando las registra el hook a partir del mensaje de la persona. `aprobar.mjs

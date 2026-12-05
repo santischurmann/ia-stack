@@ -15,6 +15,9 @@ node scripts/verify-deps.mjs check [--dir <carpeta>]
   proyecto o de más de 1 MiB; lockfile que no acompaña a su manifiesto; tablas SQL sin RLS.
 - Crítico o alto: sale con código 1. Se corrige y se vuelve a correr.
 - `--history <revisión>` mira además las líneas que sumó cada commit de `<revisión>..HEAD`.
+- `secret-in-history`: rotar siempre la credencial; después, o se reescribe el commit sin pushear
+  (con OK explícito de la persona), o la persona lo acepta en `--baseline` sabiendo que el valor sube
+  igual (el id lleva el sha; borrar la entrada después del push, si no queda vieja y da REJECTED).
 - `verify-deps` corre `npm audit` sobre las dependencias de producción: crítica o alta sale 1;
   sin red o sin poder leer la salida sale 3 (`needs_validation`), que no es verde. Sólo npm.
 - Es un piso por patrones, no un análisis completo. No cubre fallas de autenticación, flujo de
