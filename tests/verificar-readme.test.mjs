@@ -208,7 +208,9 @@ test('checkReadme: forma con dos anclas solo para números con los mismos dígit
   const ok = checkReadme('Tope de 120.000 tokens. <!-- respaldo: tests/r.test.mjs "120.000" "120000" -->', opts(archivos));
   assert.equal(ok.ok, true);
   const mal = checkReadme('Usa medio. <!-- respaldo: tests/r.test.mjs "medio" "medium" -->', opts(archivos));
-  assert.match(mal.violaciones[0].motivo, /mismos dígitos/u);
+  assert.match(mal.violaciones[0].motivo, /solo para números y «medio» tiene letras/u);
+  const otraCifra = checkReadme('Tope de 120.000 tokens. <!-- respaldo: tests/r.test.mjs "120.000" "12000" -->', opts(archivos));
+  assert.match(otraCifra.violaciones[0].motivo, /mismos dígitos/u);
 });
 
 test('checkReadme: rutas inexistente, absoluta, con .., no versionada o circular → un motivo distinto cada una', () => {

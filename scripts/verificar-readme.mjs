@@ -25,7 +25,12 @@
 //   - el código: los bloques de código cercados y los bloques HTML que empiezan con `<` están exentos;
 //   - el parseo es una aproximación de CommonMark (citas, setext, cercas, comentarios), no un parser
 //     completo, y la búsqueda de `assert(` saltea comentarios y reconoce regex literales por el
-//     carácter anterior (`return /x/` se lee como división).
+//     carácter anterior (`return /x/` se lee como división);
+//   - en un respaldo `scripts/**/*.mjs` el ancla se busca solo en código ejecutable: los comentarios
+//     no cuentan y los strings sí (un mensaje de error es comportamiento). En .md, .json y el resto
+//     se busca en todo el archivo, porque ahí no hay comentarios que separar del contenido;
+//   - la forma doble (`"120.000" "120000"`) vale solo si las dos anclas son puramente numéricas
+//     (dígitos, espacios, `.`, `,` y corchetes) y tienen los mismos dígitos.
 // CIRCULARIDAD Y CATÁLOGOS. Solo valen respaldos de la lista blanca (RESPALDOS_ARCHIVOS y
 // RESPALDOS_CARPETAS). Fuera de tests/ y scripts/, un respaldo que mencione «readme» en cualquier
 // capitalización se rechaza: así no se puede armar un archivo-catálogo que copie las frases del README
@@ -68,6 +73,8 @@ const SEPARADOR = /^\|[\s|:-]*-[\s|:-]*$/u;
 const MARCA = /^(?:sin-)?respaldo\b/u;
 const ENTRADA = /\s*([^\s";]+)\s+"([^"]*)"(?:\s+"([^"]*)")?\s*(;|$)/uy;
 const ES_TEST = /^tests\/(?:[^/]+\/)*[^/]+\.test\.(?:mjs|js)$/u;
+const ES_SCRIPT = /^scripts\/(?:[^/]+\/)*[^/]+\.mjs$/u;
+const NUMERICA = /^[\d\s.,[\]]+$/u;
 const ANTES_DE_REGEX = '(,=:[!&|?{};';
 const PEGADO = /[\p{L}\p{N}]/u;
 
@@ -341,12 +348,22 @@ const contiene = (texto, ancla) => (/\d/u.test(ancla) ? contieneToken(texto, anc
 /** ¿Es un test? `tests/**\/*.test.{mjs,js}` sobre la ruta canónica. */
 export const esRutaDeTest = (ruta) => ES_TEST.test(ruta);
 
-/** ¿Está el ancla en el respaldo? En un test, solo adentro de los argumentos de un `assert`. */
-export function anclaEnRespaldo(fuente, ancla, esTest) {
+/** ¿Es un script? `scripts/**\/*.mjs` sobre la ruta canónica. */
+export const esRutaDeScript = (ruta) => ES_SCRIPT.test(ruta);
+
+/**
+ * ¿Está el ancla en el respaldo? En un test, solo adentro de los argumentos de un `assert`; en un
+ * script, solo en código ejecutable (strings sí, comentarios no); en el resto, en cualquier parte.
+ */
+export function anclaEnRespaldo(fuente, ancla, esTest, esScript = false) {
   const buscada = colapsar(ancla);
+  if (esScript) return contiene(colapsar(lineasEjecutables(fuente).join(' ')), buscada);
   if (!esTest) return contiene(colapsar(fuente), buscada);
   return argumentosDeAssert(fuente).some((args) => contiene(colapsar(args), buscada));
 }
+
+/** ¿Es un ancla puramente numérica? Dígitos, espacios, `.`, `,` y corchetes; ni una letra. */
+export const anclaNumerica = (ancla) => NUMERICA.test(ancla);
 
 /** Dos anclas valen como la misma cifra solo si sus dígitos coinciden y no están vacíos. */
 export function digitosIguales(a, b) {
@@ -406,9 +423,13 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio }) {
     for (const ancla of [anclaReadme, anclaArchivo]) {
       if (!anclaValida(ancla)) return `ancla demasiado corta «${ancla}»: mínimo ${MIN_ANCLA} caracteres, o ${MIN_ANCLA_NUMERICA} si tiene un dígito`;
     }
+    if (anclaReadme !== anclaArchivo) {
+      const conLetras = [anclaReadme, anclaArchivo].find((a) => !anclaNumerica(a));
+      if (conLetras !== undefined) return `las anclas «${anclaReadme}» y «${anclaArchivo}» no valen como forma doble: la forma doble es solo para números y «${conLetras}» tiene letras u otros signos`;
+    }
     if (anclaReadme !== anclaArchivo && !digitosIguales(anclaReadme, anclaArchivo)) return `las anclas «${anclaReadme}» y «${anclaArchivo}» no tienen los mismos dígitos: la forma doble es solo para números`;
     if (!contiene(bloque.texto, normalizar(anclaReadme))) return `el ancla «${anclaReadme}» no aparece en la afirmación`;
-    if (!anclaEnRespaldo(leido.contenido, anclaArchivo, esRutaDeTest(ruta))) return `el ancla «${anclaArchivo}» no aparece en ${ruta}`;
+    if (!anclaEnRespaldo(leido.contenido, anclaArchivo, esRutaDeTest(ruta), esRutaDeScript(ruta))) return `el ancla «${anclaArchivo}» no aparece en ${ruta}`;
     archivos.add(ruta);
     return null;
   };
