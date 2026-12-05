@@ -11,6 +11,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { migrar as migrarEnProceso } from '../scripts/migrar.mjs';
+import { esRuntimeInstalado } from './_entorno.mjs';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(repoRoot, 'scripts', 'migrar.mjs');
@@ -240,7 +241,10 @@ test('ronda 7 · migrar en proceso: respaldo y runtime ya apartados ese día, ar
 });
 
 // EGM ronda 12 sobre F2 (A3).
-test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo dice', () => {
+const SOLO_FUENTE = esRuntimeInstalado(repoRoot)
+  ? { skip: 'runtime instalado: INSTALL.md no se copia' }
+  : {};
+test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo dice', SOLO_FUENTE, () => {
   const correr = (session) => {
     const dir = mkdtempSync(join(tmpdir(), 'ia-r12-mig-'));
     try {
