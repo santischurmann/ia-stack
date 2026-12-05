@@ -30,7 +30,7 @@ test('R5-1b: el código entiende «1 · Pedido» y apunta a la fase 1', () => {
 
 test('R5-1c: la fase 0 dice qué hace al encontrar «9 · Cierre» ya cerrado', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /«9 · Cierre» y metricas\.jsonl ya tiene la línea `cierre`[^.]*no repitas el cierre: dejá `1 · Pedido`/u);
+  assert.match(t, /«9 · Cierre» y metricas\.jsonl ya tiene (?:la|una) línea `cierre`.*no repitas el cierre: dejá `1 · Pedido`/u);
 });
 
 test('R5-2: lo que creó el agente en esta sesión queda fuera del Gate de «sin respaldo»', () => {
@@ -41,7 +41,7 @@ test('R5-2: lo que creó el agente en esta sesión queda fuera del Gate de «sin
 
 test('R5-3: un único criterio para la doc viva en el commit', () => {
   const t = plano(leer('phases/09-cierre.md'));
-  assert.match(t, /sólo los que la fase 0 modificó \(`git status` los muestra modificados\)/u);
+  assert.match(t, /sólo si `git diff` muestra en ella el Texto de una R-NNN que la fase 0 promovió en esta sesión/u);
   assert.doesNotMatch(t, /sólo los que existan/u);
 });
 

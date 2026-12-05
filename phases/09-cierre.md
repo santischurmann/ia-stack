@@ -12,7 +12,7 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
 1. Respaldo verificado antes de borrar nada: `git bundle create <carpeta-fuera-del-repo>/respaldo.bundle
    --all` y después `git bundle verify <carpeta-fuera-del-repo>/respaldo.bundle`.
 2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar --tests <raíz del proyecto>`.
-   Muestra cada carpeta y borra sólo las viejas; las que tienen un fuente adentro no se tocan.
+   Muestra cada carpeta (del temporal del sistema, fuera del repo) y borra sólo las viejas; las que tienen un fuente adentro no se tocan.
    Si sale REJECTED «no se pudo derivar un solo prefijo», no hay nada que limpiar: seguí con el paso 3.
    Lo que creaste vos en esta sesión (capturas, builds y demás temporales propios) lo borrás sin preguntar,
    nombrándolo uno por uno. Nunca fuentes ni archivos de la persona.
@@ -30,16 +30,16 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
 8. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
    línea en `metricas.jsonl`. `--retrabajos <n>` = bloques `· retrabajo` y `--escaladas <n>` = bloques `· escalada`
    de `.ia-stack/LECCIONES.md` con fecha posterior al último `cierre` de `.ia-stack/metricas.jsonl` (el `ts` es ISO 8601 en UTC:
-   pasalo a fecha argentina; las del mismo día del último cierre no cuentan, salvo que las hayas anotado en esta sesión; sin `cierre` previo, contá todos).
+   pasalo a fecha argentina; las del mismo día del último cierre no cuentan, salvo que las hayas anotado en esta sesión: `LECCIONES.md` guarda sólo la fecha, sin hora, así que las que otra sesión anotó ese día después del cierre no se distinguen y quedan sin contar (hueco conocido); sin `cierre` previo, contá todos).
 9. Reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por `1 · Pedido` (la próxima tarea arranca ahí; así la sesión siguiente no repite el cierre).
-10. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva (`CLAUDE.md` o `AGENTS.md`) si la fase 0 la cambió, sin push: `git add .ia-stack` y, sólo los que la fase 0 modificó (`git status` los muestra modificados), `CLAUDE.md` y `AGENTS.md`; después `git commit`.
+10. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva, sin push: `git add .ia-stack` y la doc viva (`CLAUDE.md` o `AGENTS.md`) sólo si `git diff` muestra en ella el Texto de una R-NNN que la fase 0 promovió en esta sesión; después `git commit`.
 11. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
 
 ## Entrega
 Una línea en `.ia-stack/metricas.jsonl` y `ESTADO.md` listo para que otra sesión retome.
 
 ## Gate
-Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta. Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre, salvo lo que creaste vos en esta sesión (paso 2).
+Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta. Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre, salvo lo que creaste vos en esta sesión (paso 2) y las carpetas viejas de pruebas del temporal del sistema que borra `limpiar-temporales.mjs`, fuera del repo.
 
 ## Modelo
 Script. Nivel barato para redactar la lección; lo que hace devops (cerrar procesos y sesiones, archivar) va en nivel medio (`contracts/sesiones.json`).
