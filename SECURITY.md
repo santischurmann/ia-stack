@@ -8,7 +8,7 @@ inseguro en seguro por sí solo y no reemplaza una revisión especializada.
 En la fase 8 corre la seguridad base sobre lo que se va a publicar:
 
 ```bash
-node scripts/verify-security-baseline.mjs check --base origin/main --history origin/main
+node scripts/verify-security-baseline.mjs check --base origin/main --history origin/main [--baseline .ia-stack/security-baseline.json]   # el --baseline, si existe
 node scripts/verify-deps.mjs check --dir <carpeta>   # una vez por carpeta con lockfile de npm
 ```
 
@@ -29,7 +29,8 @@ críticas y altas. Mira sólo lockfiles de npm y necesita red: si no pudo mirar,
 
 El push no sigue hasta corregir y volver a correr. Única excepción: la persona decide publicar con
 ese mismo hallazgo anotado en `limits` del recibo (vulnerabilidad sin parche, `needs_validation`
-sin red); al repetir el gate antes del push, ese rojo no frena.
+por cualquier causa); al repetir el gate antes del push, ese rojo no frena. La excepción de `limits` es sólo de verify-deps:
+un hallazgo del escáner que la persona acepta va en `--baseline` (`skills/recibo-y-seguridad.md`) y con él ya no frena.
 
 Ante un `secret-in-history`, borrar no alcanza: hay que rotar siempre la credencial; después, o se
 reescribe el commit sin pushear (con OK explícito de la persona), o la persona lo acepta en

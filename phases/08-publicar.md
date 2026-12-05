@@ -9,13 +9,13 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 - El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si falta, se frena y se le pregunta a la persona.
 
 ## Pasos
+Rutas: `scripts/...` de los pasos 2, 3, 7, 8 y 9 (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 1. Corré las suites completas en local; si van a la vez, cada una con su puerto y su base de prueba
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
    hace frenar el paso 6; lo que ya está con `git add` no.
-2. Seguridad base: `node scripts/verify-security-baseline.mjs check --base <base> --history <base>` (`<base>`: la rama remota, p. ej. `origin/main`, también si tu rama es nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, sólo si el remoto no tiene ninguna rama) y `node scripts/verify-deps.mjs check`, una vez por carpeta con lockfile (`--dir`), que lista `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Qué hacer con cada hallazgo, AVISO incluido, y quién lo corrige: `skills/recibo-y-seguridad.md`; `needs_validation` no es verde y lo no auditado (pnpm, yarn, bun) va en `limits`. Ante una vulnerabilidad alta sin parche o `needs_validation` sin red, se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo.
-3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales
-   ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
+2. Seguridad base: `node scripts/verify-security-baseline.mjs check --base <base> --history <base> [--baseline .ia-stack/security-baseline.json]` (el `--baseline`, si existe; `<base>`: la rama remota, p. ej. `origin/main`, también si tu rama es nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, sólo si el remoto no tiene ninguna rama); `VACÍO` (exit 0, no escaneó nada) no es verde: revisá `--base`. Y `node scripts/verify-deps.mjs check`, una vez por carpeta con lockfile (`--dir`), que lista `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; `--dir` es la carpeta del lockfile. Lo no auditado (`git ls-files '*pnpm-lock.yaml' '*yarn.lock' '*bun.lock*'`) va en `limits`. Qué hacer con cada hallazgo, AVISO incluido, y quién lo corrige: `skills/recibo-y-seguridad.md`; `needs_validation` (exit 3: sin red, npm no corrió o salida ilegible) no es verde. Ante una vulnerabilidad alta sin parche o `needs_validation`, se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo.
+3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
    este u otro host, que abre la rama del constructor sin su conversación, con la spec; a otro host
    la rama llega por `git bundle`, nunca por push. Si el host lo tiene, corre `/code-review medium <rama>`,
@@ -29,7 +29,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 6. Armá el recibo en `.ia-stack/receipts/` (la evidencia de los comandos reales corridos), en el
    orden de `skills/recibo-y-seguridad.md`: lo verifica con `--require-clean-worktree` y lo commitea
    junto con lo que está con `git add`.
-7. Antes del push: repetí el comando de seguridad del paso 2 (con `--history`), porque el commit del recibo del paso 6 no pasó por él. Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6; si es el mismo hallazgo que la persona aceptó y está en `limits`, se sigue. Después, `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
+7. Antes del push: repetí los dos comandos del paso 2 (con `--history` y `[--baseline .ia-stack/security-baseline.json]`), porque el commit del recibo del paso 6 no pasó por ellos. Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6. Un hallazgo del escáner que la persona aceptó va en el baseline y ya no frena; si es una vulnerabilidad sin parche o `needs_validation` que la persona aceptó y está en `limits`, se sigue. Después, `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
    `/ship` y `/steward` no se usan: pushean sin recibo ni gate 8, su watch empuja arreglos solo y `/ship` se revisa en la misma sesión.
    Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la rama en un solo archivo; push = subir
    commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia; /code-review = comando que revisa el diff y lista los errores.
@@ -41,7 +41,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    con `node scripts/verify-aprobacion-humana.mjs produccion .ia-stack/APROBACIONES.md --sha <sha>`
    y corré `node scripts/aprobar.mjs usar --sha <sha>` justo antes de desplegar: la orden vale una
    vez. Si el despliegue falla, se pide una orden nueva. Lo que `.ia-stack/` cambie después del push
-   queda en un commit local y viaja en el push de la próxima tarea.
+   queda en un commit local y viaja en el push de la próxima tarea; si se aceptó un `secret-in-history`, borrá su entrada del baseline en ese commit local.
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido (`9 · Cierre`).
 
 ## Entrega

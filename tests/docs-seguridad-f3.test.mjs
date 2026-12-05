@@ -54,13 +54,15 @@ test('fase 8: primer push, una vez por carpeta con lockfile, rojo sin parche y -
   const paso2 = lineas.find((l) => l.startsWith('2. Seguridad base'));
   assert.ok(paso2.includes('primer push: `<base>` = árbol vacío `4b825dc'), paso2);
   assert.ok(paso2.includes('una vez por carpeta con lockfile (`--dir`)'), paso2);
-  assert.match(paso2, /vulnerabilidad alta sin parche o `needs_validation` sin red[^.]*se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo/u);
+  // EGM F3 ronda 2 (minor 3): needs_validation es exit 3 por cualquier causa, no sólo «sin red».
+  assert.match(paso2, /vulnerabilidad alta sin parche o `needs_validation`[^.]*se frena y decide la persona; si publica con el gate 4 en rojo, va anotado en `limits` del recibo/u);
   const paso7 = lineas.find((l) => l.startsWith('7. Antes del push'));
   // EGM F3 ronda 1 (M1, minor 7): «se vuelve al paso 6» a secas chocaba con publicar en rojo
   // anotado en `limits` (bucle) y no decía cómo corregir. Ahora remite a la skill y tiene excepción.
   assert.match(paso7, /--history/u);
   assert.ok(paso7.includes('Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6'), paso7);
-  assert.ok(paso7.includes('si es el mismo hallazgo que la persona aceptó y está en `limits`, se sigue'), paso7);
+  // EGM F3 ronda 2 (M2): el hallazgo del escáner aceptado va al baseline; `limits` sólo para verify-deps.
+  assert.ok(paso7.includes('si es una vulnerabilidad sin parche o `needs_validation` que la persona aceptó y está en `limits`, se sigue'), paso7);
 });
 
 test('EGM F3 ronda 1: excepción de `limits`, bloquea/avisa separados, forma del baseline, carpetas y revisión', () => {
@@ -90,5 +92,6 @@ test('EGM F3 ronda 1: excepción de `limits`, bloquea/avisa separados, forma del
     assert.match(t, /rechazo cuenta como un intento/u);
   }
   // Minor 5: quién corrige una vulnerabilidad alta con parche.
-  assert.match(skill, /backend o devops por encargo/u);
+  // EGM F3 ronda 2 (minor 9): con criterio, devops salvo que el cambio toque código.
+  assert.match(skill, /devops por encargo; backend si el cambio toca código/u);
 });
