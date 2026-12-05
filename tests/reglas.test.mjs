@@ -209,3 +209,9 @@ test('reglas · la fase 0 registra la regla con promover y la 9 lo menciona, sin
   assert.match(nueve, /leccion\.mjs promover/u);
   for (const t of [cero, nueve]) assert.ok(t.trimEnd().split('\n').length <= 60);
 });
+
+test('reglas · la plantilla aclara que una regla retirada sale de la doc viva y acá queda como historia', () => {
+  assert.match(PLANTILLA_REGLAS, /doc viva \(CLAUDE\.md o AGENTS\.md\)/u);
+  assert.match(PLANTILLA_REGLAS, /queda como historia/u);
+  assert.match(readFileSync(join(repoRoot, 'phases', '00-arranque.md'), 'utf8'), /sale de la doc viva[^\n]*REGLAS\.md/u);
+});
