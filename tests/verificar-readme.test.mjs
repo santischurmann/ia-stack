@@ -41,7 +41,7 @@ function proyecto(readme, archivos = {}) {
 function correr(args, options = {}) {
   const out = [];
   const err = [];
-  const code = main(args, { tracked: () => true, write: (l) => out.push(l), writeError: (l) => err.push(l), ...options });
+  const code = main(args, { tracked: () => true, limpio: () => true, write: (l) => out.push(l), writeError: (l) => err.push(l), ...options });
   return { code, out, err };
 }
 
@@ -90,7 +90,7 @@ test('bloques: párrafo multilínea, ítem, filas de tabla, títulos y código e
   assert.deepEqual(b.map((x) => [x.linea, x.tipo, x.texto]), [
     [2, 'parrafo', 'línea uno línea dos'],
     [5, 'item', '- ítem uno sigue el ítem'],
-    [7, 'item', '* ítem dos'],
+    [7, 'item', 'ítem dos'],
     [8, 'item', '1. ítem tres'],
     [12, 'fila', '| fila | uno |'],
     [13, 'fila', '| fila | dos |'],
@@ -162,9 +162,9 @@ test('lineasEjecutables: borra comentarios de línea y de bloque, conserva strin
   ]);
 });
 
-test('anclaEnRespaldo: en un test exige línea ejecutable con assert o test(; fuera de tests vale cualquier parte', () => {
+test('anclaEnRespaldo: en un test exige el ancla en los argumentos de un assert; fuera de tests vale cualquier parte', () => {
   assert.equal(anclaEnRespaldo("assert.equal(e, 'medium');", 'medium', true), true);
-  assert.equal(anclaEnRespaldo("test('usa  medium', () => {});", 'usa medium', true), true);
+  assert.equal(anclaEnRespaldo("assert.ok(x, 'usa  medium');", 'usa medium', true), true);
   assert.equal(anclaEnRespaldo("// assert medium\nconst e = 'otro';", 'medium', true), false);
   assert.equal(anclaEnRespaldo("const e = 'medium';", 'medium', true), false);
   assert.equal(anclaEnRespaldo('{ "esfuerzo": "medium" }', 'medium', false), true);
@@ -182,17 +182,19 @@ const opts = (archivos, over = {}) => ({
   exists: (abs) => Object.hasOwn(archivos, abs.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').replace(/^\/raiz\//, '')),
   read: (abs) => archivos[abs.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').replace(/^\/raiz\//, '')],
   tracked: () => true,
+  limpio: () => true,
   ...over,
 });
 
 test('checkReadme: ancla ausente en la afirmación, corta o numérica', () => {
   const archivos = { 'tests/r.test.mjs': RESPALDO_TEST };
-  const md = 'Título\n\nUsa alto. <!-- respaldo: tests/r.test.mjs "medium" -->\n\nCorta. <!-- respaldo: tests/r.test.mjs "ass" -->\n\nSon 8 gates. <!-- respaldo: datos/g.json "8" -->';
-  const r = checkReadme(md, opts({ ...archivos, 'datos/g.json': '{"gates": 8}' }));
+  const md = 'Título\n\nUsa alto. <!-- respaldo: tests/r.test.mjs "medium" -->\n\nCorta. <!-- respaldo: tests/r.test.mjs "ass" -->\n\nSon 8 gates. <!-- respaldo: contracts/autolimpieza.json "8" -->';
+  const r = checkReadme(md, opts({ ...archivos, 'contracts/autolimpieza.json': '{"gates": 8}' }));
   assert.equal(r.ok, false);
-  assert.deepEqual(r.violaciones.map((v) => v.linea), [1, 3, 5]);
+  assert.deepEqual(r.violaciones.map((v) => v.linea), [1, 3, 5, 7]);
   assert.match(r.violaciones[1].motivo, /no aparece en la afirmación/u);
   assert.match(r.violaciones[2].motivo, /ancla demasiado corta/u);
+  assert.match(r.violaciones[3].motivo, /ancla demasiado corta «8»: .* o 2 si tiene un dígito/u);
   assert.match(r.violaciones[0].motivo, /sin marca/u);
 });
 
@@ -210,14 +212,14 @@ test('checkReadme: forma con dos anclas solo para números con los mismos dígit
 });
 
 test('checkReadme: rutas inexistente, absoluta, con .., no versionada o circular → un motivo distinto cada una', () => {
-  const archivos = { 'tests/r.test.mjs': RESPALDO_TEST, 'docs/c.md': 'medium, ver README.md' };
+  const archivos = { 'tests/r.test.mjs': RESPALDO_TEST, 'contracts/agents-publicados.json': 'medium, ver README.md' };
   const md = [
     'A medium. <!-- respaldo: tests/no.test.mjs "medium" -->',
     'B medium. <!-- respaldo: /etc/x "medium" -->',
     'C medium. <!-- respaldo: C:/x "medium" -->',
     'D medium. <!-- respaldo: tests/../x "medium" -->',
     'E medium. <!-- respaldo: tests/r.test.mjs "medium" -->',
-    'F medium. <!-- respaldo: docs/c.md "medium" -->',
+    'F medium. <!-- respaldo: contracts/agents-publicados.json "medium" -->',
   ].join('\n\n');
   const r = checkReadme(md, opts(archivos, { tracked: (ruta) => ruta !== 'tests/r.test.mjs' }));
   const motivos = r.violaciones.map((v) => v.motivo);
@@ -301,8 +303,8 @@ test('main: camino feliz con conteos N/M/K y líneas LIMITE', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('main: sin ruta y sin README en la raíz → VACÍO y exit 0', () => {
-  const dir = proyecto(null);
+test('main: sin ruta y sin README en un runtime instalado (INSTALADO.json) → VACÍO y exit 0', () => {
+  const dir = proyecto(null, { 'INSTALADO.json': '{}' });
   try {
     const r = correr(['check'], { root: dir });
     assert.equal(r.code, 0);
@@ -332,19 +334,22 @@ test('main: README ilegible (error distinto de ENOENT) → REJECTED y exit 1', (
   assert.match(r.err[0], /^REJECTED: no se pudo leer el README.*EACCES/u);
 });
 
-test('main: tracked por defecto usa git ls-files dentro de un repo temporal', () => {
+test('main: tracked y limpio por defecto usan git dentro de un repo temporal', () => {
   const md = 'Esfuerzo medium. <!-- respaldo: tests/r.test.mjs "medium" -->\n\nLicencia libre. <!-- respaldo: LICENSE "Licencia libre" -->\n';
   const dir = proyecto(md, { 'tests/r.test.mjs': RESPALDO_TEST, LICENSE: LICENCIA });
   try {
-    execFileSync('git', ['init', '-q'], { cwd: dir });
-    execFileSync('git', ['add', 'tests/r.test.mjs'], { cwd: dir });
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, stdio: 'ignore' });
+    git('init', '-q');
+    git('add', 'tests/r.test.mjs');
+    git('commit', '-q', '-m', 'x');
     const out = [];
     const err = [];
     const code = main(['check', join(dir, 'README.md')], { write: (l) => out.push(l), writeError: (l) => err.push(l) });
     assert.equal(code, 1);
     assert.equal(err.length, 1);
     assert.match(err[0], /README\.md:3: .*LICENSE no está versionad/u);
-    execFileSync('git', ['add', 'LICENSE'], { cwd: dir });
+    git('add', 'LICENSE');
+    git('commit', '-q', '-m', 'y');
     assert.equal(main(['check', join(dir, 'README.md')], { write: () => {}, writeError: () => {} }), 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
