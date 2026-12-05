@@ -12,11 +12,12 @@ Se usa en la fase 3 (research) y se congela en la fase 5 (spec).
 - Captura del 14-09-2026. Fuentes: páginas oficiales de cada proveedor (URL en captured_from de cada plan).
 
 ## Cómo se elige
+Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/scripts/...`), y lo mismo `templates/` y `contracts/`.
 1. Ubicá el tipo de producto (A a H) en la tabla y leé su fila en el contrato.
 2. Presentá el recomendado y las alternativas con su «cuándo». Nunca el recomendado solo.
-3. Consultá las versiones vivas: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Elegí la última
-   estable y compatible con el resto del conjunto. Nunca un prerelease, y nunca una versión que otro
-   paquete del conjunto todavía no acepta.
+3. Consultá las versiones vivas: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. El radar devuelve la última
+   versión estable (sin prerelease, retirada ni de menos de 14 días); que sea compatible con el resto del conjunto lo decidís vos:
+   nunca una versión que otro paquete del conjunto todavía no acepta.
 4. Por cada plan gratuito de la fila, abrí `contracts/free-tier-limits.json` y decí qué evento lo
    saca del plan y desde cuánto se paga.
 5. Fijá las versiones exactas en la spec. Si el radar no responde, escribí «no verificado».

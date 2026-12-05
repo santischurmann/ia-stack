@@ -10,16 +10,17 @@ usar hoy sin romper nada.
   la sección «stack y versiones».
 
 ## Pasos
+Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/scripts/...`), y lo mismo `templates/` y `contracts/`.
 1. Sólo grande: buscá de 3 a 5 competidores o productos parecidos. Por cada uno: qué hace bien, qué
    le falta y la fuente con su fecha.
 2. Sólo grande: buscá las mejores prácticas del tipo de producto. Cada afirmación lleva su fuente.
    Sin fuente, se marca como hipótesis.
 3. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
    Presentá el recomendado y las alternativas con su «cuándo».
-4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Devuelve
-   la última versión estable y compatible. Si el radar no responde, anotá «no verificado»: no
+4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
+   la última versión estable (sin prerelease, retirada ni de menos de 14 días); la compatibilidad con el resto del conjunto la decide quien elige. Si el radar no responde, anotá «no verificado»: no
    escribas una versión de memoria.
-5. Corré siempre `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (frena la fila cuya captura pasó su período declarado) y avisá antes de recomendar.
+5. Corré siempre `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (frena si la captura de algún plan gratuito pasó su `max_age_days`) y avisá antes de recomendar.
    `VACÍO` (exit 0) no es verde: revisá la ruta.
 6. Escribí `docs/research.md` con `templates/research.md`.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
@@ -32,7 +33,7 @@ usar hoy sin romper nada.
 (en medio, sólo el stack y las versiones).
 
 ## Gate
-Gate 7 (versiones estables y compatibles): `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (`VACÍO` (exit 0) no es verde: revisá la ruta). Más la aprobación 2.
+Gate 7 (versiones estables y compatibles): `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (`VACÍO` (exit 0) no es verde: revisá la ruta). El script sólo comprueba que cada dato esté escrito y fechado; la compatibilidad la decide quien elige. Más la aprobación 2.
 
 ## Modelo
 Script para el radar. Nivel barato para leer y resumir fuentes.
