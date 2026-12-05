@@ -2,7 +2,7 @@
 
 Ideas que IA Stack tomó de repositorios públicos, con su licencia y el archivo donde quedaron. De
 cada fuente se tomó la idea; el texto y el código son propios. Un repositorio sin licencia sólo
-aporta la idea. El detalle de cada fuente, con el commit leído, está en `research/F3-fuentes.md`.
+aporta la idea.
 `tests/fuentes.test.mjs` comprueba que cada archivo exista y que cada licencia sea MIT, Apache-2.0
 o «solo idea (sin licencia)».
 

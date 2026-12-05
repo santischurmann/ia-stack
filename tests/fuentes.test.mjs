@@ -48,3 +48,7 @@ test('FALSIFICACIÓN · fuentes: licencia inventada, URL ausente y archivo con b
   assert.doesNotMatch(mala.fuente, /^https:/u);
   assert.deepEqual(mala.archivos, ['a.mjs', 'b/c.json']);
 });
+
+test('fuentes · docs/fuentes.md no cita research/ (carpeta local, no versionada)', () => {
+  assert.doesNotMatch(readFileSync(join(raiz, 'docs', 'fuentes.md'), 'utf8'), /research\//u);
+});
