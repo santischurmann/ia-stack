@@ -16,7 +16,7 @@ const plano = (t) => t.replace(/\s+/gu, ' ');
 test('R6-1: «ya cerrado» se decide con el ts de la línea cierre contra la modificación de ESTADO.md', () => {
   const t = plano(leer('phases/00-arranque.md'));
   assert.doesNotMatch(t, /línea `cierre` de ese trabajo/u);
-  assert.match(t, /«9 · Cierre» y metricas\.jsonl ya tiene una línea `cierre` con `ts` posterior a la última modificación de `ESTADO\.md`/u);
+  assert.match(t, /«9 · Cierre» y `\.ia-stack\/metricas\.jsonl` ya tiene una línea `cierre` con `ts` posterior a esa fecha/u);
   assert.match(t, /el cierre no lleva slug/u);
   assert.match(t, /no repitas el cierre: dejá `1 · Pedido`/u);
 });
@@ -36,7 +36,7 @@ test('R6-3: lo que borra limpiar-temporales está fuera del repo y no cuenta com
 
 test('R6-4: la doc viva entra al commit sólo si git diff muestra el Texto de una R-NNN promovida en esta sesión', () => {
   const t = plano(leer('phases/09-cierre.md'));
-  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) sólo si `git diff` muestra en ella el Texto de una R-NNN que la fase 0 promovió en esta sesión/u);
+  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si `git diff` muestra en ella sólo el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
   assert.doesNotMatch(t, /`git status` los muestra modificados/u);
 });
 

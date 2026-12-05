@@ -54,7 +54,7 @@ test('M5: la regla que sale es la más vieja (R-NNN más bajo), primera y recome
 test('M6: el commit de la fase 9 incluye la doc viva si la fase 0 la cambió', () => {
   const t = plano(leer('phases/09-cierre.md'));
   assert.match(t, /Commit local de `\.ia-stack\/`[^]*y de la doc viva, sin push/u); // ronda 6: el criterio vive en el git add
-  assert.match(t, /git add \.ia-stack` y la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) sólo si `git diff` muestra/u); // ronda 6: un único criterio
+  assert.match(t, /git add \.ia-stack` y la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si `git diff` muestra/u); // ronda 7: un único criterio
 });
 
 test('M7: AVISO de check-reglas se muestra y no frena; VACÍO = no hay archivo', () => {

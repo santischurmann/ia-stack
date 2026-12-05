@@ -32,7 +32,7 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
    de `.ia-stack/LECCIONES.md` con fecha posterior al último `cierre` de `.ia-stack/metricas.jsonl` (el `ts` es ISO 8601 en UTC:
    pasalo a fecha argentina; las del mismo día del último cierre no cuentan, salvo que las hayas anotado en esta sesión: `LECCIONES.md` guarda sólo la fecha, sin hora, así que las que otra sesión anotó ese día después del cierre no se distinguen y quedan sin contar (hueco conocido); sin `cierre` previo, contá todos).
 9. Reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por `1 · Pedido` (la próxima tarea arranca ahí; así la sesión siguiente no repite el cierre).
-10. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva, sin push: `git add .ia-stack` y la doc viva (`CLAUDE.md` o `AGENTS.md`) sólo si `git diff` muestra en ella el Texto de una R-NNN que la fase 0 promovió en esta sesión; después `git commit`.
+10. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva, sin push: `git add .ia-stack` y la doc viva (`CLAUDE.md` o `AGENTS.md`) si `git diff` muestra en ella sólo el Texto de R-NNN de `.ia-stack/REGLAS.md`; cualquier otro cambio sin commitear en la doc viva: frená y decide la persona; después `git commit`.
 11. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
 
 ## Entrega
