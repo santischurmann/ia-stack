@@ -484,7 +484,7 @@ test('en un .sql, la aritmética y las plantillas no son superficie de inyecció
 });
 
 test('package.json: specs de github:, gitlab:, bitbucket:, git@ y el atajo usuario/repo son medios', () => {
-  const specs = { a: 'github:u/r', b: 'gitlab:u/r', c: 'bitbucket:u/r', d: 'git@github.com:u/r.git', e: 'u/r', f: 'u/r#v1.0.0', ok: '^1.0.0', ok2: 'npm:@scope/p@1.0.0' };
+  const specs = { a: 'github:u/r', b: 'gitlab:u/r', c: 'bitbucket:u/r', d: 'git' + '@' + 'github.com:u/r.git', e: 'u/r', f: 'u/r#v1.0.0', ok: '^1.0.0', ok2: 'npm:@scope/p@1.0.0' };
   const found = scanFile('package.json', JSON.stringify({ dependencies: specs }, null, 2));
   assert.deepEqual(cats(found), Array(6).fill('medium/supply-chain-manifest'));
   assert.ok(['a@', 'b@', 'c@', 'd@', 'e@', 'f@'].every((n, i) => found[i].evidence.includes(n)));
