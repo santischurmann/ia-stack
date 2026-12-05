@@ -30,7 +30,7 @@ test('R5-1b: el código entiende «1 · Pedido» y apunta a la fase 1', () => {
 
 test('R5-1c: la fase 0 dice qué hace al encontrar «9 · Cierre» ya cerrado', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /«9 · Cierre» y `\.ia-stack\/metricas\.jsonl` ya tiene (?:la|una) línea `cierre`.*no repitas el cierre: dejá `1 · Pedido`/u);
+  assert.match(t, /«9 · Cierre» y `\.ia-stack\/metricas\.jsonl` ya tiene (?:la|una) línea `cierre`.*no repitas el cierre: reemplazá esa línea por `1 · Pedido`/u);
 });
 
 test('R5-2: lo que creó el agente en esta sesión queda fuera del Gate de «sin respaldo»', () => {

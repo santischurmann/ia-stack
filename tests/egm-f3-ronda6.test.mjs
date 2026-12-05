@@ -18,7 +18,7 @@ test('R6-1: «ya cerrado» se decide con el ts de la línea cierre contra la mod
   assert.doesNotMatch(t, /línea `cierre` de ese trabajo/u);
   assert.match(t, /«9 · Cierre» y `\.ia-stack\/metricas\.jsonl` ya tiene una línea `cierre` con `ts` posterior a esa fecha/u);
   assert.match(t, /el cierre no lleva slug/u);
-  assert.match(t, /no repitas el cierre: dejá `1 · Pedido`/u);
+  assert.match(t, /no repitas el cierre: reemplazá esa línea por `1 · Pedido`/u);
 });
 
 test('R6-2: las lecciones sólo traen fecha, y el hueco del mismo día se dice', () => {

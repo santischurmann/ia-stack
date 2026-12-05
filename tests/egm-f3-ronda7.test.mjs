@@ -22,14 +22,14 @@ test('R7-1: la doc viva entra al commit si git diff muestra sólo el Texto de R-
 test('R7-2: el mtime de ESTADO.md se toma antes de editarlo en esta sesión y se usa la ruta completa de metricas.jsonl', () => {
   const t = plano(leer('phases/00-arranque.md'));
   assert.match(t, /antes de editar `ESTADO\.md` en esta sesión/u);
-  assert.match(t, /node -p "fs\.statSync\('\.ia-stack\/ESTADO\.md'\)\.mtime\.toISOString\(\)"/u);
+  assert.match(t, /node -p "fs\.existsSync\('\.ia-stack\/ESTADO\.md'\)&&fs\.statSync\('\.ia-stack\/ESTADO\.md'\)\.mtime\.toISOString\(\)"/u);
   assert.match(t, /`\.ia-stack\/metricas\.jsonl` ya tiene una línea `cierre` con `ts` posterior a esa fecha/u);
   assert.doesNotMatch(t, / y metricas\.jsonl ya tiene/u);
 });
 
 test('R7-3: si el cierre se cortó entre los pasos 8 y 9, se hace el commit local de la fase 9', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /no repitas el cierre: dejá `1 · Pedido` y hacé el commit local de la fase 9 \(su último paso\) si quedó sin hacer/u);
+  assert.match(t, /no repitas el cierre: reemplazá esa línea por `1 · Pedido` y hacé el commit local de la fase 9 \(su paso 10\) si quedó sin hacer/u);
   assert.match(plano(leer('phases/09-cierre.md')), /^.*10\. Commit local/u);
 });
 

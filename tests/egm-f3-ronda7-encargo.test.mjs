@@ -34,7 +34,7 @@ test('R7-1: verify-scope-diff ignora el recibo del gate 1 y dice por qué', () =
   const t = plano('skills/encargo.md');
   assert.match(t, /verify-scope-diff\.mjs check --tasks <raíz>\/docs\/tasks\.json --task <id> --base \$\(git merge-base HEAD <rama de trabajo>\) --ignore \.ia-stack\/red-receipts\/<feature>\/<id>\.json/u);
   assert.match(t, /el recibo del gate 1/u);
-  assert.match(t, /va con el merge/u);
+  assert.match(t, /lo commitea en la rama de su tarea/u); // ronda 8: antes «va con el merge»
   // El código que respalda la frase: ruta del recibo y archivos sin seguimiento.
   assert.match(leer('scripts/pretooluse-red.mjs'), /RECEIPT_DIR = '\.ia-stack\/red-receipts'/u);
   assert.match(leer('scripts/verify-scope-diff.mjs'), /'ls-files', '--others', '--exclude-standard'/u);
