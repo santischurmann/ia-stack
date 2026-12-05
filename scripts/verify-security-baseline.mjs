@@ -17,9 +17,9 @@
 //
 // LO QUE NO CUBRE: dependencias con CVE (eso es verify-deps.mjs), flujo de datos entre archivos,
 // autenticación, lógica de negocio, el historial fuera de <rev>..HEAD, archivos nuevos vacíos o
-// binarios en el historial, un `_KEY` público a secas (las claves de mapas son públicas a
-// propósito), RLS de tablas creadas en otro archivo, y lockfiles de gestores que no son npm, pnpm,
-// yarn ni bun. Un valor de relleno real-pero-desafortunado (con `xxx`, `example` o `changeme`
+// binarios en el historial, RLS de tablas creadas en otro archivo, y lockfiles de gestores que no
+// son npm, pnpm, yarn ni bun. Un `_KEY` público a secas se calla (las claves de mapas son públicas a
+// propósito); un `_TOKEN` público, como el de un mapa, sale HIGH y se acepta con `--baseline`. Un valor de relleno real-pero-desafortunado (con `xxx`, `example` o `changeme`
 // adentro) se calla: es el costo de no gritar sobre cada `.env.example`.
 
 import { execFileSync } from 'node:child_process';
@@ -83,6 +83,10 @@ const PLACEHOLDER = /change[_-]?me|example|placeholder|^<[^<>]*>$/iu;
 const FILLER_X = /xxx|XXX/u;
 // En una URL de base de datos, además, una referencia a variable o la palabra de ejemplo.
 const DB_FILLER = /^(?:\$|\{\{|%\()|^(?:pass(?:word)?|secret)$/iu;
+// El valor ENTERO es una plantilla (`${X}`, `{{ x }}`, `%(x)s`) o una referencia a la config: no hay
+// secreto escrito. Entero, no «empieza con»: una plantilla seguida de texto real sigue contando.
+const TEMPLATE_VALUE = /^(?:\$\{[^}]*\}|\{\{[^}]*\}\}|%\([^)]*\)s?)$/u;
+const CONFIG_REFERENCE = /^(?:process\.env|import\.meta\.env|settings|config|env)\.[A-Za-z_][\w.]*$/u;
 const whole = (match) => match[0];
 const KNOWN_SECRET_SHAPES = [
   ['github-token', /gh(?:p|o|u|s|r)_[A-Za-z0-9_]{20,}/gu, whole],
@@ -105,18 +109,22 @@ const SECRET_CATEGORIES = new Set(['committed-sensitive-artifact', 'hardcoded-se
 const PUBLIC_SECRET_NAME = /\b(?:NEXT_PUBLIC|VITE|EXPO_PUBLIC)_[A-Z0-9_]*(?:SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|TOKEN)[A-Z0-9_]*/u;
 const SERVICE_ROLE = /service_role/iu;
 const FRONTEND_FILE = /(?:^|\/)(?:app|pages|components|hooks|public)\/(?:[^/]+\/)*[^/]+\.(?:tsx?|jsx?|mjs|vue|svelte)$/u;
-const SERVER_FILE = /(?:^|\/)api\/|\.server\.[^/]+$/u;
+const SERVER_FILE = /(?:^|\/)api\/|\.server\.[^/]+$|(?:^|\/)route\.[jt]sx?$/u;
+// `'use server'` como primera sentencia (después de comentarios): el archivo corre en el servidor.
+const USE_SERVER = /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*(['"])use server\1/u;
 // Cadena de suministro.
 const PACKAGE_JSON = /(?:^|\/)package\.json$/u;
 const INSTALL_HOOKS = ['preinstall', 'install', 'postinstall'];
 const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
-const RISKY_SPEC = /^(?:git\+|git:|https?:|file:|\*$|latest$)/iu;
+// Además de git y URLs: los atajos de hosting (`github:`, `u/r`) también bajan de un repo, no del registro.
+const RISKY_SPEC = /^(?:git\+|git:|git@|github:|gitlab:|bitbucket:|https?:|file:|\*$|latest$|[\w.-]+\/[\w.-]+(?:#.*)?$)/iu;
 const LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const CI_INSTALL = /^[^#\n]*\b(?:(?:npm|pnpm)\s+(?:install|i)\b|yarn(?:\s+install)?(?=\s*(?:$|&&|;|\|)))[^\n]*$/gmu;
 const CI_INSTALL_OK = /--frozen-lockfile|--immutable|\s-g\b|--global/u;
 // RLS de Postgres/Supabase.
 const SQL_FILE = /\.sql$/iu;
 const OPEN_POLICY = /\busing\s*\(\s*true\s*\)/iu;
+const OPEN_CHECK = /\bwith\s+check\s*\(\s*true\s*\)/iu;
 const CREATE_TABLE = /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)/giu;
 const ENABLE_RLS = /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+enable\s+row\s+level\s+security/giu;
 const WORKFLOW = /(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/iu;
@@ -190,9 +198,12 @@ function nulPaths(text) {
   return text.split('\0').filter(Boolean).map((path) => path.replaceAll('\\', '/'));
 }
 
+// Primer push, sin rama remota: la base es el árbol vacío, que no es un commit y no admite `...`.
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+
 export function changedFiles({ cwd = '.', base = 'HEAD', gitRun = git } = {}) {
   const commands = [
-    ['diff', '--name-only', '-z', `${base}...HEAD`],
+    base === EMPTY_TREE ? ['diff', '--name-only', '-z', base, 'HEAD'] : ['diff', '--name-only', '-z', `${base}...HEAD`],
     ['diff', '--name-only', '-z', '--cached'],
     ['diff', '--name-only', '-z'],
     ['ls-files', '--others', '--exclude-standard', '-z'],
@@ -359,7 +370,7 @@ function privateKeyIndex(content) {
 }
 
 function isPlaceholder(value) {
-  return value.trim() === '' || PLACEHOLDER.test(value) || FILLER_X.test(value);
+  return value.trim() === '' || PLACEHOLDER.test(value) || FILLER_X.test(value) || TEMPLATE_VALUE.test(value.trim());
 }
 
 /** Index of the first match whose value is not documentation filler, or -1. */
@@ -413,6 +424,8 @@ function rlsFindings(path, content) {
   const findings = [];
   const open = content.search(OPEN_POLICY);
   if (open >= 0) findings.push(finding('high', 'rls-open-policy', path, content, open, 'row level security policy USING (true) lets every row through'));
+  const openCheck = content.search(OPEN_CHECK);
+  if (openCheck >= 0) findings.push(finding('high', 'rls-open-policy', path, content, openCheck, 'row level security policy WITH CHECK (true) lets every write through'));
   const enabled = new Set([...content.matchAll(ENABLE_RLS)].map((match) => tableName(match[1])));
   for (const match of content.matchAll(CREATE_TABLE)) {
     if (!enabled.has(tableName(match[1]))) {
@@ -426,7 +439,7 @@ function clientExposureFindings(path, content) {
   const findings = [];
   const publicName = CODE_OR_MANIFEST.test(path) || ENV_FILE.test(path) ? content.search(PUBLIC_SECRET_NAME) : -1;
   if (publicName >= 0) findings.push(finding('high', 'client-exposed-secret', path, content, publicName, 'a secret-named variable carries a prefix the bundler publishes to the browser'));
-  const serviceRole = FRONTEND_FILE.test(path) && !SERVER_FILE.test(path) ? content.search(SERVICE_ROLE) : -1;
+  const serviceRole = FRONTEND_FILE.test(path) && !SERVER_FILE.test(path) && !USE_SERVER.test(content) ? content.search(SERVICE_ROLE) : -1;
   if (serviceRole >= 0) findings.push(finding('high', 'client-exposed-secret', path, content, serviceRole, 'service_role key referenced from frontend code'));
   return findings;
 }
@@ -442,7 +455,7 @@ export function scanFile(path, content) {
   // A leaked credential is already burned: rotate it at the provider, deleting it is not enough.
   const secret = firstRealSecret(content, SECRET_ASSIGNMENT, quotedValue);
   if (secret >= 0) findings.push(finding('critical', 'hardcoded-secret', path, content, secret, 'credential-like assignment (value redacted)'));
-  const unquoted = firstRealSecret(content, UNQUOTED_SECRET, (match) => match[1]);
+  const unquoted = firstRealSecret(content, UNQUOTED_SECRET, (match) => (CONFIG_REFERENCE.test(match[1]) ? '' : match[1]));
   if (unquoted >= 0) findings.push(finding('critical', 'hardcoded-secret', path, content, unquoted, 'credential-like assignment (value redacted)'));
   const aws = firstRealSecret(content, AWS_KEY, whole);
   if (aws >= 0) findings.push(finding('critical', 'aws-access-key', path, content, aws, 'AWS access-key shape (value redacted)'));
@@ -454,9 +467,11 @@ export function scanFile(path, content) {
   }
   findings.push(...clientExposureFindings(path, content));
   if (!CODE_OR_MANIFEST.test(path)) return findings;
-  const injection = content.search(INJECTION);
+  // En un .sql, `price + tax` es aritmética y una plantilla es texto: no hay código armando la consulta.
+  const sql = SQL_FILE.test(path);
+  const injection = sql ? -1 : content.search(INJECTION);
   if (injection >= 0) findings.push(finding('high', 'injection-surface', path, content, injection, 'dynamic execution or string-built SQL'));
-  const templateSql = content.search(TEMPLATE_SQL);
+  const templateSql = sql ? -1 : content.search(TEMPLATE_SQL);
   if (templateSql >= 0) findings.push(finding('high', 'template-sql-injection-surface', path, content, templateSql, 'template-literal SQL interpolation'));
   const htmlSink = htmlSinkIndex(content);
   if (htmlSink >= 0) findings.push(finding('high', 'html-injection-surface', path, content, htmlSink, 'dynamic data reaches an HTML sink'));
@@ -468,7 +483,7 @@ export function scanFile(path, content) {
 
 function gitIgnored(cwd, path) {
   try {
-    execFileSync('git', ['-C', cwd, 'check-ignore', '-q', '--no-index', path], { stdio: 'ignore' });
+    execFileSync('git', ['-C', cwd, 'check-ignore', '-q', path], { stdio: 'ignore' });
     return true;
   } catch (error) {
     if (error.status === 1) return false;
@@ -537,10 +552,12 @@ function addedLinesByPath(lines) {
 
 /**
  * Escanea lo que cada commit de <base>..HEAD AGREGÓ, de a un commit. El estado final no alcanza: un
- * secreto commiteado y borrado después viaja igual en el push. Sólo se informan secretos.
+ * secreto commiteado y borrado después viaja igual en el push. Sólo se informan secretos. Un merge
+ * se lee contra su primer padre (git ≥2.31): lo metido al resolver un conflicto no está en ningún
+ * otro commit. Un git más viejo no conoce la opción y el gate falla cerrado.
  */
 export function historyFindings({ cwd = '.', base, gitRun = git }) {
-  const log = gitRun(['-c', 'core.quotePath=false', 'log', '-p', '--reverse', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--format=%x00commit %H', `${base}..HEAD`], cwd);
+  const log = gitRun(['-c', 'core.quotePath=false', 'log', '-p', '--diff-merges=first-parent', '--reverse', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--format=%x00commit %H', `${base}..HEAD`], cwd);
   const chunks = log.split('\0commit ').slice(1);
   const findings = [];
   for (const chunk of chunks) {

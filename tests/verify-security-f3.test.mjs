@@ -12,7 +12,7 @@ import test from 'node:test';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const gate = join(repoRoot, 'scripts', 'verify-security-baseline.mjs');
-const { USAGE, historyFindings, lockfileFindings, main, scanFile } = await import(pathToFileURL(gate).href);
+const { USAGE, changedFiles, historyFindings, lockfileFindings, main, scanFile } = await import(pathToFileURL(gate).href);
 
 const cats = (findings) => findings.map((item) => `${item.severity}/${item.category}`);
 
@@ -356,4 +356,151 @@ test('el script nombra de dónde vienen las ideas, con su licencia', async () =>
   const { readFileSync } = await import('node:fs');
   const second = readFileSync(gate, 'utf8').split('\n')[1];
   assert.match(second, /^\/\/ Ideas adaptadas de .*cyber-neo \(MIT\).*Anthropic-Cybersecurity-Skills \(Apache-2\.0\)/u);
+});
+
+// --- 10. Brainstorming F3: falsos positivos y huecos ---------------------------------------------
+
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+
+test('una referencia entera a la config no es un secreto, con o sin `;`; un valor real al lado sí', () => {
+  const k = 'api' + 'Key';
+  for (const [path, line] of [
+    ['a.js', `const ${k} = process.env.API_${'KEY'}`],
+    ['a.js', `const ${k} = process.env.API_${'KEY'};`],
+    ['a.js', `const ${k} = import.meta.env.VITE_${'KEY'}`],
+    ['app.py', `api_${'key'} = settings.API_${'KEY'}`],
+    ['app.py', `api_${'key'} = config.secrets.API_${'KEY'}`],
+    ['app.py', `api_${'key'} = env.API_${'KEY'}`],
+  ]) {
+    assert.deepEqual(scanFile(path, `${line}\n`), [], line);
+  }
+  assert.deepEqual(cats(scanFile('app.py', `api_${'key'} = settings.API_${'KEY'}Zq81mNcv+B7\n`)), ['critical/hardcoded-secret'], 'no es la referencia entera');
+  assert.deepEqual(cats(scanFile('app.py', `api_${'key'} = Zq81mNcvB7rT2wPl\n`)), ['critical/hardcoded-secret']);
+});
+
+test('una plantilla entera (${x}, {{ x }}, %(x)s) no es un secreto; una que sólo empieza así sí', () => {
+  const p = 'pass' + 'word';
+  for (const value of ['${DB_PASSWORD}', '{{ db_password }}', '%(db_password)s', '%(db_password)']) {
+    assert.deepEqual(scanFile('config.yml', `${p}: "${value}"\n`), [], value);
+  }
+  for (const value of ['${DB}Zq81mNcvB7rT', '{{ x }}Zq81mNcvB7rT', '%(x)sZq81mNcvB7rT']) {
+    assert.deepEqual(cats(scanFile('config.yml', `${p}: "${value}"\n`)), ['critical/hardcoded-secret'], value);
+  }
+});
+
+test('changedFiles: con el árbol vacío como base compara contra HEAD sin `...`, en 4 llamadas', () => {
+  const calls = [];
+  changedFiles({ base: EMPTY_TREE, gitRun: (args) => { calls.push(args); return ''; } });
+  assert.equal(calls.length, 4);
+  assert.deepEqual(calls[0], ['diff', '--name-only', '-z', EMPTY_TREE, 'HEAD']);
+  calls.length = 0;
+  changedFiles({ base: 'origin/main', gitRun: (args) => { calls.push(args); return ''; } });
+  assert.deepEqual(calls[0], ['diff', '--name-only', '-z', 'origin/main...HEAD']);
+});
+
+test('primer push: --base y --history con el árbol vacío escanean todo lo commiteado', () => {
+  const root = repo();
+  try {
+    put(root, 'a.js', `const ${'to' + 'ken'} = '${'gh' + 'p_'}abcdefghijklmnopqrstuvwxyz0123';\n`);
+    commit(root, 'agrega');
+    const r = run(['check', '--base', EMPTY_TREE, '--history', EMPTY_TREE], root);
+    assert.equal(r.status, 1, r.output);
+    assert.match(r.output, /CRITICAL github-token a\.js:1/u);
+    assert.match(r.output, /CRITICAL secret-in-history a\.js:1/u);
+    assert.doesNotMatch(r.output, /unable to collect/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('--history ve un secreto metido en la resolución de un merge', () => {
+  const root = repo();
+  try {
+    const base = git(root, 'rev-parse', 'HEAD');
+    const main = git(root, 'rev-parse', '--abbrev-ref', 'HEAD');
+    put(root, 'm.js', 'export const v = 0;\n');
+    commit(root, 'm');
+    git(root, 'checkout', '-qb', 'lado');
+    put(root, 'm.js', 'export const v = 1;\n');
+    commit(root, 'lado');
+    git(root, 'checkout', '-q', main);
+    put(root, 'm.js', 'export const v = 2;\n');
+    commit(root, 'principal');
+    spawnSync('git', ['merge', '-q', 'lado'], { cwd: root, encoding: 'utf8' });
+    put(root, 'm.js', `export const ${'to' + 'ken'} = '${'gh' + 'p_'}abcdefghijklmnopqrstuvwxyz0123';\n`);
+    git(root, 'add', 'm.js');
+    git(root, 'commit', '-qm', 'merge');
+    const merge = git(root, 'rev-parse', 'HEAD');
+    const r = run(['check', '--history', base], root);
+    assert.equal(r.status, 1, r.output);
+    assert.match(r.output, /CRITICAL secret-in-history m\.js:1 — github-token added in commit/u);
+    assert.ok(r.output.includes(merge.slice(0, 12)), r.output);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('historyFindings pide los merges con --diff-merges=first-parent', () => {
+  const calls = [];
+  historyFindings({ base: 'B', gitRun: (args) => { calls.push(args); return ''; } });
+  assert.ok(calls[0].includes('--diff-merges=first-parent'), calls[0].join(' '));
+});
+
+test('la cabecera dice que un _TOKEN público sale alto y se acepta con --baseline; un _KEY público se calla', async () => {
+  const { readFileSync } = await import('node:fs');
+  const head = readFileSync(gate, 'utf8').split('\n').slice(0, 30).join(' ').replace(/\s*\/\/\s*/gu, ' ');
+  assert.match(head, /_TOKEN` público[^.]*--baseline/u, head);
+  assert.doesNotMatch(head, /claves públicas de mapas|las claves de mapas son públicas a propósito\), RLS/u);
+  assert.deepEqual(cats(scanFile('src/map.ts', `const t = process.env.${'NEXT_PUBLIC_' + 'MAPBOX_TOKEN'};\n`)), ['high/client-exposed-secret']);
+  assert.deepEqual(scanFile('src/map.ts', `const t = process.env.${'NEXT_PUBLIC_' + 'MAPBOX_KEY'};\n`), []);
+});
+
+test("service_role en un route handler o en un archivo 'use server' no es frontend", () => {
+  const line = `const c = createClient(url, process.env.SUPABASE_${'SERVICE' + '_ROLE'}_KEY);\n`;
+  for (const path of ['app/admin/route.ts', 'app/x/route.js', 'app/x/route.tsx']) {
+    assert.deepEqual(scanFile(path, line), [], path);
+  }
+  for (const head of ["'use server';\n", '"use server"\n', "// acciones\n/* admin */\n'use server';\n"]) {
+    assert.deepEqual(scanFile('app/actions.ts', `${head}${line}`), [], head);
+  }
+  assert.deepEqual(cats(scanFile('app/actions.ts', `import x from 'y';\n'use server';\n${line}`)), ['high/client-exposed-secret'], "'use server' que no es la primera sentencia");
+  assert.deepEqual(cats(scanFile('app/router.ts', line)), ['high/client-exposed-secret']);
+});
+
+test('RLS: WITH CHECK (true) es alto con su propio texto', () => {
+  const found = scanFile('db/4.sql', 'create policy p on notes for insert with check ( TRUE );\nalter table notes enable row level security;\n');
+  assert.deepEqual(cats(found), ['high/rls-open-policy']);
+  assert.match(found[0].evidence, /WITH CHECK \(true\)/u);
+  const both = scanFile('db/5.sql', 'create policy p on notes using (true) with check (true);\nalter table notes enable row level security;\n');
+  assert.equal(both.length, 2);
+  assert.notEqual(both[0].evidence, both[1].evidence);
+});
+
+test('en un .sql, la aritmética y las plantillas no son superficie de inyección', () => {
+  const s = 'sel' + 'ect';
+  assert.deepEqual(scanFile('db/6.sql', `${s} price + tax from items;\n`), []);
+  assert.deepEqual(scanFile('db/7.sql', `${s} * from t where x = '\${y}';\n`), []);
+  assert.deepEqual(cats(scanFile('src/q.js', `db.query("${s} * from t where id = " + id);\n`)), ['high/injection-surface']);
+});
+
+test('package.json: specs de github:, gitlab:, bitbucket:, git@ y el atajo usuario/repo son medios', () => {
+  const specs = { a: 'github:u/r', b: 'gitlab:u/r', c: 'bitbucket:u/r', d: 'git@github.com:u/r.git', e: 'u/r', f: 'u/r#v1.0.0', ok: '^1.0.0', ok2: 'npm:@scope/p@1.0.0' };
+  const found = scanFile('package.json', JSON.stringify({ dependencies: specs }, null, 2));
+  assert.deepEqual(cats(found), Array(6).fill('medium/supply-chain-manifest'));
+  assert.ok(['a@', 'b@', 'c@', 'd@', 'e@', 'f@'].every((n, i) => found[i].evidence.includes(n)));
+});
+
+test('un lockfile versionado que además figura en .gitignore no cuenta como ignorado', () => {
+  const root = repo();
+  try {
+    put(root, 'package.json', '{"dependencies":{"a":"1.0.0"}}');
+    put(root, 'package-lock.json', '{}');
+    commit(root, 'lock versionado');
+    put(root, '.gitignore', 'package-lock.json\n');
+    const r = capture(['check', '--base', 'HEAD~1'], root);
+    assert.equal(r.status, 0, r.err);
+    assert.doesNotMatch(r.err, /supply-chain-lockfile/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
