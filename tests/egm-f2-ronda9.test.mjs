@@ -53,7 +53,7 @@ test('minor: INSTALL dice que el instalador corre con bash o PowerShell y los ho
 });
 
 test('minor: fase 3 corre siempre el check de la matriz', () => {
-  assert.match(leer('phases/03-research.md'), /Corré siempre `node scripts\/verify-stack-matrix\.mjs check/u);
+  assert.match(leer('phases/03-research.md'), /Corré siempre `node \.ia-stack\/runtime\/scripts\/verify-stack-matrix\.mjs check/u);
 });
 
 test('minor: fase 8 glosa /code-review y las fases con comandos dicen la ruta del runtime una vez', () => {

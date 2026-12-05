@@ -19,8 +19,8 @@ usar hoy sin romper nada.
 4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Devuelve
    la última versión estable y compatible. Si el radar no responde, anotá «no verificado»: no
    escribas una versión de memoria.
-5. Corré siempre `node scripts/verify-stack-matrix.mjs check
-   contracts/stack-matrix.json` (frena la fila cuya captura pasó su período declarado) y avisá antes de recomendar.
+5. Corré siempre `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (frena la fila cuya captura pasó su período declarado) y avisá antes de recomendar.
+   `VACÍO` (exit 0) no es verde: revisá la ruta.
 6. Escribí `docs/research.md` con `templates/research.md`.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:
@@ -32,8 +32,7 @@ usar hoy sin romper nada.
 (en medio, sólo el stack y las versiones).
 
 ## Gate
-Gate 7 (versiones estables y compatibles): `node scripts/verify-stack-matrix.mjs check
-contracts/stack-matrix.json`. Más la aprobación 2.
+Gate 7 (versiones estables y compatibles): `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` (`VACÍO` (exit 0) no es verde: revisá la ruta). Más la aprobación 2.
 
 ## Modelo
 Script para el radar. Nivel barato para leer y resumir fuentes.

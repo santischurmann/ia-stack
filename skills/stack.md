@@ -8,7 +8,7 @@ Se usa en la fase 3 (research) y se congela en la fase 5 (spec).
   alternativas con su «cuándo», los planes gratuitos y el adaptador de test rojo. Las versiones
   viven sólo ahí; esta página no las copia.
 - Los límites de cada plan gratuito están en `contracts/free-tier-limits.json`, con su `max_age_days`.
-  Vencido, `node scripts/verify-stack-matrix.mjs check contracts/stack-matrix.json` sale rojo.
+  Vencido, `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` sale rojo. `VACÍO` (exit 0) no es verde: revisá la ruta.
 - Captura del 14-09-2026. Fuentes: páginas oficiales de cada proveedor (URL en captured_from de cada plan).
 
 ## Cómo se elige
