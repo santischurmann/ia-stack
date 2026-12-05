@@ -8,12 +8,21 @@ inseguro en seguro por sí solo y no reemplaza una revisión especializada.
 En la fase 8 corre la seguridad base sobre lo que se va a publicar:
 
 ```bash
-node scripts/verify-security-baseline.mjs check --base origin/main
+node scripts/verify-security-baseline.mjs check --base origin/main --history origin/main
+node scripts/verify-deps.mjs check
 ```
 
-Bloquea hallazgos críticos y altos de secretos y claves privadas, archivos sensibles, ejecución
-dinámica e inyección obvia, configuraciones peligrosas de GitHub Actions y entradas que el escáner
-no puede inspeccionar con seguridad. El push no sigue hasta corregir y volver a correr.
+El primero bloquea hallazgos críticos y altos de secretos y claves privadas, archivos sensibles
+(`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de
+GitHub Actions, lockfiles que no acompañan a su manifiesto, tablas SQL sin RLS y entradas que el
+escáner no puede inspeccionar con seguridad. Con `--history` también mira las líneas que sumó cada
+commit que se va a subir: un secreto que se commiteó y se borró después igual viaja en el push.
+
+El segundo corre `npm audit` sobre las dependencias de producción y bloquea las vulnerabilidades
+críticas y altas. Mira sólo lockfiles de npm y necesita red: si no pudo mirar, sale
+`needs_validation`, que no es verde.
+
+El push no sigue hasta corregir y volver a correr.
 
 ## Información externa
 
