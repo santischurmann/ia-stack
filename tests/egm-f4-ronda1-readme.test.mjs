@@ -53,7 +53,9 @@ test('instalación para quien no programa: terminal, descargas, plan pago y carp
 test('el clone usa la URL real del repositorio, sin <tu-usuario>', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: clone')) return;
   assert.ok(!leer().includes('<tu-usuario>'), 'queda un <tu-usuario> sin explicar');
-  assert.ok(seccion('Instalación').includes('git clone https://github.com/santischurmann/ia-stack.git'), 'falta el clone con la URL real');
+  assert.ok(seccion('Instalación').includes('git clone <url-del-repo>/ia-stack.git'), 'falta el clone');
+  assert.match(seccion('Instalación'), /no es tu usuario si no hiciste un fork/u);
+  assert.doesNotMatch(leer(), /github\.com\/[a-z0-9-]+\/ia-stack/iu, 'sin usuario real en el README');
 });
 
 test('los hooks se suman pidiéndoselo a Claude, con la salvedad de node --test', (t) => {

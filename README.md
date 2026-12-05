@@ -54,8 +54,9 @@ https://git-scm.com/downloads (en Windows trae Git Bash) y Node, de https://node
 0. Abrí una terminal (en Windows, Git Bash; en Mac, la app Terminal) y creá una carpeta vacía para
    tu proyecto, por ejemplo `mkdir -p ~/proyectos/mi-tienda`. Claude Code requiere un plan pago de
    Claude o créditos de la API de Anthropic. <!-- sin-respaldo: son pasos y requisitos de herramientas de terceros, no comportamientos del método -->
-1. Cloná el repositorio y entrá: `git clone https://github.com/santischurmann/ia-stack.git` y
-   `cd ia-stack`. <!-- respaldo: INSTALL.md "ia-stack.git" -->
+1. Cloná el repositorio y entrá: `git clone <url-del-repo>/ia-stack.git` y `cd ia-stack`.
+   `<url-del-repo>` es la dirección de GitHub donde está publicado IA Stack (la que te pasaron,
+   o la de tu fork): no es tu usuario si no hiciste un fork. <!-- respaldo: INSTALL.md "ia-stack.git" -->
 2. Instalalo en tu proyecto: `./scripts/install.sh --project /ruta/a/mi-proyecto`, con la ruta de
    tu carpeta, como `~/proyectos/mi-tienda` (en Windows, en PowerShell:
    `.\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto`). <!-- respaldo: INSTALL.md "./scripts/install.sh --project /ruta/a/mi-proyecto"; INSTALL.md ".\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto" -->
