@@ -63,7 +63,7 @@ test('minor: textos de fases, INSTALL y cierre', () => {
   for (const f of ['phases/02-caio.md', 'phases/04-marca.md']) assert.doesNotMatch(leer(f), /Opus/u, f);
   assert.match(leer('phases/02-caio.md'), /## Modelo\nNivel medio; la ronda de brainstormings, en nivel fuerte\./u);
   const cero = leer('phases/00-arranque.md');
-  assert.match(cero, /120K\/60K de mensajes = aviso de relevo; 180K = orden de handoff; 300K de ventana = compactación/u);
+  assert.match(cero, /a 120K\/60K, orden de cerrar; 180K, handoff de respaldo; 300K, compactación/u); // ronda 9
   assert.match(cero, /frena Claude, no un script/u);
   const install = leer('INSTALL.md');
   assert.doesNotMatch(install, /gate rojo/u);

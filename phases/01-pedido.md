@@ -16,7 +16,7 @@ Entender qué quiere la persona y dejarlo por escrito con criterios que se pueda
    **equilibrado**: lo pedido sin extras; **ambicioso**: lo pedido más lo que conviene a futuro.
 3. Repetí el pedido en 3 líneas y pedí confirmación. Si no coincide, corregí y repetí una vez.
 4. Fijá el tamaño con las respuestas: `node scripts/tamano.mjs --archivos <n> [--pantalla-nueva]
-   [--proyecto-nuevo] [--riesgo plata|seguridad|auth|migracion]`. Para un cambio ya hecho:
+   [--proyecto-nuevo] [--riesgo plata|seguridad|auth|migracion]` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Para un cambio ya hecho:
    `--diff <base>`. Ante la duda, el tamaño mayor.
 5. Escribí `docs/pedido.md` con `templates/pedido.md`: qué, para quién, qué no, y criterios de
    aceptación numerados, cada uno con una forma de comprobarlo.

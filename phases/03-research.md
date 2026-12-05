@@ -16,11 +16,11 @@ usar hoy sin romper nada.
    Sin fuente, se marca como hipótesis.
 3. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
    Presentá el recomendado y las alternativas con su «cuándo».
-4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
+4. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Devuelve
    la última versión estable y compatible. Si el radar no responde, anotá «no verificado»: no
    escribas una versión de memoria.
-5. Si la matriz está vencida, corré `node scripts/verify-stack-matrix.mjs check
-   contracts/stack-matrix.json` y avisá antes de recomendar.
+5. Corré siempre `node scripts/verify-stack-matrix.mjs check
+   contracts/stack-matrix.json` (frena la fila cuya captura pasó su período declarado) y avisá antes de recomendar.
 6. Escribí `docs/research.md` con `templates/research.md`.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:

@@ -13,7 +13,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
    hace frenar el paso 6; lo que ya está con `git add` no.
-2. Seguridad base: `node scripts/verify-security-baseline.mjs check`. Revisá a mano los hallazgos nuevos.
+2. Seguridad base: `node scripts/verify-security-baseline.mjs check` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Revisá a mano los hallazgos nuevos.
 3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales
    ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
@@ -32,7 +32,7 @@ Comprobar que todo anda con evidencia real, y publicar una sola vez.
 7. Antes del push: `node scripts/verify-ci-push.mjs check`. Un solo push; nunca dispares CI «para probar».
    `/ship` y `/steward` no se usan: pushean sin recibo ni gate 8, su watch empuja arreglos solo y `/ship` se revisa en la misma sesión.
    Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la rama en un solo archivo; push = subir
-   commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia.
+   commits al remoto; /ship = comando que commitea, pushea y abre el PR; /steward = comando que vigila el PR; watch = esa vigilancia; /code-review = comando que revisa el diff y lista los errores.
 8. Si el CI falla, corregí en local, armá un recibo nuevo y hacé un único push de corrección.
    Es retrabajo: `node scripts/leccion.mjs anotar --tipo retrabajo --sintoma <t> --causa <t> --archivo
    <ruta>`, y `LECCIONES.md` entra en el commit de la corrección. Si el CI de corrección también

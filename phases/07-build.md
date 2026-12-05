@@ -21,7 +21,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
    frena a todas) y las demás siguen: la ronda no se recorta. Al retomarla, su entrada vuelve y se
    corre de nuevo el paso 3 antes de su rojo.
 3. Antes del primer rojo, corré `node scripts/verify-aprobacion-humana.mjs tareas docs/tasks.json
-   .ia-stack/APROBACIONES.md`. Mira todas las tareas: frena si una visible no tiene pieza aprobada o si
+   .ia-stack/APROBACIONES.md` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Mira todas las tareas: frena si una visible no tiene pieza aprobada o si
    una de alto requisito no tiene el EGM de `plan-<id>` convergido. Si `ESTADO.md` no declara el tamaño, sumá
    `--tamano <chico|medio|grande>`. La ronda de brainstormings (5 pasos de `skills/brainstorm-egm.md`) no la verifica ningún script.
 4. Agrupá las tareas. Cada grupo puede ir a una subsesión con un encargo (`skills/encargo.md`),

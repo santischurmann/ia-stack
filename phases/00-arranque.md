@@ -4,8 +4,8 @@
 Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto cupo hay y qué
 sesiones quedaron colgadas.
 
-Glosario: cupo = uso que queda del plan de Claude; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = del proyecto: chico, medio o grande, lo fija la fase 1 (`tamano.mjs`) y queda en `ESTADO.md`;
-lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = instrucción fija del protocolo (`SKILL.md`).
+Glosario: cupo = uso que queda del plan de Claude; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = del proyecto: chico, medio o grande (fase 1, `tamano.mjs`);
+lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = instrucción fija del protocolo (`SKILL.md`); gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir.
 No hay un número tope de reglas: el protocolo tiene tope de líneas, así que para sumar una regla hay que sacar otra.
 
 ## Entra
@@ -29,7 +29,7 @@ con las herramientas de la app, que te piden permiso.
    de la app que Claude ve con sus herramientas de sesiones; sin `--sesiones` no se detecta ninguna huérfana. Opcionales: `--ventana <pct>` y
    `--semana <pct>`, el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Si no hay `.ia-stack/ESTADO.md`, o está la plantilla sin llenar (cuenta como proyecto nuevo),
-   copiá `.ia-stack/runtime/templates/estado/` a `.ia-stack/`; sus marcadores `<...>` los llena la fase 1.
+   copiá sólo los archivos que falten de `.ia-stack/runtime/templates/estado/`; APROBACIONES.md y LECCIONES.md existentes no se tocan. Los marcadores `<...>` los llena la fase 1.
 3. Si el cupo es «desconocido» y la sección `## Plan de Claude` de `.ia-stack/ESTADO.md` está vacía (proyecto nuevo o no),
    preguntá el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y anotalo ahí; el cupo no se estima. Ojo: `plan.json` (opcional) es otra cosa, la lista de tareas.
 4. Si el script avisa huérfanas, archivalas desde la lista de sesiones de la app; si no hay
@@ -47,9 +47,9 @@ Al final, el paso siguiente lo agrega Claude. No se escribe ningún documento.
 ## Gate
 El control obligatorio n.º 6, cupo y contexto (lista de controles: `SKILL.md` § Gates):
 un aviso que corre con cada mensaje tuyo (el hook UserPromptSubmit que deja `ventana.mjs`, con `context-guard.mjs`)
-avisa al 70 % del tope de mensajes (orquestador y sesión anidada, en `contracts/sesiones.json`).
-Orden de los topes: 120K/60K de mensajes = aviso de relevo; 180K = orden de handoff; 300K de ventana = compactación.
-Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, no un script: deja todo salvo la tarea en curso.
+mide los mensajes (topes por rol en `contracts/sesiones.json` y `contracts/model-routing.json` § contexto):
+aviso al 70 % (84K orquestador / 42K subsesión); a 120K/60K, orden de cerrar; 180K, handoff de respaldo; 300K, compactación.
+Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, no un script: pasa todo lo demás a «en pausa» en la cola y termina sólo la tarea en curso.
 
 ## Modelo
 Script. Si hay que leer algo a mano, nivel barato.

@@ -22,7 +22,7 @@ pueda implementarlo.
 5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en medio o 4 en grande; cada uno recibe sólo la
    spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia; máximo 10.
 6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
-7. Registrá cada ronda: `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
+7. Registrá cada ronda (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
 8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
 9. Actualizá `.ia-stack/ESTADO.md`.

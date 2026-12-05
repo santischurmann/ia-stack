@@ -13,7 +13,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
 1. Pedí a la persona un logo, una imagen o una referencia que le guste. Si no tiene, ofrecé tres
    referencias del research y que elija.
 2. Definí tres atributos (por ejemplo: cercana, precisa, sobria) y la paleta con el uso de cada
-   color. Por cada par texto y fondo corré `node scripts/contraste.mjs <hex> <hex>`: la relación
+   color. Por cada par texto y fondo corré `node scripts/contraste.mjs <hex> <hex>` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): la relación
    tiene que ser ≥ 4,5:1 (el script avisa que no alcanza).
 3. Elegí tipografías: una para títulos y una para texto, con su licencia.
 4. Logo mejorado: mejorá el que hay sin cambiar su idea; si no hay, proponé uno simple.

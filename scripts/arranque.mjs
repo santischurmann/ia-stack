@@ -2,9 +2,8 @@
 // arranque.mjs — fase 0: resumen de arranque en 5 líneas como máximo (IA Stack 3.4.7).
 //
 // Usage:
-//   node scripts/arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>]
+//   node scripts/arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>] [--semana <pct>] [--sesiones <json>]
 //   --ventana = % usado del límite de uso de 5 h, no la ventana de contexto.
-//                             [--semana <pct>] [--sesiones <json>]
 //
 // `--sesion-activa` es obligatorio: la IA lo lee de la configuración de la app (Remote Control prendido →
 // `remote`; «mantener la PC activa» → `keep-awake`; ninguno → `ninguna`). Sin él o con `ninguna`, sale 1 antes de leer el proyecto

@@ -17,7 +17,7 @@ test('fase 0 · MAJOR: Gate 6 con el hook y el tope; huérfanas con --sesiones',
   const t = leer('phases/00-arranque.md');
   assert.doesNotMatch(t, /node scripts\/context-guard\.mjs/u);
   assert.match(t, /hook UserPromptSubmit que deja `?ventana\.mjs`?/u);
-  assert.match(t, /70 % del tope de mensajes \(orquestador y sesión anidada.*\n.*120K\/60K de mensajes = aviso de relevo/u); // ronda 7: los tres topes en una línea
+  assert.match(t, /contracts\/sesiones\.json.*\naviso al 70 % \(84K orquestador \/ 42K subsesión\); a 120K\/60K, orden de cerrar/u); // ronda 9: la línea de topes
   assert.ok(t.includes(`--sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`));
   assert.match(t, /sin `--sesiones` no se detecta ninguna/u);
 });

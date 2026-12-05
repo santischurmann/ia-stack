@@ -79,7 +79,7 @@ test('Plan de Claude en estado.mjs y en la tabla de SKILL.md', () => {
 test('INSTALL, plantilla, sesiones y fases 1, 3 y 8', () => {
   const inst = leer('INSTALL.md');
   assert.match(inst, /en bash/u);
-  assert.match(inst, /120K\/60K.*aviso.*180K.*orden de handoff.*300K.*compactación/u);
+  assert.match(inst, /aviso al 70 %.*120K\/60K.*180K, handoff de respaldo.*300K, compactación/u); // ronda 9
   const plantilla = leer('templates/estado/ESTADO.md');
   assert.match(plantilla, /nombre corto de la función, en minúsculas y con guiones; ej\.: login-google/u);
   assert.match(plantilla, /la app de Claude/u);

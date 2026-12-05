@@ -1,7 +1,7 @@
 # Instalar IA Stack
 
-Necesitás Claude Code (o Codex), Git, Node 20 o más y bash (Git Bash en Windows), que corre los
-hooks. Para el instalador y para el control que frena el código escrito antes de ver fallar su test sirve bash o PowerShell.
+Necesitás Claude Code (o Codex), Git, Node 20 o más y bash (Git Bash en Windows).
+El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, necesitan bash.
 
 ## Instalación en un proyecto
 
@@ -60,7 +60,8 @@ Sin `--sesion-activa` o con `ninguna` el script se frena y avisa: prendé una de
 
 ## Ventana de 300K y hooks de contexto
 
-Orden de los topes: 120K/60K de mensajes = aviso de relevo; 180K = orden de handoff; 300K de ventana = compactación.
+Topes, sobre mensajes salvo la ventana (`contracts/model-routing.json` § contexto):
+aviso al 70 % (84K orquestador / 42K subsesión); a 120K/60K, orden de cerrar; 180K, handoff de respaldo; 300K, compactación.
 
 Toda sesión abierta en un proyecto instalado trabaja con una ventana de 300.000 tokens como máximo y compacta apenas se llena
 (`contracts/model-routing.json` § contexto). Una sesión anidada también, pero sólo si la app le
@@ -69,9 +70,9 @@ pasa esa variable. Al instalar, el instalador corre `ventana.mjs aplicar`:
 `.claude/settings.local.json` (el local, no el compartido); cada hook se registra sólo si su archivo está en el runtime:
 - `"env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000" }`: Claude Code compacta ahí. Un valor
   válido más chico (desde 100000) se respeta.
-- Un hook `UserPromptSubmit` con `context-guard.mjs`: avisa el relevo al 70 % del tope (orquestador
-  120K, subsesión 60K, sobre mensajes) y ordena cerrar al llegar. De respaldo, a los 180.000 tokens
-  de mensajes ordena escribir el handoff en `.ia-stack/handoffs/ULTIMO.md`
+- Un hook `UserPromptSubmit` con `context-guard.mjs`: da el aviso, la orden de cerrar y la de
+  handoff de respaldo con los topes de arriba; el handoff va a
+  `.ia-stack/handoffs/ULTIMO.md`
   (plantilla `templates/estado/HANDOFF.md`, hasta 40 líneas). Una subsesión fija `IA_STACK_ROL=subsesion`.
 - Un hook `SessionStart` con matcher `compact` y `handoff.mjs mostrar`: después de compactar, el
   handoff vuelve al contexto.
@@ -91,7 +92,7 @@ del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un te
 estricto, el instalador avisa `ventana no aplicada` y sigue. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
-en un subagente sólo cubre la variable. Los hooks corren con bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
+en un subagente sólo cubre la variable. El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, necesitan bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
 proyecto instalado, la variable se fija a mano en el `settings.json` propio. Los scripts de contexto salen
 siempre con 0 y no cierran la sesión solos.
 - **Codex:** `model_auto_compact_token_limit = 300000` y `model_reasoning_effort = "medium"` en `config.toml`, a mano.

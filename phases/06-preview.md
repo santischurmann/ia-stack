@@ -19,7 +19,7 @@ aprobación.
    - volver a la especificación (5) o al pedido (1);
    - cortar el proyecto.
 5. En tamaño grande, corré el panel EGM sobre el preview (`skills/brainstorm-egm.md`) y
-   registrá cada ronda con `node scripts/metricas.mjs egm --pieza preview ...`.
+   registrá cada ronda con `node scripts/metricas.mjs egm --pieza preview ...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
 6. Cada ronda extra de preview es retrabajo: `node scripts/leccion.mjs anotar
    --tipo retrabajo --sintoma <t> --causa <t> --archivo <ruta>` la anota.
 7. Pedí la aprobación 4: que la persona escriba **«apruebo preview v1»** (cada ronda con cambios sube la versión: v1, v2, v3).
