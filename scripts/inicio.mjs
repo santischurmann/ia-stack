@@ -11,7 +11,7 @@
 // Tope total: 9.500 caracteres. Claude Code corta en 10.000 caracteres lo que un hook suma al contexto; el margen
 // evita ese corte. Si se pasa, se recorta la fase (si ESTADO.md solo ya no entra, se recorta ESTADO.md y el aviso lo dice) y el aviso va en la primera línea,
 // también cuando la fase no se pudo deducir.
-// Sin `.ia-stack/` no imprime nada.
+// Sin ESTADO.md o sin fase deducible suma «proyecto nuevo: seguí phases/00-arranque.md». Sin `.ia-stack/` no imprime nada.
 //
 // LÍMITES HONESTOS: cuenta unidades UTF-16 (String.length); el límite de 10.000 es del host y puede cambiar. Deduce la fase por el primer
 // número de la línea de `## Fase`; si no hay número o no existe el archivo, lo dice y sigue.
@@ -47,7 +47,7 @@ export function contexto(proyecto) {
   let cabeza = 'OBLIGATORIO: este proyecto sigue el protocolo IA Stack. Antes de actuar, leé `.ia-stack/runtime/SKILL.md` y seguilo. En este proyecto, las rutas `scripts/`, `templates/`, `contracts/`, `skills/` y `phases/` de las fases están en `.ia-stack/runtime/`.\n\n';
   cabeza += estado === null ? '## ESTADO.md\n\n(sin ESTADO.md)\n\n' : `## ESTADO.md\n\n${estado.trimEnd()}\n\n`;
   if (ruta === null) {
-    const texto = `${cabeza}## Fase en curso: no se pudo deducir\n`;
+    const texto = `${cabeza}## Fase en curso: no se pudo deducir\n\nproyecto nuevo: seguí phases/00-arranque.md\n`;
     return texto.length <= TOPE_CARACTERES ? texto : AVISO_SIN_FASE + recortar(texto, TOPE_CARACTERES - AVISO_SIN_FASE.length);
   }
   cabeza += '## Fase en curso\n\n';

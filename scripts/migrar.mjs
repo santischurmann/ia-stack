@@ -42,9 +42,9 @@ export function armarEstado(texto) {
   const indicesDe = (re) => lineas.map((l, i) => (re.test(l) ? i : -1)).filter((i) => i >= 0);
 
   // Fase: el último renglón que habla de una fase, sin viñeta, primero; después el slug (parseEstado
-  // lo saltea). Goal y Status quedan en el historial.
+  // lo saltea). Los títulos `#` no cuentan, ni acá ni en Cómo retomar. Goal y Status quedan en el historial.
   const TILDE = /^\s*[-*]\s*\[([ xX])\]\s*(.*)$/u;
-  const progreso = indicesDe(/\b(?:fase|phase)\s*:?\s*\d+/iu).filter((i) => !TILDE.test(lineas[i]) && !lineas[i].startsWith('**'));
+  const progreso = indicesDe(/\b(?:fase|phase)\s*:?\s*\d+/iu).filter((i) => !TILDE.test(lineas[i]) && !lineas[i].startsWith('**') && !lineas[i].startsWith('#'));
   const ultimaFase = tomar(progreso.slice(-1)).map((l) => l.replace(/^\s*[-*]\s*/u, ''));
   const fase = [...ultimaFase, ...tomar(indicesDe(/^\*\*Feature slug:\*\*/u).slice(0, 1))];
 
@@ -62,7 +62,7 @@ export function armarEstado(texto) {
       .map((l, k) => (l.trim() === '' || usadas.has(inicio + 1 + k) ? -1 : inicio + 1 + k)).filter((i) => i >= 0);
     retomar = tomar(indices.slice(0, 12));
   } else {
-    const ultimas = lineas.map((l, i) => (l.trim() === '' || usadas.has(i) ? -1 : i)).filter((i) => i >= 0).slice(-8);
+    const ultimas = lineas.map((l, i) => (l.trim() === '' || l.startsWith('#') || usadas.has(i) ? -1 : i)).filter((i) => i >= 0).slice(-8);
     retomar = tomar(ultimas);
   }
 

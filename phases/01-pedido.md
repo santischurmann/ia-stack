@@ -33,6 +33,7 @@ los criterios con el mismo detalle que llevaría una spec.
 Aprobación 1, registrada en `APROBACIONES.md`. No hay script que frene acá.
 Chico con cambio visible: mostrá un boceto, pedí **«apruebo boceto v1»** y declaralo en el campo
 `preview` de la tarea en `docs/tasks.json` (valor `boceto`; el archivo se crea en ese momento desde `templates/tasks.json`). Sin eso la fase 7 no arranca.
+Sin hook: `node scripts/aprobar.mjs registrar --tipo boceto --ref v1 --texto "…"`.
 
 ## Modelo
 Sesión principal. Nada se delega: la conversación con la persona no se reparte.

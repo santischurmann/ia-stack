@@ -22,7 +22,7 @@ aprobación.
    registrá cada ronda con `node scripts/metricas.mjs egm --pieza preview ...`.
 6. Cada ronda extra de preview es retrabajo: `node scripts/leccion.mjs anotar
    --tipo retrabajo --sintoma <t> --causa <t> --archivo <ruta>` la anota.
-7. Pedí la aprobación 4: que la persona escriba **«apruebo preview v1»** (v2 si hubo otra versión).
+7. Pedí la aprobación 4: que la persona escriba **«apruebo preview v1»** (cada ronda con cambios sube la versión: v1, v2, v3).
    El hook `node scripts/aprobar.mjs hook` la registra. Sin hook: `node scripts/aprobar.mjs registrar
    --tipo preview --ref v1 --texto "<lo que escribió>"`.
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.

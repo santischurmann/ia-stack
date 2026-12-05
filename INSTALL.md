@@ -27,8 +27,8 @@ El instalador escribe tres cosas:
 3. Un runtime autocontenido en `<proyecto>/.ia-stack/runtime/`, con `SKILL.md`, `phases/`,
    `skills/`, `contracts/`, `scripts/` y `templates/`.
 
-Además crea `.ia-stack/` con los archivos de estado (`ESTADO.md` y las plantillas de
-`templates/estado/`) y agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
+Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handoffs/`) y copia ahí los archivos de
+`templates/estado/`: `APROBACIONES.md`, `ESTADO.md`, `HANDOFF.md` y `LECCIONES.md`, y agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
 `.gitignore` del proyecto. El resto de `.ia-stack/` se versiona.
 
 ## Después
@@ -37,7 +37,7 @@ Además crea `.ia-stack/` con los archivos de estado (`ESTADO.md` y las plantill
    `aprobar.mjs registrar`; el del gate 1 no tiene reemplazo.
 2. Reiniciá Claude Code.
 3. Abrí el proyecto.
-4. Mandá cualquier mensaje: el hook arranca la fase 0 (`/ia-stack` es opcional).
+4. Mandá cualquier mensaje: al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0 (`/ia-stack` es opcional).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo

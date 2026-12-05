@@ -17,7 +17,7 @@
 
 ## Plan de Claude
 
-<!-- free | pro | max | team | api (contracts/planes.json); lo anota la fase 0 si la app de Claude no lo informa -->
+<!-- free | pro | max | team | api (contracts/planes.json); lo anota la fase 0 si la app de Claude no lo informa: cupo «desconocido» y la sección está vacía -->
 
 ## Cola
 

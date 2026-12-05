@@ -23,7 +23,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
 3. Antes del primer rojo, corré `node scripts/verify-aprobacion-humana.mjs tareas docs/tasks.json
    .ia-stack/APROBACIONES.md`. Mira todas las tareas: frena si una visible no tiene pieza aprobada o si
    una de alto requisito no tiene el EGM de `plan-<id>` convergido. Si `ESTADO.md` no declara el tamaño, sumá
-   `--tamano <chico|medio|grande>`. La ronda de 5 pasos no la verifica ningún script.
+   `--tamano <chico|medio|grande>`. La ronda de brainstormings (5 pasos de `skills/brainstorm-egm.md`) no la verifica ningún script.
 4. Agrupá las tareas. Cada grupo puede ir a una subsesión con un encargo (`skills/encargo.md`),
    revisado con `node scripts/verify-brief-size.mjs check <encargo.md>`.
 5. Por cada tarea seguí el orden de `skills/tdd.md`: rojo, verde, bordes, limpio, alcance y commit local.

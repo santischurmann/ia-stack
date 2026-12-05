@@ -6,7 +6,7 @@ usar hoy sin romper nada.
 
 ## Entra
 - `docs/pedido.md` y, en tamaño grande, `docs/caio.md`.
-- En tamaño medio corre sólo el radar de versiones (pasos 3 a 5), y `docs/research.md` lleva sólo
+- En tamaño medio corre sólo el radar de versiones (pasos 3 a 7), y `docs/research.md` lleva sólo
   la sección «stack y versiones».
 
 ## Pasos
