@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Ideas adaptadas de Hainrixz/cyber-neo (MIT), mukul975/Anthropic-Cybersecurity-Skills (Apache-2.0), cloudflare/security-audit-skill (MIT) y msitarzewski/agency-agents (MIT); código propio.
 // Self-contained security floor for Phase 6.2. It scans the actual release surface: merge-base
 // delta plus staged, unstaged, and untracked files. It deliberately redacts secret values.
 //
@@ -7,16 +8,33 @@
 // limit of that second half: the scanner only reads files in the delta, so an acceptance whose
 // file was never scanned is left alone instead of reported stale — the gate cannot prove or
 // disprove a finding it never had the chance to see.
+//
+// Usage: verify-security-baseline.mjs check [--base <rev>] [--baseline <file>] [--history <rev>]
+//   --history <rev> also scans the lines ADDED by every commit in <rev>..HEAD, one commit at a
+//   time: a secret committed and deleted later in the same range still travels in the push.
+// Exit: 0 no blocking finding (Medium ones are printed as AVISO) · 1 Critical/High, stale
+//   acceptance or unreadable surface · 2 invalid usage.
+//
+// LO QUE NO CUBRE: dependencias con CVE (eso es verify-deps.mjs), flujo de datos entre archivos,
+// autenticación, lógica de negocio, el historial fuera de <rev>..HEAD, archivos nuevos vacíos o
+// binarios en el historial, un `_KEY` público a secas (las claves de mapas son públicas a
+// propósito), RLS de tablas creadas en otro archivo, y lockfiles de gestores que no son npm, pnpm,
+// yarn ni bun. Un valor de relleno real-pero-desafortunado (con `xxx`, `example` o `changeme`
+// adentro) se calla: es el costo de no gritar sobre cada `.env.example`.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, realpathSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, posix as posixPath, relative, resolve, sep } from 'node:path';
 import { mismoSchema } from './schema-compat.mjs';
 
-export const USAGE = 'usage: verify-security-baseline.mjs check [--base <git-revision>] [--baseline <file>]';
+export const USAGE = 'usage: verify-security-baseline.mjs check [--base <git-revision>] [--baseline <file>] [--history <git-revision>]';
 const CODE_OR_MANIFEST = /\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php|cs|kt|swift|sql|ya?ml|json)$/iu;
-const SENSITIVE_ARTIFACT = /(?:^|\/)(?:\.env(?:\.|$)|id_rsa|[^/]+\.(?:pem|key))$/iu;
+// `.env` y cualquier `.env.<entorno>`: la versión anterior sólo agarraba `.env` exacto.
+const SENSITIVE_ARTIFACT = /(?:^|\/)(?:\.env(?:\.[^/]+)?|id_rsa|[^/]+\.(?:pem|key))$/iu;
+// Plantillas que se versionan a propósito para documentar qué variables hacen falta: no son el .env.
+const ENV_TEMPLATE = /(?:^|\/)\.env\.(?:example|sample|template)$/iu;
+const ENV_FILE = /(?:^|\/)\.env(?:\.[^/]*)?$/iu;
 // Backtick included alongside `'`/`"`: a credential-shaped value assigned via a template
 // literal (with or without `${}` interpolation mixed into literal text) is just as much a
 // hardcoded secret as one in a plain string — found evading this exact detector during the
@@ -28,7 +46,7 @@ const SENSITIVE_ARTIFACT = /(?:^|\/)(?:\.env(?:\.|$)|id_rsa|[^/]+\.(?:pem|key))$
 // el parche no agrega un solo hallazgo nuevo -- cero falsos positivos sobre el arbol real -- y cierra
 // el hueco. Los benignos siguen callados: valor vacio, referencia a process.env, nulo, y por debajo
 // del largo minimo.
-const SECRET_ASSIGNMENT = /(?:api[_-]?key|secret|password|token|private[_-]?key)["']?\s*[:=]\s*(['"`])(?=.{8,})/iu;
+const SECRET_ASSIGNMENT = /(?:api[_-]?key|secret|password|token|private[_-]?key)["']?\s*[:=]\s*(['"`])(?=.{8,})/giu;
 // Sin comillas: la forma de un archivo .env, que es donde mas viven las credenciales de verdad.
 // Un `.env.production` con `DATABASE_PASSWORD=supersecreto` pasaba en verde porque el detector de
 // arriba exige una comilla despues del `=`. Reproducido atacando este mismo gate.
@@ -36,8 +54,8 @@ const SECRET_ASSIGNMENT = /(?:api[_-]?key|secret|password|token|private[_-]?key)
 // para no disparar sobre una asignacion vacia, sobre un valor nulo, ni sobre una referencia a otra
 // variable. El ejemplo no se escribe literal aca a proposito: este gate se escanea a si mismo, y
 // una comilla pegada al signo igual dispara el detector de arriba (convencion del repo).
-const UNQUOTED_SECRET = /(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|access[_-]?key|secret[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*[A-Za-z0-9_+\/.=-]{12,}\s*$/imu;
-const AWS_KEY = /AKIA[0-9A-Z]{16}/u;
+const UNQUOTED_SECRET = /(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|access[_-]?key|secret[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*([A-Za-z0-9_+\/.=-]{12,})\s*$/gimu;
+const AWS_KEY = /AKIA[0-9A-Z]{16}/gu;
 const PRIVATE_KEY = /-----BEGIN(?: [A-Z0-9]+)? PRIVATE KEY-----/u;
 // A bare BEGIN header quoted in prose (documentation describing what a redactor looks for,
 // a code comment, a security writeup) is not real key material — a real PEM block always has a
@@ -59,13 +77,48 @@ const PRIVATE_KEY = /-----BEGIN(?: [A-Z0-9]+)? PRIVATE KEY-----/u;
 const PRIVATE_KEY_BODY_LINE = /^(?=[A-Za-z0-9+/=]{20,}$)(?=[\s\S]*[G-Zg-z+/=])[A-Za-z0-9+/=]{20,}$/u;
 const PRIVATE_KEY_END = /-----END(?: [A-Z0-9]+)? PRIVATE KEY-----/u;
 const PRIVATE_KEY_CONTEXT_WINDOW = 2000;
+// Relleno de documentación: no es un secreto. `xxx` va en minúscula o mayúscula, no mezclado, para
+// que una clave real al azar casi nunca lo contenga.
+const PLACEHOLDER = /change[_-]?me|example|placeholder|^<[^<>]*>$/iu;
+const FILLER_X = /xxx|XXX/u;
+// En una URL de base de datos, además, una referencia a variable o la palabra de ejemplo.
+const DB_FILLER = /^(?:\$|\{\{|%\()|^(?:pass(?:word)?|secret)$/iu;
+const whole = (match) => match[0];
 const KNOWN_SECRET_SHAPES = [
-  ['github-token', /gh(?:p|o|u|s|r)_[A-Za-z0-9_]{20,}/u],
-  ['github-fine-grained-token', /github_pat_[A-Za-z0-9_]{20,}/u],
-  ['anthropic-api-key', /sk-ant-[A-Za-z0-9_-]{20,}/u],
-  ['openai-project-key', /sk-proj-[A-Za-z0-9_-]{20,}/u],
-  ['stripe-live-secret', /sk_live_[A-Za-z0-9]{20,}/u],
+  ['github-token', /gh(?:p|o|u|s|r)_[A-Za-z0-9_]{20,}/gu, whole],
+  ['github-fine-grained-token', /github_pat_[A-Za-z0-9_]{20,}/gu, whole],
+  ['anthropic-api-key', /sk-ant-[A-Za-z0-9_-]{20,}/gu, whole],
+  ['openai-project-key', /sk-proj-[A-Za-z0-9_-]{20,}/gu, whole],
+  ['stripe-live-secret', /sk_live_[A-Za-z0-9]{20,}/gu, whole],
+  ['stripe-live-restricted', /rk_live_[A-Za-z0-9]{20,}/gu, whole],
+  ['slack-token', /xox[abposr]-[A-Za-z0-9-]{10,}/gu, whole],
+  ['google-api-key', /AIza[0-9A-Za-z_-]{35}/gu, whole],
+  ['gitlab-token', /glpat-[A-Za-z0-9_-]{20,}/gu, whole],
+  ['npm-token', /npm_[A-Za-z0-9]{36}/gu, whole],
+  ['sendgrid-api-key', /SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/gu, whole],
+  ['database-url-password', /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver):\/\/[^:/\s@]+:([^@/\s]+)@/giu,
+    (match) => (DB_FILLER.test(match[1]) ? '' : match[1])],
 ];
+// Lo que el historial informa: sólo secretos. La inyección agregada y borrada ya no viaja como código.
+const SECRET_CATEGORIES = new Set(['committed-sensitive-artifact', 'hardcoded-secret', 'aws-access-key', 'private-key-content', ...KNOWN_SECRET_SHAPES.map(([category]) => category)]);
+// Expuesto al cliente: un prefijo que el bundler publica, con un nombre que dice secreto.
+const PUBLIC_SECRET_NAME = /\b(?:NEXT_PUBLIC|VITE|EXPO_PUBLIC)_[A-Z0-9_]*(?:SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|TOKEN)[A-Z0-9_]*/u;
+const SERVICE_ROLE = /service_role/iu;
+const FRONTEND_FILE = /(?:^|\/)(?:app|pages|components|hooks|public)\/(?:[^/]+\/)*[^/]+\.(?:tsx?|jsx?|mjs|vue|svelte)$/u;
+const SERVER_FILE = /(?:^|\/)api\/|\.server\.[^/]+$/u;
+// Cadena de suministro.
+const PACKAGE_JSON = /(?:^|\/)package\.json$/u;
+const INSTALL_HOOKS = ['preinstall', 'install', 'postinstall'];
+const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+const RISKY_SPEC = /^(?:git\+|git:|https?:|file:|\*$|latest$)/iu;
+const LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
+const CI_INSTALL = /^[^#\n]*\b(?:(?:npm|pnpm)\s+(?:install|i)\b|yarn(?:\s+install)?(?=\s*(?:$|&&|;|\|)))[^\n]*$/gmu;
+const CI_INSTALL_OK = /--frozen-lockfile|--immutable|\s-g\b|--global/u;
+// RLS de Postgres/Supabase.
+const SQL_FILE = /\.sql$/iu;
+const OPEN_POLICY = /\busing\s*\(\s*true\s*\)/iu;
+const CREATE_TABLE = /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)/giu;
+const ENABLE_RLS = /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+enable\s+row\s+level\s+security/giu;
 const WORKFLOW = /(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/iu;
 const SHA_PIN = /^[0-9a-f]{40}$/iu;
 export const MAX_SCANNABLE_BYTES = 1024 * 1024;
@@ -79,7 +132,10 @@ const SQL_TERMS = ['SEL' + 'ECT', 'INS' + 'ERT', 'UPD' + 'ATE', 'DEL' + 'ETE'].j
 // different quoted flag used to match with no lookahead. Real string-built SQL never continues a
 // keyword straight into a hyphen; it's followed by a space and more query text instead. See
 // tests/verify-security-baseline.test.mjs for the regression this closes.
-const INJECTION = new RegExp(`(?:\\b${DYNAMIC_TERMS[0]}\\s*\\(|\\b${DYNAMIC_TERMS[1]}\\s*\\(|${DYNAMIC_TERMS[2]}\\s*\\(|\\b${DYNAMIC_TERMS[3]}\\s*\\(|\\b(?:new\\s+)?${DYNAMIC_TERMS[4]}\\s*\\(|(?:${SQL_TERMS})\\b(?!-)[^\\n]*\\+)`, 'iu');
+// `(?<!\.)` delante del segundo término: `x.<término>(` es un método (RegExp, drivers de base), no
+// lanzar un comando. Medido sobre este repositorio: 10 de 10 aciertos eran `PATRON.<término>(texto)`.
+// La forma del módulo de procesos sigue cubierta por el tercer término, y la llamada suelta también.
+const INJECTION = new RegExp(`(?:\\b${DYNAMIC_TERMS[0]}\\s*\\(|(?<!\\.)\\b${DYNAMIC_TERMS[1]}\\s*\\(|${DYNAMIC_TERMS[2]}\\s*\\(|\\b${DYNAMIC_TERMS[3]}\\s*\\(|\\b(?:new\\s+)?${DYNAMIC_TERMS[4]}\\s*\\(|(?:${SQL_TERMS})\\b(?!-)[^\\n]*\\+)`, 'iu');
 const TEMPLATE_SQL = new RegExp(`(?:${SQL_TERMS})\\b[^\\n\\x60]*\\$\\{`, 'iu');
 // Locates the START of the assigned value after an HTML sink; the value itself is then read by
 // extractAssignmentValue below with a quote-aware scanner, not by regex capture — a regex
@@ -217,6 +273,9 @@ function workflowFindings(path, content) {
   }
   const expressionRun = expressionRunIndex(content);
   if (expressionRun >= 0) findings.push(finding('high', 'ci-expression-in-run', path, content, expressionRun, 'untrusted github.event data is interpolated directly into a shell run step'));
+  // Una instalación que puede reescribir el lockfile instala en CI algo distinto de lo revisado.
+  const install = [...content.matchAll(CI_INSTALL)].find((match) => !CI_INSTALL_OK.test(match[0]));
+  if (install) findings.push(finding('medium', 'supply-chain-ci-install', path, content, install.index, 'dependency install in CI does not use npm ci or --frozen-lockfile'));
   return findings;
 }
 
@@ -299,26 +358,101 @@ function privateKeyIndex(content) {
   return PRIVATE_KEY_END.test(window) || hasConsecutiveBase64BodyLines(window) ? start : -1;
 }
 
+function isPlaceholder(value) {
+  return value.trim() === '' || PLACEHOLDER.test(value) || FILLER_X.test(value);
+}
+
+/** Index of the first match whose value is not documentation filler, or -1. */
+function firstRealSecret(content, pattern, valueOf) {
+  const match = [...content.matchAll(pattern)].find((candidate) => !isPlaceholder(valueOf(candidate, content)));
+  return match ? match.index : -1;
+}
+
+/** The quoted value after a SECRET_ASSIGNMENT match: up to its closing quote or the end of the line. */
+function quotedValue(match, content) {
+  const rest = /^[^\n]*/u.exec(content.slice(match.index + match[0].length))[0];
+  const close = rest.indexOf(match[1]);
+  return close < 0 ? rest : rest.slice(0, close);
+}
+
+const isObject = (value) => Object.prototype.toString.call(value) === '[object Object]';
+
+function parseJsonObject(content) {
+  try {
+    const parsed = JSON.parse(content);
+    return isObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lo que entra al build sin revisión ni versión inmutable: hooks de instalación y specs sueltas. */
+function manifestFindings(path, content) {
+  const manifest = PACKAGE_JSON.test(path) ? parseJsonObject(content) : null;
+  if (!manifest) return [];
+  const findings = [];
+  const at = (name) => Math.max(0, content.indexOf(`"${name}"`));
+  const scripts = isObject(manifest.scripts) ? manifest.scripts : {};
+  for (const hook of INSTALL_HOOKS.filter((name) => typeof scripts[name] === 'string')) {
+    findings.push(finding('medium', 'supply-chain-manifest', path, content, at(hook), `package.json runs a ${hook} script at install time`));
+  }
+  for (const section of DEPENDENCY_SECTIONS.filter((name) => isObject(manifest[name]))) {
+    for (const [name, spec] of Object.entries(manifest[section])) {
+      if (RISKY_SPEC.test(String(spec).trim())) {
+        findings.push(finding('medium', 'supply-chain-manifest', path, content, at(name), `dependency ${name}@${spec} is not pinned to a registry version`));
+      }
+    }
+  }
+  return findings;
+}
+
+const tableName = (raw) => raw.replaceAll('"', '').toLowerCase().replace(/^public\./u, '');
+
+function rlsFindings(path, content) {
+  if (!SQL_FILE.test(path)) return [];
+  const findings = [];
+  const open = content.search(OPEN_POLICY);
+  if (open >= 0) findings.push(finding('high', 'rls-open-policy', path, content, open, 'row level security policy USING (true) lets every row through'));
+  const enabled = new Set([...content.matchAll(ENABLE_RLS)].map((match) => tableName(match[1])));
+  for (const match of content.matchAll(CREATE_TABLE)) {
+    if (!enabled.has(tableName(match[1]))) {
+      findings.push(finding('medium', 'rls-not-enabled', path, content, match.index, `table ${tableName(match[1])} is created without ENABLE ROW LEVEL SECURITY in the same file`));
+    }
+  }
+  return findings;
+}
+
+function clientExposureFindings(path, content) {
+  const findings = [];
+  const publicName = CODE_OR_MANIFEST.test(path) || ENV_FILE.test(path) ? content.search(PUBLIC_SECRET_NAME) : -1;
+  if (publicName >= 0) findings.push(finding('high', 'client-exposed-secret', path, content, publicName, 'a secret-named variable carries a prefix the bundler publishes to the browser'));
+  const serviceRole = FRONTEND_FILE.test(path) && !SERVER_FILE.test(path) ? content.search(SERVICE_ROLE) : -1;
+  if (serviceRole >= 0) findings.push(finding('high', 'client-exposed-secret', path, content, serviceRole, 'service_role key referenced from frontend code'));
+  return findings;
+}
+
 export function scanFile(path, content) {
   const findings = [];
-  if (SENSITIVE_ARTIFACT.test(path)) {
+  if (SENSITIVE_ARTIFACT.test(path) && !ENV_TEMPLATE.test(path)) {
     findings.push(finding('critical', 'committed-sensitive-artifact', path, content, 0, 'sensitive artifact path (value redacted)'));
   }
   // Credentials and private keys leak through prose as often as source code (README, release
   // notes, copied logs). Scan every regular release file for those shapes; keep executable
   // injection patterns scoped to code/manifests to avoid treating ordinary prose as code.
-  const secret = content.search(SECRET_ASSIGNMENT);
+  // A leaked credential is already burned: rotate it at the provider, deleting it is not enough.
+  const secret = firstRealSecret(content, SECRET_ASSIGNMENT, quotedValue);
   if (secret >= 0) findings.push(finding('critical', 'hardcoded-secret', path, content, secret, 'credential-like assignment (value redacted)'));
-  const unquoted = content.search(UNQUOTED_SECRET);
+  const unquoted = firstRealSecret(content, UNQUOTED_SECRET, (match) => match[1]);
   if (unquoted >= 0) findings.push(finding('critical', 'hardcoded-secret', path, content, unquoted, 'credential-like assignment (value redacted)'));
-  const aws = content.search(AWS_KEY);
+  const aws = firstRealSecret(content, AWS_KEY, whole);
   if (aws >= 0) findings.push(finding('critical', 'aws-access-key', path, content, aws, 'AWS access-key shape (value redacted)'));
   const privateKey = privateKeyIndex(content);
   if (privateKey >= 0) findings.push(finding('critical', 'private-key-content', path, content, privateKey, 'private-key material (value redacted)'));
-  for (const [category, pattern] of KNOWN_SECRET_SHAPES) {
-    const index = content.search(pattern);
+  for (const [category, pattern, valueOf] of KNOWN_SECRET_SHAPES) {
+    const index = firstRealSecret(content, pattern, valueOf);
     if (index >= 0) findings.push(finding('critical', category, path, content, index, 'provider credential shape (value redacted)'));
   }
+  findings.push(...clientExposureFindings(path, content));
   if (!CODE_OR_MANIFEST.test(path)) return findings;
   const injection = content.search(INJECTION);
   if (injection >= 0) findings.push(finding('high', 'injection-surface', path, content, injection, 'dynamic execution or string-built SQL'));
@@ -327,7 +461,98 @@ export function scanFile(path, content) {
   const htmlSink = htmlSinkIndex(content);
   if (htmlSink >= 0) findings.push(finding('high', 'html-injection-surface', path, content, htmlSink, 'dynamic data reaches an HTML sink'));
   findings.push(...workflowFindings(path, content));
+  findings.push(...manifestFindings(path, content));
+  findings.push(...rlsFindings(path, content));
   return findings;
+}
+
+function gitIgnored(cwd, path) {
+  try {
+    execFileSync('git', ['-C', cwd, 'check-ignore', '-q', '--no-index', path], { stdio: 'ignore' });
+    return true;
+  } catch (error) {
+    if (error.status === 1) return false;
+    throw error;
+  }
+}
+
+function ancestors(dir) {
+  const out = [dir];
+  let current = dir;
+  while (current !== '.') {
+    current = posixPath.dirname(current);
+    out.push(current);
+  }
+  return out;
+}
+
+const dependencyCount = (value) => (isObject(value) ? Object.keys(value).length : 0);
+
+/**
+ * Un package.json con dependencias y sin lockfile (en su carpeta o en una superior, por los
+ * workspaces), o con el lockfile ignorado por git, instala lo que el registro diga ese día.
+ */
+export function lockfileFindings({ cwd = '.', files, exists = (path) => existsSync(resolve(cwd, path)), read = (path) => readFileSync(resolve(cwd, path), 'utf8'), isIgnored = (path) => gitIgnored(cwd, path) }) {
+  const touched = files.filter((path) => PACKAGE_JSON.test(path) || LOCKFILES.includes(posixPath.basename(path)));
+  const findings = [];
+  for (const dir of [...new Set(touched.map((path) => posixPath.dirname(path)))]) {
+    const manifestPath = posixPath.join(dir, 'package.json');
+    const manifest = exists(manifestPath) ? parseJsonObject(read(manifestPath)) : null;
+    if (!manifest || DEPENDENCY_SECTIONS.every((section) => dependencyCount(manifest[section]) === 0)) continue;
+    const lockfile = ancestors(dir).flatMap((base) => LOCKFILES.map((name) => posixPath.join(base, name))).find((path) => exists(path));
+    if (!lockfile) {
+      findings.push(finding('high', 'supply-chain-lockfile', manifestPath, '', 0, 'package.json declares dependencies but no lockfile pins them'));
+    } else if (isIgnored(lockfile)) {
+      findings.push(finding('high', 'supply-chain-lockfile', manifestPath, '', 0, `lockfile ${lockfile} is ignored by git, so the pinned versions never ship`));
+    }
+  }
+  return findings;
+}
+
+const HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/u;
+
+/** Added lines per path, placed at their real line numbers so locations stay true. */
+function addedLinesByPath(lines) {
+  const added = new Map();
+  let path = null;
+  let line = 0;
+  let header = false;
+  for (const text of lines) {
+    if (text.startsWith('diff --git ')) {
+      header = true;
+      path = null;
+    } else if (header && text.startsWith('+++ ')) {
+      path = text === '+++ /dev/null' ? null : text.slice('+++ b/'.length).replace(/\t$/u, '');
+    } else if (HUNK.test(text)) {
+      header = false;
+      line = Number(HUNK.exec(text)[1]);
+    } else if (!header && path !== null && text.startsWith('+')) {
+      if (!added.has(path)) added.set(path, []);
+      added.get(path)[line - 1] = text.slice(1);
+      line += 1;
+    }
+  }
+  return added;
+}
+
+/**
+ * Escanea lo que cada commit de <base>..HEAD AGREGÓ, de a un commit. El estado final no alcanza: un
+ * secreto commiteado y borrado después viaja igual en el push. Sólo se informan secretos.
+ */
+export function historyFindings({ cwd = '.', base, gitRun = git }) {
+  const log = gitRun(['-c', 'core.quotePath=false', 'log', '-p', '--reverse', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--format=%x00commit %H', `${base}..HEAD`], cwd);
+  const chunks = log.split('\0commit ').slice(1);
+  const findings = [];
+  for (const chunk of chunks) {
+    const [sha, ...lines] = chunk.split('\n');
+    for (const [path, added] of addedLinesByPath(lines)) {
+      const content = Array.from(added, (text) => text ?? '').join('\n');
+      for (const item of scanFile(path, content).filter((candidate) => SECRET_CATEGORIES.has(candidate.category))) {
+        findings.push({ severity: 'critical', category: 'secret-in-history', location: item.location, evidence: `${item.category} added in commit ${sha.slice(0, 12)} (value redacted)` });
+      }
+    }
+  }
+  return { commits: chunks.length, findings };
 }
 
 export function isProjectRelativePath(path, cwd = '.') {
@@ -509,18 +734,18 @@ export function readSecurityBaseline(read) {
  */
 function parseArgs(args) {
   if (args[0] !== 'check') return null;
-  const parsed = { base: 'HEAD', baseline: null };
+  const parsed = { base: 'HEAD', baseline: null, history: null };
+  const keys = { '--base': 'base', '--baseline': 'baseline', '--history': 'history' };
   const given = new Set();
   let index = 1;
   while (index < args.length) {
     const flag = args[index];
     const value = args[index + 1];
-    if (flag !== '--base' && flag !== '--baseline') return null;
+    if (!Object.hasOwn(keys, flag)) return null;
     if (given.has(flag)) return null;
     given.add(flag);
     if (typeof value !== 'string' || value.trim() === '') return null;
-    if (flag === '--base') parsed.base = value;
-    else parsed.baseline = value;
+    parsed[keys[flag]] = value;
     index += 2;
   }
   return parsed;
@@ -551,8 +776,15 @@ export function main(args = process.argv.slice(2), options = {}) {
     return 1;
   }
   let report;
+  let historyCommits = 0;
   try {
     report = scanChangedFiles({ cwd, base: parsed.base });
+    report.findings.push(...lockfileFindings({ cwd, files: report.files }));
+    if (parsed.history !== null) {
+      const history = historyFindings({ cwd, base: parsed.history });
+      historyCommits = history.commits;
+      report.findings.push(...history.findings);
+    }
   } catch (error) {
     writeError(`REJECTED: unable to collect the release surface: ${error.message}`);
     return 1;
@@ -566,17 +798,21 @@ export function main(args = process.argv.slice(2), options = {}) {
   for (const item of blocking) {
     writeError(`${item.severity.toUpperCase()} ${item.category} ${item.location} — ${item.evidence}`);
   }
+  for (const item of report.findings.filter((candidate) => candidate.severity === 'medium')) {
+    write(`AVISO MEDIUM ${item.category} ${item.location} — ${item.evidence}`);
+  }
   if (blocking.length > 0) writeError(`REJECTED: ${blocking.length} blocking security finding(s) across ${report.scanned.length} live changed file(s).`);
   if (stale.length > 0) writeError(`REJECTED: ${stale.length} security baseline entry(ies) match no live finding in a scanned file: ${stale.map((entry) => `${entry.path} (${entry.finding_id})`).join(', ')}`);
   if (blocking.length + stale.length > 0) return 1;
   // Escanear cero archivos no es un escaneo. Pasaba con `check` a secas: el --base por omision
   // compara HEAD contra HEAD y el delta queda vacio por construccion, asi que un secreto ya
   // commiteado era invisible y la salida decia OK. Reproducido.
-  if (report.scanned.length === 0) {
+  if (report.scanned.length === 0 && historyCommits === 0) {
     write('VACÍO: no había ningún archivo en la superficie a escanear. Con la base por omisión el delta es vacío por construcción: elegí una con --base para que haya algo que comparar.');
     return 0;
   }
-  write(`OK: security baseline scanned ${report.scanned.length} live changed file(s); no blocking Critical/High findings, ${accepted.length} accepted.`);
+  const history = parsed.history === null ? '' : ` and ${historyCommits} commit(s) of history`;
+  write(`OK: security baseline scanned ${report.scanned.length} live changed file(s)${history}; no blocking Critical/High findings, ${accepted.length} accepted.`);
   return 0;
 }
 

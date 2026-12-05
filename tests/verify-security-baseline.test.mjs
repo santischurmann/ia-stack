@@ -1012,7 +1012,7 @@ test('changedFiles convierte una barra invertida del nombre en "/" y ese archivo
 test('FALSIFICACION · una asignacion de credencial SIN comillas se detecta', () => {
   const casos = [
     'DATABASE_PASSWORD=supersecretpassword123',
-    'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY',
+    'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIK7MDENGbPxRfiCYzQ9vLKEY',
     'api_key = abcdefghijklmnop',
     'TOKEN:  aVeryLongSecretValue123',
   ];
