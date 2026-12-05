@@ -14,11 +14,11 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
 2. Residuos de pruebas, en una sola llamada: `node scripts/limpiar-temporales.mjs listar --borrar --tests <raíz del proyecto>`.
    Muestra cada carpeta y borra sólo las viejas; las que tienen un fuente adentro no se tocan.
    Si sale REJECTED «no se pudo derivar un solo prefijo», no hay nada que limpiar: seguí con el paso 3.
-   Capturas y builds de prueba que creaste, borralos nombrándolos uno por uno. Nunca fuentes ni
-   archivos de la persona.
+   Lo que creaste vos en esta sesión (capturas, builds y demás temporales propios) lo borrás sin preguntar,
+   nombrándolo uno por uno. Nunca fuentes ni archivos de la persona.
 3. Cerrá los procesos y navegadores que abriste, por su PID.
 4. Archivá las subsesiones terminadas. Las «en pausa» no se tocan. Lo pendiente vuelve a la cola.
-5. Pasá a `.ia-stack/historial.md` lo que ya no hace falta en `ESTADO.md`.
+5. Pasá a `.ia-stack/historial.md` (si no existe, crealo) lo que ya no hace falta en `ESTADO.md`.
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
    anotá sólo lo que no se anotó en su fase (buscá en `.ia-stack/LECCIONES.md` la causa y el archivo antes de anotar): `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
    --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0 y pasan a regla con
@@ -31,14 +31,15 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
    línea en `metricas.jsonl`. `--retrabajos <n>` = bloques `· retrabajo` y `--escaladas <n>` = bloques `· escalada`
    de `.ia-stack/LECCIONES.md` con fecha posterior al último `cierre` de `.ia-stack/metricas.jsonl` (el `ts` es ISO 8601 en UTC:
    pasalo a fecha argentina; las del mismo día del último cierre no cuentan, salvo que las hayas anotado en esta sesión; sin `cierre` previo, contá todos).
-9. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva (`CLAUDE.md` o `AGENTS.md`) si la fase 0 la cambió, sin push: `git add .ia-stack CLAUDE.md AGENTS.md` (sólo los que existan) y `git commit`.
-10. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
+9. Reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por `1 · Pedido` (la próxima tarea arranca ahí; así la sesión siguiente no repite el cierre).
+10. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva (`CLAUDE.md` o `AGENTS.md`) si la fase 0 la cambió, sin push: `git add .ia-stack` y, sólo los que la fase 0 modificó (`git status` los muestra modificados), `CLAUDE.md` y `AGENTS.md`; después `git commit`.
+11. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
 
 ## Entrega
 Una línea en `.ia-stack/metricas.jsonl` y `ESTADO.md` listo para que otra sesión retome.
 
 ## Gate
-Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta. Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre.
+Ninguno propio. Si el cierre encuentra algo sin respaldo, no borra: pregunta. Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre, salvo lo que creaste vos en esta sesión (paso 2).
 
 ## Modelo
 Script. Nivel barato para redactar la lección; lo que hace devops (cerrar procesos y sesiones, archivar) va en nivel medio (`contracts/sesiones.json`).

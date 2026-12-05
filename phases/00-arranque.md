@@ -36,7 +36,7 @@ con las herramientas de la app, que te piden permiso.
 5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla (es el único lugar donde se muestran), pero antes de preguntar, descartá las causas que ya tienen una Herida en REGLAS.md: la Herida empieza con la Causa tal cual la mostró `repetidas`, y si la Herida de alguna regla empieza con ese texto, se descarta (una lección promovida sigue en `repetidas` hasta 30 días); redacta Herida, Texto, Detector y Sabotaje, y con el visto bueno corre `node .ia-stack/runtime/scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t>` (un comando nombra el archivo que corre). REJECTED: no escribió nada; corregí el campo que nombra y volvé a correr. AVISO: la regla ya quedó escrita; no vuelvas a correr promover. Corregí a mano el Detector del R-NNN que nombra el aviso (o poné «manual» con OK de la persona) y validá con `verify-lessons.mjs check-reglas`.
    `promover` sólo escribe REGLAS.md: Claude agrega el Texto, con su R-NNN, a `CLAUDE.md`, o a `AGENTS.md` si ese es el que existe; si no existe ninguno, crea `CLAUDE.md`. Si las líneas actuales de la doc viva ≥ N (`Tope de la doc viva: <N> líneas` en REGLAS.md; el tope se mide antes de agregar el Texto, y si existen `CLAUDE.md` y `AGENTS.md`, se usa `CLAUDE.md`), también pregunta qué regla sale (en REGLAS.md queda como historia).
 6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` (texto libre: el modelo de esta sesión, p. ej. `sonnet`) y le dice
-   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
+   a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`). Si encontrás «9 · Cierre» y metricas.jsonl ya tiene la línea `cierre` de ese trabajo, no repitas el cierre: dejá `1 · Pedido`.
 
 ## Entrega
 El script imprime hasta 5 líneas: fase y tamaño, tareas en curso y pendientes, cupo, avisos y
@@ -48,7 +48,7 @@ El control obligatorio n.º 6, cupo y contexto (lista de controles: `SKILL.md` �
 un aviso que corre con cada mensaje tuyo (el hook UserPromptSubmit que deja `ventana.mjs`, con `context-guard.mjs`)
 mide los mensajes (topes por rol en `contracts/model-routing.json` § contexto):
 aviso al 70 % (84K orquestador / 42K subsesión); a 120K/60K, orden de cerrar; 180K, handoff de respaldo; 300K, compactación.
-Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, no un script: pasa todo lo demás a «en pausa» en la cola y termina sólo la tarea en curso.
+Al 85 % del límite de uso de 5 h (no es la ventana de contexto) frena Claude, no un script (`ritmoPresupuesto` (`clasificar-tarea.mjs`) sólo mide y devuelve `freno`; Claude frena): pasa todo lo demás a «en pausa» en la cola y termina sólo la tarea en curso.
 
 ## Modelo
 Script. Si hay que leer algo a mano, nivel barato.
