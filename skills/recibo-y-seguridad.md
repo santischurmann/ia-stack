@@ -10,7 +10,7 @@ node scripts/verify-security-baseline.mjs check --base <revisión> [--baseline <
 node scripts/verify-deps.mjs check [--dir <carpeta>]
 ```
 - `--base` es obligatorio en la práctica (sin él la base es `HEAD` y sale `VACÍO` con 0 sólo con el árbol limpio; si no, mira
-  sólo lo sin commitear; `VACÍO` no es verde): la rama remota (`origin/main`), también en una rama nueva; el árbol vacío sólo si el remoto no tiene ninguna rama.
+  sólo lo sin commitear; `VACÍO` no es verde): la rama remota (`origin/main`), también en una rama nueva; el árbol vacío sólo si el remoto no tiene ninguna rama (sin `git remote`, fase 8 paso 2).
 - Lee sin escribir: lo que cambió respecto de la base, lo que está o no en el índice y lo no versionado. Un secreto recién escrito se frena antes del `git add`.
 - Bloquea (crítico o alto, sale 1; se corrige y se vuelve a correr): secretos y claves; archivos sensibles
   (`.env`, `.env.<entorno>`, `*.pem`, `*.key`); secretos expuestos al cliente (`client-exposed-secret`: prefijo público del bundler, `service_role` en el front); superficie de inyección; GitHub Actions (acciones sin fijar por
@@ -32,7 +32,7 @@ node scripts/verify-deps.mjs check [--dir <carpeta>]
   después del push, recién cuando `git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (`<base>`: la de `--base`; si `--base` fue el árbol vacío (primer push), `<base>` es la rama remota recién creada), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar.
 - `verify-deps` corre `npm audit` (dependencias de producción): crítica o alta sale 1; sin red, npm que no corrió o salida
   ilegible, 3 (`needs_validation`, no es verde); una `--dir` que no es carpeta, 2. Sólo npm: una corrida por carpeta de
-  `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; el AVISO de pnpm, yarn o bun va en `limits`.
+  `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; lo que lista `git ls-files '*pnpm-lock.yaml' '*yarn.lock' '*bun.lock*'` no se audita y va en `limits`.
 - Cada hallazgo: un AVISO (medio, moderada o baja) se anota en `limits` del recibo con la decisión de la persona; una vulnerabilidad
   crítica o alta con parche la actualiza devops por encargo; backend si el cambio toca código (`skills/encargo.md`).
   Crítica o alta sin parche o `needs_validation`: decide la persona; si publica, va en `limits`. Un hallazgo aceptado del escáner, en `--baseline`;

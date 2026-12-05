@@ -14,7 +14,7 @@ node scripts/verify-deps.mjs check --dir <carpeta>   # una vez por carpeta con l
 
 En un proyecto instalado: `.ia-stack/runtime/scripts/...` en lugar de `scripts/...`.
 
-primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` en lugar de `origin/main`, sólo si el remoto no tiene ninguna rama; una rama nueva con `origin/main` existente usa `origin/main`; con el árbol vacío, `--history` mira todos los commits (no hay base que los excluya).
+Sin `git remote` (proyecto sin remoto), frená: la persona crea el repo remoto y te da la URL; `git remote add origin <url>` y es primer push. Primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` en lugar de `origin/main`, sólo si el remoto no tiene ninguna rama; una rama nueva con `origin/main` existente usa `origin/main`; con el árbol vacío, `--history` mira todos los commits (no hay base que los excluya).
 
 El primero bloquea (crítico o alto, sale 1) secretos y claves privadas, archivos sensibles
 (`.env` y `.env.<entorno>`), ejecución dinámica e inyección obvia, configuraciones peligrosas de

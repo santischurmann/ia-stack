@@ -63,7 +63,7 @@ test('hallazgo 5: el git add del paso 5 incluye la doc viva si la fase 0 la camb
 });
 
 test('hallazgo 6: el push de corrección dice qué pasos repetir antes', () => {
-  assert.match(paso(8), /repetí los pasos 1 a 3, 6 y 7 y hacé un único push de corrección/u, paso(8));
+  assert.match(paso(8), /repetí los pasos 1 a 3, el `git add` del 5, 6 y 7 y hacé un único push de corrección/u, paso(8));
 });
 
 const contraBase = (t, donde) => {

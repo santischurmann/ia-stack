@@ -42,7 +42,7 @@ test('hallazgo 2: las instalaciones en CI que no avisan son las del escáner', S
 });
 
 test('hallazgo 3: el árbol limpio de la fase 8 exceptúa lo que commitea el paso 5', () => {
-  assert.match(fase8(), /Árbol de trabajo limpio, salvo lo que el paso 5 suma al commit del recibo \(`\.ia-stack\/`, `docs\/phase-decisions\.json` y la doc viva\)/u);
+  assert.match(fase8(), /Árbol de trabajo limpio, salvo lo que el paso 5 suma al commit del recibo \(`\.ia-stack\/`, lo nuevo o cambiado en `docs\/` y la doc viva\)/u);
 });
 
 test('hallazgo 4: la skill dice que la entrada del secret-in-history se borra después del push', () => {
