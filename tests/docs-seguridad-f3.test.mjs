@@ -60,7 +60,7 @@ test('fase 8: primer push, una vez por carpeta con lockfile, rojo sin parche y -
   // EGM F3 ronda 1 (M1, minor 7): «se vuelve al paso 6» a secas chocaba con publicar en rojo
   // anotado en `limits` (bucle) y no decía cómo corregir. Ahora remite a la skill y tiene excepción.
   assert.match(paso7, /--history/u);
-  assert.ok(paso7.includes('Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí lo necesario y volvé al paso 6'), paso7);
+  assert.ok(paso7.includes('Si encuentra algo, corregí según `skills/recibo-y-seguridad.md` (un secreto ya commiteado es `secret-in-history`), repetí los pasos 1 a 3 y volvé al paso 6 (si el arreglo cambia código, repetí también el 4)'), paso7);
   // EGM F3 ronda 2 (M2): el hallazgo del escáner aceptado va al baseline; `limits` sólo para verify-deps.
   assert.ok(paso7.includes('si es una vulnerabilidad sin parche o `needs_validation` que la persona aceptó y está en `limits`, se sigue'), paso7);
 });

@@ -75,7 +75,8 @@ test('hallazgo 7: los recibos son los del gate 1 (test rojo)', () => {
 });
 
 test('hallazgo 8: criterio único de la doc viva', () => {
-  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) sólo si `git diff` muestra en ella el Texto de una R-NNN que la fase 0 promovió en esta sesión/u);
+  // EGM ronda 7 (hallazgo 1): ya no depende de la sesión que promovió la R-NNN.
+  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si `git diff` muestra en ella sólo el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
   assert.doesNotMatch(paso(5), /le sumó una regla/u);
 });
 
