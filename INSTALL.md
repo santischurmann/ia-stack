@@ -5,8 +5,11 @@ El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, ne
 
 ## Instalación en un proyecto
 
+`<dirección-del-repo>` es la dirección del repositorio de IA Stack: si lo ves en GitHub, copiala del
+botón verde «Code» (termina en `.git`) y pegala en lugar de `<dirección-del-repo>`, sin los `< >`.
+
 ```bash
-git clone https://github.com/<tu-usuario>/ia-stack.git
+git clone <dirección-del-repo>
 cd ia-stack
 ./scripts/install.sh --project /ruta/a/mi-proyecto
 ```
@@ -14,7 +17,7 @@ cd ia-stack
 Windows PowerShell:
 
 ```powershell
-git clone https://github.com/<tu-usuario>/ia-stack.git
+git clone <dirección-del-repo>
 cd ia-stack
 .\scripts\install.ps1 -ProjectDir C:\ruta\a\mi-proyecto
 ```
