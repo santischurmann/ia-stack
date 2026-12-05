@@ -10,7 +10,8 @@ Se usa en la fase 3 (research) y se congela en la fase 5 (spec).
 - Los límites de cada plan gratuito están en `contracts/free-tier-limits.json`, con un solo `max_age_days` en la raíz del contrato.
   Con una captura vencida, `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` sale rojo: lee también `contracts/free-tier-limits.json` del runtime. `VACÍO` (exit 0) no es verde: revisá la ruta.
 - Captura vencida: exit 1 con `REJECTED: <servicio>: la captura tiene N dias y el período declarado es 90`. Los datos de precios
-  y límites viven en el repo de IA Stack, no en el proyecto. Salida: (a) actualizar la captura en el repo de IA Stack y reinstalar el runtime,
+  y límites viven en el repo de IA Stack, no en el proyecto. Salida: (a) actualizar la captura en el repo de IA Stack y reinstalar el runtime: la hace la persona en el repo de IA Stack;
+  después, desde ese repo, `./scripts/install.sh --project <proyecto>` (PowerShell: `.\scripts\install.ps1 -ProjectDir <proyecto>`, ver INSTALL.md),
   o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado.
 - Captura del 14-09-2026. Fuentes: páginas oficiales de cada proveedor (URL en captured_from de cada plan).
 
@@ -19,8 +20,8 @@ Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/sc
 1. Ubicá el tipo de producto (A a H) en la tabla y leé su fila en el contrato.
 2. Presentá el recomendado y las alternativas con su «cuándo». Nunca el recomendado solo.
 3. Consultá las versiones vivas: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. El radar devuelve la última
-   versión estable (sin prerelease, retirada ni de menos de 14 días); que sea compatible con el resto del conjunto lo decidís vos:
-   nunca una versión que otro paquete del conjunto todavía no acepta.
+   versión estable (sin prerelease, retirada ni de menos de 14 días); la compatibilidad con el resto del conjunto la decide el agente de la fase 3 y la anota en `docs/research.md`
+   (el script no la verifica): nunca una versión que otro paquete del conjunto todavía no acepta.
    La compatibilidad entre piezas la verifica el research (fase 3) leyendo la documentación oficial y queda anotada en `docs/research.md`; no es un gate.
 4. Por cada plan gratuito de la fila, abrí `contracts/free-tier-limits.json` y decí qué evento lo
    saca del plan y desde cuánto se paga.

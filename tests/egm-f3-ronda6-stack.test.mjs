@@ -27,7 +27,7 @@ test('R6-2: el gate 7 conserva su nombre y aclara qué valida el script', () => 
   const t = plano(FASE);
   assert.match(t, /Gate 7 \(versiones estables y compatibles\)/u);
   assert.match(t, /el script sólo comprueba que cada dato esté escrito y fechado/iu);
-  assert.match(t, /la compatibilidad la decide quien elige/u);
+  assert.match(t, /la compatibilidad la decide el agente de la fase 3/u); // ronda 9: dueño único
 });
 
 test('R6-3: el radar devuelve la última versión estable, sin «y compatible»', () => {
@@ -37,7 +37,7 @@ test('R6-3: el radar devuelve la última versión estable, sin «y compatible»'
     assert.doesNotMatch(t, /última versión estable y compatible|última\s+estable y compatible/u, rel);
   }
   assert.match(plano(FASE), /Devuelve la última versión estable \(sin prerelease, retirada ni de menos de 14 días\)/u);
-  assert.match(plano(STACK), /compatible con el resto del conjunto lo decidís vos/u);
+  assert.match(plano(STACK), /compatibilidad con el resto del conjunto la decide el agente de la fase 3/u); // ronda 9: dueño único
 });
 
 test('R6-4: ambos archivos traen una línea «Rutas:» que distingue repo e instalado', () => {
