@@ -59,7 +59,7 @@ test('R8-A4: cabecera, SKILL.md y fase 0 nombran docs/tasks.json como la lista d
   assert.match(cab, /`docs\/tasks\.json`/u);
   assert.match(plano('SKILL.md'), /\(`docs\/tasks\.json` es la lista de tareas\)/u);
   assert.doesNotMatch(plano('SKILL.md'), /\(`plan\.json` es la lista de tareas\)/u);
-  assert.match(plano('phases/00-arranque.md'), /Ojo: `docs\/tasks\.json` es otra cosa: la lista de tareas que lee `arranque\.mjs`/u);
+  assert.match(plano('phases/00-arranque.md'), /Ojo: `docs\/tasks\.json` es otra cosa: la lista de tareas, de la que `arranque\.mjs` sólo da el avance/u);
   assert.doesNotMatch(plano('phases/00-arranque.md'), /`plan\.json` \(opcional/u);
   assert.ok(leer('phases/00-arranque.md').trimEnd().split('\n').length <= 60);
   assert.ok(leer('SKILL.md').trimEnd().split('\n').length <= 120);

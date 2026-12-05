@@ -17,7 +17,7 @@ const plano = (t) => t.replace(/\s+/gu, ' ');
 
 test('R3-1: el AVISO de promover dice que la regla ya quedó escrita y no repetir', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /AVISO: la regla ya quedó escrita; no vuelvas a correr promover\. Corregí a mano el Detector del R-NNN que nombra el aviso \(o poné «manual» con OK de la persona\) y validá con `verify-lessons\.mjs check-reglas`/u);
+  assert.match(t, /AVISO: la regla ya quedó escrita; no vuelvas a correr promover\. Corregí a mano el Detector del R-NNN que nombra el aviso \(o poné «manual» con OK de la persona\) y validá con `node \.ia-stack\/runtime\/scripts\/verify-lessons\.mjs check-reglas \.ia-stack\/REGLAS\.md`/u); // ronda 9: comando con su archivo
   assert.doesNotMatch(t, /AVISO: Detector sin archivo o inexistente; corregilo o usá/u);
 });
 
@@ -31,8 +31,8 @@ test('R3-1b: cada AVISO nombra el R-NNN al que se refiere', () => {
 
 test('R3-2: la Herida empieza con la Causa literal y se descarta comparando ese prefijo', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /la Herida empieza con la Causa tal cual la mostró `repetidas`/u);
-  assert.match(t, /descartá las causas que ya tienen una Herida en REGLAS\.md[^.]*si la Herida de alguna regla empieza con ese texto/u);
+  assert.match(t, /al redactar, la Herida empieza con la Causa literal que mostró `repetidas`/u); // ronda 9: como orden
+  assert.match(t, /descartá las causas que ya tienen una Herida en REGLAS\.md[^.]*si la Herida de alguna regla empieza con el texto de la Causa/u);
   for (const [n, x] of [['plantilla', leer('templates/estado/REGLAS.md')], ['PLANTILLA_REGLAS', PLANTILLA_REGLAS]]) {
     assert.match(plano(x), /La Herida empieza con la Causa de la lección, tal cual la mostró `repetidas`/u, n);
   }

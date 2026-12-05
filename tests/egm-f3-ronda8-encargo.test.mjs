@@ -50,7 +50,7 @@ test('R8-4: el commit local es el paso 10 de la fase 9', () => {
 });
 
 test('R8-5: docs/tasks.json de la fase 0 es la lista que lee arranque.mjs', () => {
-  assert.match(plano('phases/00-arranque.md'), /`docs\/tasks\.json` es otra cosa: la lista de tareas que lee `arranque\.mjs`/u);
+  assert.match(plano('phases/00-arranque.md'), /`docs\/tasks\.json` es otra cosa: la lista de tareas, de la que `arranque\.mjs` sólo da el avance/u);
   assert.match(leer('scripts/arranque.mjs'), /join\(proyecto, 'docs', 'tasks\.json'\), join\(proyecto, '\.ia-stack', 'plan\.json'\), join\(proyecto, 'docs', 'plan\.json'\)/u);
 });
 

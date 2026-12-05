@@ -69,7 +69,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
   falla: se espera. Se anota con `node scripts/leccion.mjs anotar --tipo escalada --desde <barato|medio|fuerte> --hasta
   <barato|medio|fuerte> --sintoma <t> --causa <t> --archivo <ruta>`.
 - **Revisor:** otra sesión de nivel fuerte (puede ser el mismo modelo), sin la conversación de quien
-  construyó (fase 8 paso 4); si no hay, revisa la persona. Si el host no deja elegir modelo, se le avisa una vez a la persona.
+  construyó; si no hay, fase 8 paso 4: sesión nueva de nivel fuerte; la persona sólo si sabe leer código; si no, se publica sin revisión anotado en `limits`. Si el host no deja elegir modelo, se avisa una vez.
 
 ## Cupo
 - La fase 0 lee plan y cupo con la herramienta del host. Si no hay, pregunta el plan una vez y lo anota en `## Plan de Claude` de `ESTADO.md` (`docs/tasks.json` es la lista de tareas), y el cupo queda «desconocido»: nunca se estima.
