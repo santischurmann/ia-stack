@@ -22,13 +22,21 @@
 //   - la prosa: la unidad es el BLOQUE (párrafo, ítem, fila, título). Un ancla respalda el bloque
 //     entero, así que quien escribe tiene que partir en bloques separados las afirmaciones distintas;
 //     un párrafo con tres promesas y una sola ancla pasa con una sola respaldada;
-//   - el código: los bloques de código cercados y los bloques HTML que empiezan con `<` están exentos;
+//   - el código: los bloques de código cercados y los bloques que empiezan con una etiqueta HTML real
+//     (`<tag` seguido de blanco, `>` o `/`, o `</`) están exentos; un autolink `<https://…>` o un
+//     placeholder `<dirección>` al principio del párrafo es una afirmación;
 //   - el parseo es una aproximación de CommonMark (citas, setext, cercas, comentarios), no un parser
 //     completo, y la búsqueda de `assert(` saltea comentarios y reconoce regex literales por el
 //     carácter anterior (`return /x/` se lee como división);
-//   - en un respaldo `scripts/**/*.mjs` el ancla se busca solo en código ejecutable: los comentarios
-//     no cuentan y los strings sí (un mensaje de error es comportamiento). En .md, .json y el resto
-//     se busca en todo el archivo, porque ahí no hay comentarios que separar del contenido;
+//   - en un respaldo que no es test el ancla se busca sin comentarios: en .mjs y .js (scripts/,
+//     archivos de tests/ que no son test como tests/_entorno.mjs, y cualquier otro) solo en código
+//     ejecutable, con los strings adentro (un mensaje de error es comportamiento); en .sh y .ps1 sin
+//     comentarios `#` (y `<# #>` en .ps1), con una aproximación: `#` empieza comentario al inicio de línea o después de un blanco, fuera de comillas
+//     simples o dobles y sin escapar (`\` en .sh, backtick en .ps1); un heredoc o un `#` raro puede
+//     engañarla; en .md sin `<!-- … -->` (multilínea; uno sin cerrar llega al final). En .json y el
+//     resto se busca en todo el archivo: .json no tiene comentarios;
+//   - un ancla sin dígitos se busca como palabra: no puede estar pegada a una letra o dígito Unicode
+//     (`medio` no está en `intermedio`), ni en la afirmación ni en el respaldo;
 //   - la forma doble (`"120.000" "120000"`) vale solo si las dos anclas son puramente numéricas
 //     (dígitos, espacios, `.`, `,` y corchetes) y tienen los mismos dígitos;
 //   - un respaldo `scripts/**/*.mjs` tiene que parsear (`node --check`) y ningún respaldo puede ser
@@ -42,6 +50,8 @@
 // y diga de dónde salen. En tests/ y scripts/ se rechaza solo el literal `README.md`, porque hay
 // tests legítimos que hablan del README sin copiarlo; ahí un catálogo disfrazado (por ejemplo un
 // `assert.ok(true, 'frase')`) no lo detecta este check: lo detecta la revisión EGM del diff de marcas.
+// Igual con la prosa: un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/,
+// templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
@@ -63,7 +73,7 @@ export const RESPALDOS_CARPETAS = Object.freeze(['contracts', 'phases', 'skills'
 /** Carpetas donde la circularidad se mide por el literal README.md y no por cualquier «readme». */
 const CARPETAS_CON_LITERAL = Object.freeze(['tests', 'scripts']);
 const MIN_MOTIVO = 15;
-const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; el código y el HTML están exentos. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
+const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md). Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -71,7 +81,7 @@ const FENCE = /^\s*(`{3,}|~{3,})(.*)$/u;
 const TITULO = /^\s{0,3}#{1,6}(?=\s|$)(.*)$/u;
 const SETEXT = /^\s{0,3}(?:=+|-+)\s*$/u;
 const TEMATICO = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/u;
-const HTML = /^\s{0,3}<(?!!--)/u;
+const HTML = /^\s{0,3}<(?:[A-Za-z][\w-]*[\s>/]|\/)/u;
 const CITA = /^\s{0,3}>\s?/u;
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/u;
 const SEPARADOR = /^\|[\s|:-]*-[\s|:-]*$/u;
@@ -79,6 +89,7 @@ const MARCA = /^(?:sin-)?respaldo\b/u;
 const ENTRADA = /\s*([^\s";]+)\s+"([^"]*)"(?:\s+"([^"]*)")?\s*(;|$)/uy;
 const ES_TEST = /^tests\/(?:[^/]+\/)*[^/]+\.test\.(?:mjs|js)$/u;
 const ES_SCRIPT = /^scripts\/(?:[^/]+\/)*[^/]+\.mjs$/u;
+const ES_JS = /\.(?:mjs|js)$/u;
 const NUMERICA = /^[\d\s.,[\]]+$/u;
 const ANTES_DE_REGEX = '(,=:[!&|?{};';
 const PEGADO = /[\p{L}\p{N}]/u;
@@ -347,8 +358,60 @@ export function contieneToken(texto, token) {
   return false;
 }
 
-/** Busca el ancla: como token si tiene un dígito, como subcadena si no. */
-const contiene = (texto, ancla) => (/\d/u.test(ancla) ? contieneToken(texto, ancla) : texto.includes(ancla));
+/** ¿Aparece `palabra` en `texto` sin estar pegada a una letra o dígito Unicode? */
+export function contienePalabra(texto, palabra) {
+  for (let i = texto.indexOf(palabra); i !== -1; i = texto.indexOf(palabra, i + 1)) {
+    if (!PEGADO.test(texto[i - 1] ?? '') && !PEGADO.test(texto[i + palabra.length] ?? '')) return true;
+  }
+  return false;
+}
+
+/** Busca el ancla: como token numérico si tiene un dígito, como palabra si no. */
+const contiene = (texto, ancla) => (/\d/u.test(ancla) ? contieneToken(texto, ancla) : contienePalabra(texto, ancla));
+
+/**
+ * Quita comentarios `#` de un .sh o .ps1 (y `<# #>` en .ps1). Aproximación: `#` abre comentario al
+ * inicio o después de un blanco, fuera de comillas y sin escapar (`\` en .sh, backtick en .ps1).
+ */
+function sinNumeral(fuente, ps1) {
+  const escape = ps1 ? '`' : '\\';
+  let salida = '';
+  let comilla = '';
+  for (let i = 0; i < fuente.length; i += 1) {
+    const c = fuente[i];
+    if (c === escape && comilla !== "'") {
+      salida += fuente.slice(i, i + 2);
+      i += 1;
+    } else if (comilla) {
+      salida += c;
+      if (c === comilla) comilla = '';
+    } else if (c === '"' || c === "'") {
+      salida += c;
+      comilla = c;
+    } else if (ps1 && c === '<' && fuente[i + 1] === '#') {
+      const fin = fuente.indexOf('#>', i + 2);
+      if (fin === -1) break;
+      i = fin + 1;
+    } else if (c === '#' && (i === 0 || /\s/u.test(fuente[i - 1]))) {
+      const fin = fuente.indexOf('\n', i);
+      if (fin === -1) break;
+      salida += '\n';
+      i = fin;
+    } else {
+      salida += c;
+    }
+  }
+  return salida;
+}
+
+/** Contenido de un respaldo sin comentarios, según la extensión de `ruta`; .json y el resto, tal cual. */
+export function sinComentarios(fuente, ruta) {
+  if (ES_JS.test(ruta)) return lineasEjecutables(fuente).join('\n');
+  if (/\.sh$/u.test(ruta)) return sinNumeral(fuente, false);
+  if (/\.ps1$/u.test(ruta)) return sinNumeral(fuente, true);
+  if (/\.md$/u.test(ruta)) return fuente.replace(/<!--[\s\S]*?(?:-->|$)/gu, '');
+  return fuente;
+}
 
 /** ¿Es un test? `tests/**\/*.test.{mjs,js}` sobre la ruta canónica. */
 export const esRutaDeTest = (ruta) => ES_TEST.test(ruta);
@@ -358,12 +421,13 @@ export const esRutaDeScript = (ruta) => ES_SCRIPT.test(ruta);
 
 /**
  * ¿Está el ancla en el respaldo? En un test, solo adentro de los argumentos de un `assert`; en un
- * script, solo en código ejecutable (strings sí, comentarios no); en el resto, en cualquier parte.
+ * script, solo en código ejecutable (strings sí, comentarios no); en el resto, sin los comentarios
+ * que corresponden a la extensión de `ruta` (sin ruta, en cualquier parte).
  */
-export function anclaEnRespaldo(fuente, ancla, esTest, esScript = false) {
+export function anclaEnRespaldo(fuente, ancla, esTest, esScript = false, ruta = '') {
   const buscada = colapsar(ancla);
   if (esScript) return contiene(colapsar(lineasEjecutables(fuente).join(' ')), buscada);
-  if (!esTest) return contiene(colapsar(fuente), buscada);
+  if (!esTest) return contiene(colapsar(sinComentarios(fuente, ruta)), buscada);
   return argumentosDeAssert(fuente).some((args) => contiene(colapsar(args), buscada));
 }
 
@@ -441,7 +505,7 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio, sintax
     }
     if (anclaReadme !== anclaArchivo && !digitosIguales(anclaReadme, anclaArchivo)) return `las anclas «${anclaReadme}» y «${anclaArchivo}» no tienen los mismos dígitos: la forma doble es solo para números`;
     if (!contiene(bloque.texto, normalizar(anclaReadme))) return `el ancla «${anclaReadme}» no aparece en la afirmación`;
-    if (!anclaEnRespaldo(leido.contenido, anclaArchivo, esRutaDeTest(ruta), esRutaDeScript(ruta))) return `el ancla «${anclaArchivo}» no aparece en ${ruta}`;
+    if (!anclaEnRespaldo(leido.contenido, anclaArchivo, esRutaDeTest(ruta), esRutaDeScript(ruta), ruta)) return `el ancla «${anclaArchivo}» no aparece en ${ruta}`;
     archivos.add(ruta);
     return null;
   };

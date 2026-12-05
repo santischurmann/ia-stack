@@ -81,8 +81,8 @@ test('Minor: en un script el ancla adentro de un string o de código sí cuenta'
   assert.equal(anclaEnRespaldo('const limite = 1; // 120000\n', '120000', false, true), false);
 });
 
-test('Minor: los respaldos .md y .json siguen buscando en todo el archivo', () => {
-  assert.deepEqual(motivos('Se usa y vale una vez. <!-- respaldo: SKILL.md "vale una vez" -->', { 'SKILL.md': '<!-- vale una vez -->\n' }), []);
+test('Minor: los respaldos .json siguen buscando en todo el archivo (los .md sin <!-- -->: ronda 4)', () => {
+  assert.match(motivos('Se usa y vale una vez. <!-- respaldo: SKILL.md "vale una vez" -->', { 'SKILL.md': '<!-- vale una vez -->\n' })[0], /no aparece en SKILL\.md/u);
   assert.deepEqual(motivos('Se usa y vale una vez. <!-- respaldo: contracts/<x>.json "vale una vez" -->', { 'contracts/<x>.json': '{ "// nota": "vale una vez" }\n' }), []);
   assert.equal(anclaEnRespaldo('// vale una vez\n', 'vale una vez', false), true);
 });
