@@ -51,7 +51,9 @@ ya probado: <qué se intentó y por qué no alcanzó>
 ## Si el host lo tiene
 - Subagente: `model` y `effort` iguales al contrato; `maxTurns` sólo con el tope que fije la persona
   (el contrato no trae uno); `isolation: worktree` si escribe en paralelo con otro (con su puerto y
-  su base de prueba). Al terminar, en el worktree: `node scripts/verify-scope-diff.mjs check --tasks <tasks.json> --task <id> --base <rama de trabajo>`.
+  su base de prueba). Al terminar, con el worktree como carpeta actual: `node <raíz>/scripts/verify-scope-diff.mjs check --tasks <raíz>/docs/tasks.json --task <id> --base $(git merge-base HEAD <rama de trabajo>)`.
+  `<raíz>` = la carpeta del checkout principal (en un proyecto instalado, `<raíz>/.ia-stack/runtime/scripts/verify-scope-diff.mjs`: `.ia-stack/runtime/` está en `.gitignore` y no llega al worktree, y el plan puede no estar versionado).
+  rama de trabajo = la rama donde se integran las tareas, la del checkout principal; el merge-base evita contar lo que otra tarea ya mergeó.
   `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa, su rama se mergea en local a la de trabajo y se quita el worktree.
 - Workflows (`.claude/workflows/`): sólo si la persona lo pide; un agente por paso, en orden.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
