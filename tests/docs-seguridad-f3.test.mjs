@@ -83,7 +83,7 @@ test('EGM F3 ronda 1: excepción de `limits`, bloquea/avisa separados, forma del
   // Minor 4 y 6: cómo hallar las carpetas y cuándo va el árbol vacío.
   assert.ok(f8.includes("git ls-files '*package-lock.json' '*npm-shrinkwrap.json'"));
   assert.ok(skill.includes("git ls-files '*package-lock.json' '*npm-shrinkwrap.json'"));
-  for (const t of [sec, f8, skill]) assert.match(t, /sólo si el remoto no tiene ninguna rama/u);
+  for (const t of [sec, f8, skill]) assert.match(t, /árbol vacío `4b825dc[0-9a-f]+` si el remoto no tiene ninguna rama/u); // ronda 11: definición única de <base>
   // Minor 9: --base obligatorio en la práctica.
   assert.match(skill, /`--base` es obligatorio en la práctica/u);
   // Minor 3 y 8: una sola regla de revisión en los tres, con «no sabe leer código».

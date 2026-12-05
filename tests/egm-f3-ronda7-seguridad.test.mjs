@@ -35,7 +35,7 @@ test('hallazgo 2: el git add del paso 5 vale en cualquier tamaño y suma docs/ph
   const gitAdd = p.split('En cualquier tamaño, antes del paso 6, van con `git add`: ')[1];
   assert.ok(gitAdd, `el git add no está separado del condicional: ${p}`);
   assert.match(gitAdd, /lo nuevo o cambiado en `\.ia-stack\/` \(métricas, estado, lecciones \(`LECCIONES\.md`\)/u);
-  assert.match(gitAdd, /`docs\/phase-decisions\.json` si cambió/u);
+  assert.match(gitAdd, /`tasks\.json` \(con sus status\) y `phase-decisions\.json`/u); // ronda 11: lista explícita, como la fase 9
   assert.match(paso(8), /`LECCIONES\.md`, si cambió, va con el `git add` del paso 5/u);
 });
 
