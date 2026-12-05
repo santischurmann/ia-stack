@@ -22,16 +22,16 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
    anotá sólo lo que no se anotó en su fase (buscá en `.ia-stack/LECCIONES.md` la causa y el archivo antes de anotar): `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>
    --archivo <ruta>`. Acá sólo se anota; las repetidas se muestran en la fase 0 y pasan a regla con
-   `node scripts/leccion.mjs promover` si la persona ya lo decidió.
+   `leccion.mjs promover` (comando completo y salidas en el paso 5 de la fase 0) si la persona ya lo decidió.
 7. Siempre, haya habido escalada o no, validá los dos archivos (cuentan las ediciones a mano):
    `node scripts/verify-lessons.mjs check .ia-stack/LECCIONES.md` y
    `node scripts/verify-lessons.mjs check-reglas .ia-stack/REGLAS.md`. Si sale REJECTED, corregí el
-   bloque que nombra y volvé a correr.
+   bloque que nombra y volvé a correr. AVISO de `check-reglas`: mostráselo a la persona, no frena. VACÍO: no hay archivo, seguí.
 8. Anotá el cierre: `node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>`. Es una
    línea en `metricas.jsonl`. `--retrabajos <n>` = bloques `· retrabajo` y `--escaladas <n>` = bloques `· escalada`
    de `.ia-stack/LECCIONES.md` con fecha posterior al último `cierre` de `.ia-stack/metricas.jsonl` (el `ts` es ISO 8601 en UTC:
-   pasalo a fecha argentina; los del mismo día cuentan si los anotaste después; sin `cierre` previo, contá todos).
-9. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas), sin push: `git add .ia-stack` y `git commit`.
+   pasalo a fecha argentina; las del mismo día del último cierre no cuentan, salvo que las hayas anotado en esta sesión; sin `cierre` previo, contá todos).
+9. Commit local de `.ia-stack/` (ESTADO, historial, LECCIONES, REGLAS y metricas) y de la doc viva (`CLAUDE.md` o `AGENTS.md`) si la fase 0 la cambió, sin push: `git add .ia-stack CLAUDE.md AGENTS.md` (sólo los que existan) y `git commit`.
 10. Decile a la persona qué quedó hecho, qué quedó pendiente y dónde está cada cosa.
 
 ## Entrega

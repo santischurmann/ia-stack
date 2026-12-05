@@ -28,7 +28,7 @@
         "fecha": { "$ref": "#/$defs/fecha" },
         "herida": { "$ref": "#/$defs/texto", "description": "Campo «Herida»: qué pasó (la lección repetida que la originó)." },
         "texto": { "$ref": "#/$defs/texto", "description": "Campo «Texto»: la regla tal como va a la doc viva del proyecto (CLAUDE.md o AGENTS.md)." },
-        "detector": { "type": "string", "minLength": 1, "description": "Campo «Detector»: el script, test o grep que la hace cumplir, o «manual». Si nombra un archivo que no existe, el validador avisa." },
+        "detector": { "type": "string", "minLength": 1, "description": "Campo «Detector»: el script, test o grep que la hace cumplir, o «manual». Un grep nombra un archivo con extensión (p. ej. `grep -n x src/app.ts`). Si nombra un archivo que no existe, el validador avisa." },
         "sabotaje": { "$ref": "#/$defs/texto", "description": "Campo «Sabotaje»: el cambio que la rompería y que el detector tiene que atrapar." }
       }
     }

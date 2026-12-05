@@ -34,7 +34,7 @@ test('H1: regla = R-NNN de REGLAS.md y su Texto va a CLAUDE.md o AGENTS.md; el c
 // recomendada va primero (tests/fases-preguntas) y «ninguna» queda como subir el tope.
 test('H2: la pregunta del canje ofrece «ninguna» y la recomendada va primero', () => {
   const t = plano(leer('phases/00-arranque.md'));
-  assert.match(t, /¿Qué regla sale de la doc viva a cambio\? \(sólo si el proyecto declara un tope de esa doc y se llegó[^|]*— la menos usada \(recomendada\) \| otra que elijas \| ninguna: subo el tope/u);
+  assert.match(t, /¿Qué regla sale de la doc viva a cambio\? \(sólo si el proyecto declara un tope de esa doc y se llegó[^|]*— la más vieja, R-NNN más bajo \(recomendada\) \| otra que elijas \| ninguna: subo el tope/u);
 });
 
 test('H3: todo `leccion.mjs promover` de la fase 0 lleva la ruta del runtime', () => {
@@ -74,7 +74,7 @@ test('H7: la fase 9 dice cómo comprobar lo anotado y qué cuentan --retrabajos 
 test('H8: la fase 9 tiene paso de commit local de .ia-stack y define «sin respaldo»', () => {
   const t = leer('phases/09-cierre.md');
   const pasos = t.split('## Pasos')[1].split('## Entrega')[0];
-  assert.match(plano(pasos), /\d+\. Commit local de `\.ia-stack\/`[^.]*sin push/u);
+  assert.match(plano(pasos), /\d+\. Commit local de `\.ia-stack\/`[^]*sin push/u);
   assert.match(pasos, /git add \.ia-stack/u);
   const rest = plano(t.split('## Gate')[1]);
   assert.match(rest, /Sin respaldo = archivos no versionados o ignorados que el bundle del paso 1 no cubre/u);

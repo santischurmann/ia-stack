@@ -191,7 +191,7 @@ test('cobertura · leccion.mjs: texto sin salto final, bloques sin causa o mal f
   assert.equal(agregarLeccion(sinSalto, { tipo: 'retrabajo', sintoma: 'síntoma suficientemente largo', causa: 'causa suficientemente larga', archivo: 'a.mjs' }, HOY).ok, true);
   assert.equal(agregarRegla(PLANTILLA_REGLAS.trimEnd(), datos(), HOY).id, 'R-001');
   assert.deepEqual(causasRepetidas('## mal formado\n\n## 01-12-2026 · retrabajo\n\nSíntoma: sin causa declarada acá\n', { hoy: HOY }), []);
-  assert.deepEqual(avisosReglas(archivo(bloque('R-001', { Detector: null }))), ['R-001: el Detector no nombra ningún archivo (si no hay detector, poné «manual»)']);
+  assert.deepEqual(avisosReglas(archivo(bloque('R-001', { Detector: null }))), ['R-001: el Detector no nombra ningún archivo (nombrá el archivo que mira el detector, o poné «manual»)']);
   conProyecto((root) => {
     assert.equal(run(['promover', '--inventada', 'x', '--proyecto', root], root).status, 2);
     const r = run(['repetidas', '--proyecto', root], root);

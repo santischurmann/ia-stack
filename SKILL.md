@@ -72,8 +72,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
   construyó (fase 8 paso 4); si no hay, revisa la persona. Si el host no deja elegir modelo, se le avisa una vez a la persona.
 
 ## Cupo
-- La fase 0 lee plan y cupo con la herramienta del host. Si no hay, pregunta el plan una vez
-  y lo anota en `## Plan de Claude` de `ESTADO.md` (`plan.json` es la lista de tareas), y el cupo queda «desconocido»: nunca se estima.
+- La fase 0 lee plan y cupo con la herramienta del host. Si no hay, pregunta el plan una vez y lo anota en `## Plan de Claude` de `ESTADO.md` (`plan.json` es la lista de tareas), y el cupo queda «desconocido»: nunca se estima.
 - Al 85 % de la ventana de 5 horas se frena lo que no sea la tarea en curso y se avisa la hora de reinicio.
 - Ritmo (`ritmoPresupuesto`): va encima si lo gastado de la semana pasa de 14 % por día desde el
   reinicio semanal, o lo de la ventana de 5 h, de 20 % por hora. Encima, medio baja a barato o espera,
@@ -87,6 +86,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
 | `APROBACIONES.md` | `scripts/aprobar.mjs` | texto literal de la persona, fecha, sha, sello encadenado |
 | `metricas.jsonl` | `scripts/metricas.mjs` | cupo y modelo por bloque |
 | `LECCIONES.md` | `scripts/leccion.mjs` | cada escalada y cada retrabajo |
+| `REGLAS.md` | `scripts/leccion.mjs promover` | cada regla R-NNN y, si lo declara el proyecto, `Tope de la doc viva: <N> líneas` |
 
 - **Relevo** al 70 % del tope de contexto (orquestador 120K, subsesión 60K, sobre mensajes) y al
   cambiar de etapa: estado guardado, sesión nueva; pasado el tope no se sigue. **Respaldo** si la sesión
@@ -117,4 +117,4 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 ## Automejora
 Cada escalada y cada retrabajo queda en `LECCIONES.md`; la fase 0 muestra las repetidas y la persona
 decide cuál pasa a regla. El protocolo no crece: un test falla si este archivo pasa de 120 líneas o
-una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara.
+una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con `Tope de la doc viva: <N> líneas` (sin esa línea no hay tope).

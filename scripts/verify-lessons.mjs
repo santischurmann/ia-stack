@@ -169,7 +169,7 @@ export function avisosReglas(source, { root = process.cwd(), exists = existsSync
     const detector = (parseFields(bloque, CAMPOS_REGLA).get('Detector') ?? [{ value: '' }])[0].value;
     if (detector.toLowerCase() === 'manual') continue;
     const rutas = archivosDelDetector(detector);
-    if (rutas.length === 0) avisos.push(`${h[1]}: el Detector no nombra ningún archivo (si no hay detector, poné «manual»)`);
+    if (rutas.length === 0) avisos.push(`${h[1]}: el Detector no nombra ningún archivo (nombrá el archivo que mira el detector, o poné «manual»)`);
     for (const r of rutas) if (!exists(join(root, r))) avisos.push(`${h[1]}: el Detector nombra ${r} y no existe`);
   }
   return avisos;

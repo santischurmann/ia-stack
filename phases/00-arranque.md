@@ -5,7 +5,7 @@ Saber dónde estás antes de hacer nada: en qué fase quedó el trabajo, cuánto
 
 Glosario: cupo = uso que queda del plan de Claude; huérfana = sesión cuya tarea terminó o ya no está en la cola; tamaño = del proyecto: chico, medio o grande (fase 1, `tamano.mjs`);
 lección = nota en `LECCIONES.md` de una escalada o un retrabajo; regla = `R-NNN` de `.ia-stack/REGLAS.md`; su Texto va en `CLAUDE.md` o `AGENTS.md` del proyecto; gate = control que corre un script y frena si no pasa; EGM = rondas de lectores sin contexto que revisan una pieza; brainstorming = ronda de ideas y críticas antes de decidir; protegido = gate que ninguna poda saca (`contracts/gates.json`); subsesión = sesión anidada; handoff = nota de relevo; nivel = barato (haiku), medio (sonnet), fuerte (opus).
-El protocolo (`SKILL.md`) no crece con las reglas: una regla sale de la doc viva a cambio de otra sólo si la doc viva llegó a un tope que el proyecto declara; sin tope no se saca nada. Claude redacta Herida, Texto, Detector y Sabotaje y la persona los aprueba.
+El protocolo (`SKILL.md`) no crece con las reglas: una regla sale de la doc viva a cambio de otra sólo si la doc viva llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con una línea `Tope de la doc viva: <N> líneas`; sin esa línea no hay tope: sin tope no se saca nada. Claude redacta Herida, Texto, Detector y Sabotaje y la persona los aprueba.
 
 ## Entra
 - `.ia-stack/ESTADO.md`, si el proyecto ya corrió el método.
@@ -33,9 +33,8 @@ con las herramientas de la app, que te piden permiso.
    pregunta el plan una vez (`.ia-stack/runtime/contracts/planes.json` lista las opciones) y lo anota ahí; el cupo no se estima. Ojo: `plan.json` (opcional) es otra cosa, la lista de tareas.
 4. Claude, si el script avisa huérfanas, las archiva desde la lista de sesiones de la app; si no hay
    forma, cierra esa sesión. Las «en pausa» no se tocan.
-5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla (es el único lugar donde se muestran), redacta Herida, Texto, Detector y Sabotaje, y con
-   el visto bueno corre `node .ia-stack/runtime/scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|manual> --sabotaje <t>`; el Texto va a `CLAUDE.md` o `AGENTS.md`;
-   si esa doc llegó a un tope que el proyecto declara, también pregunta qué regla sale (en REGLAS.md queda como historia).
+5. Claude corre: `node .ia-stack/runtime/scripts/leccion.mjs repetidas --dias 30`. Si hay, Claude le pregunta a la persona cuál pasa a regla (es el único lugar donde se muestran), pero antes de preguntar, descartá las causas que ya tienen una Herida en REGLAS.md (una lección promovida sigue en `repetidas` hasta 30 días); redacta Herida, Texto, Detector y Sabotaje, y con el visto bueno corre `node .ia-stack/runtime/scripts/leccion.mjs promover --herida <t> --texto <t> --detector <ruta|comando|manual> --sabotaje <t>` (un comando nombra el archivo que corre). REJECTED: no escribió nada; corregí el campo que nombra y volvé a correr. AVISO: Detector sin archivo o inexistente; corregilo o usá «manual» con OK de la persona.
+   `promover` sólo escribe REGLAS.md: Claude agrega el Texto, con su R-NNN, a `CLAUDE.md`, o a `AGENTS.md` si ese es el que existe; si no existe ninguno, crea `CLAUDE.md`. Si la doc viva llegó al tope (`Tope de la doc viva: <N> líneas` en REGLAS.md), también pregunta qué regla sale (en REGLAS.md queda como historia).
 6. Claude corre: `node .ia-stack/runtime/scripts/metricas.mjs bloque --fase 0 --modelo <modelo>` (texto libre: el modelo de esta sesión, p. ej. `sonnet`) y le dice
    a la persona en una línea dónde quedó el trabajo y cuál es el paso siguiente. En proyecto nuevo, Claude reemplaza la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente (`1 · Pedido`).
 
@@ -57,4 +56,4 @@ Script. Si hay que leer algo a mano, nivel barato.
 ## Preguntas
 - ¿Cuál es tu plan de Claude? (sólo si no pasaste `--ventana`/`--semana` (o la salida dice desconocido) y `## Plan de Claude` está vacía) — el que figura en la app (recomendada) | otro de `planes.json`
 - ¿Qué lección repetida pasa a regla? — la de más repeticiones (recomendada) | otra de la lista | ninguna por ahora
-- ¿Qué regla sale de la doc viva a cambio? (sólo si el proyecto declara un tope de esa doc y se llegó; en REGLAS.md queda como historia) — la menos usada (recomendada) | otra que elijas | ninguna: subo el tope de la doc viva
+- ¿Qué regla sale de la doc viva a cambio? (sólo si el proyecto declara un tope de esa doc y se llegó; en REGLAS.md queda como historia) — la más vieja, R-NNN más bajo (recomendada) | otra que elijas | ninguna: subo el tope de la doc viva
