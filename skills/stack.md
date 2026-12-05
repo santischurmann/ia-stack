@@ -12,7 +12,7 @@ Se usa en la fase 3 (research) y se congela en la fase 5 (spec).
 - Captura vencida: exit 1 con `REJECTED: <servicio>: la captura tiene N dias y el período declarado es 90`. Los datos de precios
   y límites viven en el repo de IA Stack, no en el proyecto. Salida: (a) actualizar la captura en el repo de IA Stack y reinstalar el runtime: la hace la persona en el repo de IA Stack;
   después, desde ese repo, `./scripts/install.sh --project <proyecto>` (PowerShell: `.\scripts\install.ps1 -ProjectDir <proyecto>`, ver INSTALL.md),
-  o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado.
+  o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado. El «actualizá captured_at» del mensaje es para la persona, en el repo de IA Stack (salida a).
 - Captura del 14-09-2026. Fuentes: páginas oficiales de cada proveedor (URL en captured_from de cada plan).
 
 ## Cómo se elige

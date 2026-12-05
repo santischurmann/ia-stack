@@ -59,7 +59,7 @@ test('R9-4/5/6: Herida con la Causa literal, check-reglas con su archivo y repet
 });
 
 test('R9-7: cierre cortado entre los pasos 9 y 10 de la fase 9 se detecta', () => {
-  assert.match(plano('phases/00-arranque.md'), /Si `git status --porcelain \.ia-stack` no está vacío y el último `cierre` de `\.ia-stack\/metricas\.jsonl` es posterior al último commit \(`git log -1 --format=%cI`\), hacé el paso 10 de la fase 9/u);
+  assert.match(plano('phases/00-arranque.md'), /Si `git status --porcelain \.ia-stack` no está vacío y el último `cierre` de `\.ia-stack\/metricas\.jsonl` es posterior al último commit \(`git log -1 --format=%ct` contra `Date\.parse\(ts\)\/1000`[^)]*\), hacé el paso 10 de la fase 9/u); // ronda 10: %cI sale en huso local
 });
 
 test('R9-8: el revisor de SKILL.md remite a la fase 8 paso 4', () => {

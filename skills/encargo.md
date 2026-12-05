@@ -17,7 +17,7 @@ Copiala y completá. Modo breve (`skills/modo-breve.md`).
 ```
 TAREA: <una frase: qué hay que lograr>
 ARCHIVOS: <hasta 3 rutas>
-NO TOCAR: <rutas o áreas prohibidas>
+NO TOCAR: <rutas o áreas prohibidas; por defecto también `.ia-stack/ESTADO.md` y `docs/tasks.json`, que edita el orquestador en el checkout principal>
 CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento del código>
 VERIFICAR: <comando exacto y salida esperada>
 CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea, cada uno con el comando que lo verifica>

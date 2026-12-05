@@ -20,9 +20,9 @@ Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/sc
    `VACÍO` (exit 0) no es verde: revisá la ruta. Captura vencida: exit 1 con `REJECTED: <servicio>: la captura tiene N dias y el período declarado es 90`.
    Los datos de precios y límites viven en el repo de IA Stack, no en el proyecto. Salida: (a) actualizar la captura en el repo de IA Stack y reinstalar el runtime: la hace la persona en el repo de IA Stack;
    después, desde ese repo, `./scripts/install.sh --project <proyecto>` (PowerShell: `.\scripts\install.ps1 -ProjectDir <proyecto>`, ver INSTALL.md),
-   o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado.
+   o (b) la persona decide seguir con el dato vencido, anotado en `docs/research.md` con la fecha de captura. El agente no edita `free-tier-limits.json` del runtime instalado. El «actualizá captured_at» del mensaje es para la persona, en el repo de IA Stack (salida a).
 4. Elegí el tipo de producto en `.ia-stack/runtime/skills/stack.md` (datos en `contracts/stack-matrix.json`).
-   Presentá el recomendado y las alternativas con su «cuándo». Si el tipo es «H» (Otro) o no tiene fila, la fila nueva va en
+   Presentá el recomendado y las alternativas con su «cuándo». En existente, anotá el stack actual en `docs/research.md`. Si el tipo es «H» (Otro) o no tiene fila, la fila nueva va en
    `contracts/stack-matrix.json` del repo de IA Stack, no en el proyecto; mientras tanto, fuente y fecha en `docs/research.md`.
 5. Consultá las versiones: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. Devuelve
    la última versión estable (sin prerelease, retirada ni de menos de 14 días); la compatibilidad con el resto del conjunto la decide el agente de la fase 3 y la anota en `docs/research.md`; el script no la verifica. Si el radar no responde, anotá «no verificado»: no
@@ -45,4 +45,4 @@ Si la persona eligió la salida (b) del paso 3, anotada en `docs/research.md`, e
 Script para el radar. Nivel barato para leer y resumir fuentes.
 
 ## Preguntas
-- ¿Qué tipo de producto y stack usamos? (stack = lenguajes y servicios con que se construye) — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas
+- ¿Qué tipo de producto y stack usamos? (sólo en proyecto nuevo; stack = lenguajes y servicios con que se construye) — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas
