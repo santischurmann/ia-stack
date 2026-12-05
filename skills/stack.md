@@ -7,12 +7,12 @@ Se usa en la fase 3 (research) y se congela en la fase 5 (spec).
 - La fuente es `contracts/stack-matrix.json`: por cada tipo (A a H), el stack recomendado, las
   alternativas con su «cuándo», los planes gratuitos y el adaptador de test rojo. Las versiones
   viven sólo ahí; esta página no las copia.
-- Los límites de cada plan gratuito están en `contracts/free-tier-limits.json`, con su `max_age_days`.
-  Vencido, `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` sale rojo. `VACÍO` (exit 0) no es verde: revisá la ruta.
+- Los límites de cada plan gratuito están en `contracts/free-tier-limits.json`, con un solo `max_age_days` en la raíz del contrato.
+  Con una captura vencida, `node .ia-stack/runtime/scripts/verify-stack-matrix.mjs check .ia-stack/runtime/contracts/stack-matrix.json` sale rojo: lee también `contracts/free-tier-limits.json` del runtime. `VACÍO` (exit 0) no es verde: revisá la ruta.
 - Captura del 14-09-2026. Fuentes: páginas oficiales de cada proveedor (URL en captured_from de cada plan).
 
 ## Cómo se elige
-Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/scripts/...`), y lo mismo `templates/` y `contracts/`.
+Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/scripts/...`), y lo mismo `skills/`, `templates/` y `contracts/`. Donde va la ruta instalada, en el repo se saca `.ia-stack/runtime/`: el check de la matriz en el repo es `node scripts/verify-stack-matrix.mjs check contracts/stack-matrix.json`.
 1. Ubicá el tipo de producto (A a H) en la tabla y leé su fila en el contrato.
 2. Presentá el recomendado y las alternativas con su «cuándo». Nunca el recomendado solo.
 3. Consultá las versiones vivas: `node scripts/radar-stack.mjs npm:<paquete> pypi:<paquete> ...`. El radar devuelve la última

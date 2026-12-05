@@ -17,5 +17,6 @@ o «solo idea (sin licencia)».
 | Más formatos de secreto de proveedores | https://github.com/Hainrixz/cyber-neo | MIT | `scripts/verify-security-baseline.mjs` |
 | Secretos expuestos al cliente por un prefijo público | https://github.com/msitarzewski/agency-agents | MIT | `scripts/verify-security-baseline.mjs` |
 | Lección repetida → regla `R-NNN` con Herida, Texto, Detector y Sabotaje | https://github.com/nahuelangeles/laboratorio | solo idea (sin licencia) | `scripts/leccion.mjs`, `scripts/verify-lessons.mjs`, `contracts/lecciones.schema.json`, `templates/estado/REGLAS.md` |
+| Catálogo de roles por área (una sesión «senior experta en …» por especialidad) | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json` |
 | Tope de intentos por área con reporte de escalada | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json`, `skills/encargo.md` |
 | Checklist y herramientas (modo y permiso) por área | https://github.com/nahuelangeles/laboratorio | solo idea (sin licencia) | `contracts/sesiones.json`, `skills/encargo.md` |

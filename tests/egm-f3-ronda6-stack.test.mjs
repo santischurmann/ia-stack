@@ -17,9 +17,9 @@ const plano = (rel) => readFileSync(join(raiz, rel), 'utf8').replace(/\s+/gu, ' 
 const FASE = 'phases/03-research.md';
 const STACK = 'skills/stack.md';
 
-test('R6-1: la fase 3 dice que frena si la captura de algún plan gratuito pasó su max_age_days', () => {
+test('R6-1: la fase 3 dice que frena si la captura de algún plan gratuito pasó el max_age_days del contrato', () => {
   const t = plano(FASE);
-  assert.match(t, /frena si la captura de algún plan gratuito pasó su `max_age_days`/u);
+  assert.match(t, /frena si la captura de algún plan gratuito pasó el `max_age_days` del contrato/u);
   assert.doesNotMatch(t, /frena la fila cuya captura/u);
 });
 
