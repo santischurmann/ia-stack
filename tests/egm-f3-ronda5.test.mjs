@@ -41,7 +41,7 @@ test('R5-2: lo que creó el agente en esta sesión queda fuera del Gate de «sin
 
 test('R5-3: un único criterio para la doc viva en el commit', () => {
   const t = plano(leer('phases/09-cierre.md'));
-  assert.match(t, /si `git diff` muestra en ella sólo el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
+  assert.match(t, /si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
   assert.doesNotMatch(t, /sólo los que existan/u);
 });
 

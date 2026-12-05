@@ -21,7 +21,7 @@ El primero bloquea (crítico o alto, sale 1) secretos y claves privadas, archivo
 GitHub Actions, lockfiles que no acompañan a su manifiesto, políticas RLS abiertas (`USING (true)`,
 `WITH CHECK (true)`), y las entradas que el escáner no inspecciona: fuera del proyecto o enlaces (`unsafe-scan-path`, `unsafe-scan-input`), ilegibles (`unscannable-source`) o de más de 1 MiB (`unscanned-large-source`). Sólo avisa
 (AVISO MEDIUM, sale 0): tablas SQL creadas sin RLS en el mismo archivo, scripts de instalación o
-dependencias sin fijar en `package.json`, e instalación en CI sin `npm ci` ni `--frozen-lockfile`.
+dependencias sin fijar en `package.json`, e instalación en CI sin `npm ci`, `--frozen-lockfile`, `--immutable` ni `-g`/`--global`.
 Con `--history` también mira las líneas que sumó cada commit que se va a subir: un secreto que se
 commiteó y se borró después igual viaja en el push.
 

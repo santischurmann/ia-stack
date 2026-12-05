@@ -59,7 +59,7 @@ test('hallazgo 4: el paso 7 de la fase 8 repite también el paso 3', () => {
 
 test('hallazgo 5: el git add del paso 5 incluye la doc viva si la fase 0 la cambió', () => {
   // EGM ronda 7 (hallazgo 1): el criterio es el `git diff` con sólo el Texto de R-NNN, sin depender de la sesión.
-  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si `git diff` muestra en ella sólo el Texto de R-NNN/u, paso(5));
+  assert.match(paso(5), /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN/u, paso(5));
 });
 
 test('hallazgo 6: el push de corrección dice qué pasos repetir antes', () => {

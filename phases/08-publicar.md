@@ -6,7 +6,7 @@ Glosario: host = app donde corre el agente (Claude Code, Codex); git bundle = la
 
 ## Entra
 - Todas las tareas del plan hechas y con commit local; con una «en pausa», decide la persona.
-- Árbol de trabajo limpio.
+- Árbol de trabajo limpio, salvo lo que el paso 5 suma al commit del recibo (`.ia-stack/`, `docs/phase-decisions.json` y la doc viva).
 - El comando de cada suite, declarado en `.ia-stack/ESTADO.md` o en el README del proyecto. Si falta, se frena y se le pregunta a la persona.
 
 ## Pasos
@@ -15,7 +15,7 @@ Rutas: `scripts/...` de los pasos 2, 3, 5, 6 (verify-receipt, vía la skill del 
    (`contracts/model-routing.json` § encargo). Guardá la salida y el código de salida fuera del
    árbol de trabajo (una carpeta temporal): un archivo sin seguimiento o un cambio sin `git add`
    hace frenar el paso 6; lo que ya está con `git add` no.
-2. Seguridad base: `node scripts/verify-security-baseline.mjs check --base <base> --history <base> [--baseline .ia-stack/security-baseline.json]` (el `--baseline`, si existe; `<base>`: la rama remota, p. ej. `origin/main`, también si tu rama es nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, sólo si el remoto no tiene ninguna rama; con el árbol vacío, `--history` mira todos los commits); `VACÍO` (exit 0, no escaneó nada) no es verde: revisá `--base`. Y `node scripts/verify-deps.mjs check`, una vez por carpeta con lockfile (`--dir`), que lista `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; `--dir` es la carpeta del lockfile. Lo no auditado (`git ls-files '*pnpm-lock.yaml' '*yarn.lock' '*bun.lock*'`) va en `limits`. Qué hacer con cada hallazgo, AVISO incluido, y quién lo corrige: `skills/recibo-y-seguridad.md`; `needs_validation` (exit 3: sin red, npm no corrió o salida ilegible) no es verde. Ante una vulnerabilidad crítica o alta sin parche o `needs_validation`, se frena y decide la persona; si publica con verify-deps en rojo, va anotado en `limits` del recibo.
+2. Seguridad base: `node scripts/verify-security-baseline.mjs check --base <base> --history <base> [--baseline .ia-stack/security-baseline.json]` (el `--baseline`, si existe; `<base>`: la rama remota, p. ej. `origin/main`, también si tu rama es nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904`, sólo si el remoto no tiene ninguna rama; con el árbol vacío, `--history` mira todos los commits); `VACÍO` (exit 0, no escaneó nada) no es verde: revisá `--base`. Y `node scripts/verify-deps.mjs check`, una vez por carpeta con lockfile (`--dir`), que lista `git ls-files '*package-lock.json' '*npm-shrinkwrap.json'`; `--dir` es la carpeta del lockfile. Lo no auditado (`git ls-files '*pnpm-lock.yaml' '*yarn.lock' '*bun.lock*'`, o un proyecto sin lockfile de npm, p. ej. pip o poetry: verify-deps no lo cubre y el SCA queda a cargo de la persona con la herramienta de su ecosistema) va en `limits`. Qué hacer con cada hallazgo, AVISO incluido, y quién lo corrige: `skills/recibo-y-seguridad.md`; `needs_validation` (exit 3: sin red, npm no corrió o salida ilegible) no es verde. Ante una vulnerabilidad crítica o alta sin parche o `needs_validation`, se frena y decide la persona; si publica con verify-deps en rojo, va anotado en `limits` del recibo.
 3. Repo limpio: `node scripts/verify-repo-clean.mjs check`. Lo versionado no lleva rutas personales ni la identidad de quien lo corre; temporales y archivos de más se miran a mano.
 4. Revisión: una sesión de nivel fuerte distinta de la que construyó (puede ser el mismo modelo), en
    este u otro host, que abre la rama del constructor sin su conversación, con la spec; a otro host
@@ -26,7 +26,7 @@ Rutas: `scripts/...` de los pasos 2, 3, 5, 6 (verify-receipt, vía la skill del 
    una lectura sin contexto; no reemplaza al revisor. En cualquier tamaño, si los pasos 4 o 5 cambian
    código, commit local, repetí los pasos 1 a 3 y seguí con la ronda siguiente (si la hay), sin reiniciar la pieza; el paso 4
    se repite una vez sobre el diff final (si vuelve a cambiar código, decide la persona).
-   En cualquier tamaño, antes del paso 6, van con `git add`: lo nuevo o cambiado en `.ia-stack/` (métricas, estado, lecciones (`LECCIONES.md`), handoffs, recibos del gate 1 (test rojo)), `docs/phase-decisions.json` si cambió, y la doc viva (`CLAUDE.md` o `AGENTS.md`) si `git diff` muestra en ella sólo el Texto de R-NNN de `.ia-stack/REGLAS.md`; cualquier otro cambio sin commitear en la doc viva: frená y decide la persona.
+   En cualquier tamaño, antes del paso 6, van con `git add`: lo nuevo o cambiado en `.ia-stack/` (métricas, estado, lecciones (`LECCIONES.md`), handoffs, recibos del gate 1 (test rojo)), `docs/phase-decisions.json` si cambió, y la doc viva (`CLAUDE.md` o `AGENTS.md`) si es nueva (sin seguimiento) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `.ia-stack/REGLAS.md`; cualquier otro cambio: frená y decide la persona.
 6. Armá el recibo en `.ia-stack/receipts/` (la evidencia de los comandos reales corridos), en el
    orden de `skills/recibo-y-seguridad.md`: lo verifica con `--require-clean-worktree` y lo commitea
    junto con lo que está con `git add`.

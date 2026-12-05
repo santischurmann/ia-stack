@@ -36,7 +36,7 @@ test('R6-3: lo que borra limpiar-temporales está fuera del repo y no cuenta com
 
 test('R6-4: la doc viva entra al commit sólo si git diff muestra el Texto de una R-NNN promovida en esta sesión', () => {
   const t = plano(leer('phases/09-cierre.md'));
-  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si `git diff` muestra en ella sólo el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
+  assert.match(t, /la doc viva \(`CLAUDE\.md` o `AGENTS\.md`\) si es nueva \(sin seguimiento\) o si `git diff HEAD -- <doc>` sólo agrega o quita líneas con el Texto de R-NNN de `\.ia-stack\/REGLAS\.md`/u);
   assert.doesNotMatch(t, /`git status` los muestra modificados/u);
 });
 
