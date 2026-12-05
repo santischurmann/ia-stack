@@ -30,7 +30,7 @@ const paso = (n) => {
 };
 
 // La misma frase, letra por letra, en los tres documentos.
-const BASE = '`<base>`, una sola para `--base`, `--history` y el borrado del `secret-in-history`: `origin/<rama de trabajo>` si esa rama ya está en el remoto (`git ls-remote --heads origin <rama de trabajo>` con salida); si no, `origin/main`, también con rama nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` si el remoto no tiene ninguna rama o si no hay remoto por decisión de la persona (fase 8 paso 2); con el árbol vacío, `--history` mira todos los commits';
+const BASE = '`<base>`, una sola para `--base`, `--history` y el borrado del `secret-in-history`: `origin/<rama de trabajo>` si esa rama ya está en el remoto (`git ls-remote --heads origin <rama de trabajo>` con salida); si no, `origin/<rama principal>` (`main`, `master` o la de `--principal`), también con rama nueva; primer push: `<base>` = árbol vacío `4b825dc642cb6eb9a060e54bf8d69288fbee4904` si el remoto no tiene ninguna rama o si no hay remoto por decisión de la persona (fase 8 paso 2); con el árbol vacío, `--history` mira todos los commits';
 const ESTADO_SIN_REMOTO = '«Remoto: ninguno, por decisión de la persona»';
 
 test('hallazgo 1 y 7: la fase 8 (paso 2) y la skill del recibo tienen la misma definición de <base>', () => {
@@ -51,14 +51,14 @@ test('hallazgo 1: el borrado del secret-in-history remite al <base> del paso 2',
 
 test('hallazgo 2: la decisión «sin remoto» queda en ESTADO.md y el paso 2 la lee antes de frenar', () => {
   const p2 = paso(2);
-  const lee = p2.indexOf(`si ESTADO.md tiene la línea ${ESTADO_SIN_REMOTO}, es el caso sin remoto de abajo y no se frena`);
+  const lee = p2.indexOf(`si \`## Cómo retomar\` de ESTADO.md tiene la línea ${ESTADO_SIN_REMOTO}, es el caso sin remoto de abajo y no se frena`);
   const frena = p2.indexOf('sin `git remote` (proyecto sin remoto), frená');
   assert.ok(lee >= 0 && lee < frena, 'el paso 2 no lee ESTADO.md antes de frenar');
-  assert.ok(p2.includes(`va anotado en \`limits\` y en ESTADO.md, en la línea ${ESTADO_SIN_REMOTO}`), 'la decisión no se anota en ESTADO.md');
+  assert.ok(p2.includes(`va anotado en \`limits\` y en \`## Cómo retomar\` de ESTADO.md, en la línea ${ESTADO_SIN_REMOTO}`), 'la decisión no se anota en ESTADO.md');
 });
 
 test('hallazgo 3: si la sesión termina esperando el PR o el merge, queda en la cola de ESTADO.md', () => {
-  assert.ok(paso(7).includes('si la sesión termina esperando, anotá en la cola de ESTADO.md «esperando PR/merge de <rama>; retomar en el paso 7 (CI que cuenta)»'));
+  assert.ok(paso(7).includes('si la sesión termina esperando, anotá en `## Cola` de ESTADO.md `- [pendiente] esperando PR/merge de <rama>; retomar en el paso 7 (CI que cuenta) — persona`'));
 });
 
 test('hallazgo 4: el git add del paso 5 nombra los docs uno por uno y nunca `git add docs` a secas', () => {
@@ -69,7 +69,7 @@ test('hallazgo 4: el git add del paso 5 nombra los docs uno por uno y nunca `git
 
 test('hallazgo 5: OK: 0 workflow(s) y un push que no dispara ningún workflow también son sin CI', () => {
   const p7 = paso(7);
-  assert.match(p7, /`OK: 0 workflow\(s\)` \(carpeta vacía o sin `\.yml`\) también es proyecto sin CI/u);
+  assert.match(p7, /`OK: 0 workflow\(s\)` \(carpeta vacía o sin `\.yml` ni `\.yaml`\) también es proyecto sin CI/u);
   assert.match(p7, /si ningún workflow dispara para ese push ni para el PR o el merge que cuentan \(p\. ej\. rama = `main` y sólo `pull_request`\), también: el sha del paso 9 es el del push/u);
 });
 

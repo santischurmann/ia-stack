@@ -39,7 +39,7 @@ test('hallazgo 1: los docs de las fases 1 a 7 entran al commit del recibo y al d
 test('hallazgo 2: sin remoto se frena y la persona crea el repo; push de la rama de trabajo y merge de la persona', () => {
   const sinRemoto = /sin `git remote` \(proyecto sin remoto\), frená: la persona crea el repo remoto VACÍO \(sin README, licencia ni `\.gitignore`\) y te da la URL; `git remote add origin <url>`/u;
   assert.match(paso(2), sinRemoto);
-  assert.match(paso(7), /Un solo push, de la rama de trabajo \(la del checkout principal\): `git push -u origin <rama de trabajo>`; si no es `main`, el merge a `main` \(y el PR, si lo hay\) lo decide y lo hace la persona/u);
+  assert.match(paso(7), /Un solo push, de la rama de trabajo \(la del checkout principal\): `git push -u origin <rama de trabajo>`; si no es la principal, el merge a la principal \(y el PR, si lo hay\) lo decide y lo hace la persona/u);
   assert.match(skill(), /sin `git remote`, fase 8 paso 2/u);
 });
 

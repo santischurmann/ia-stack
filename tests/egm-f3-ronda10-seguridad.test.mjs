@@ -33,9 +33,9 @@ const LOCAL = /`\.claude\/settings\.local\.json` no se versiona: si `git status`
 
 test('hallazgo 1: con rama de trabajo distinta de main, el CI que cuenta es el del PR o el de main tras el merge', () => {
   const p7 = paso(7);
-  assert.match(p7, /si no es `main`, el merge a `main` \(y el PR, si lo hay\) lo decide y lo hace la persona: Claude le avisa y espera su PR \(o su merge\); el push de esa rama no dispara CI \(gate 8\); el CI que cuenta es el del PR o el de `main` tras el merge; después, `git fetch origin`/u);
+  assert.match(p7, /si no es la principal, el merge a la principal \(y el PR, si lo hay\) lo decide y lo hace la persona: Claude le avisa y espera su PR \(o su merge\); el push de esa rama no dispara CI \(gate 8\); el CI que cuenta es el del PR o el de la principal tras el merge; después, `git fetch origin`/u);
   assert.match(paso(8), /Si el CI que cuenta \(paso 7\) falla/u);
-  assert.match(paso(9), /el commit donde salió verde el CI que cuenta \(el subido, la cabeza del PR o el commit de `main`\)/u);
+  assert.match(paso(9), /el commit donde salió verde el CI que cuenta \(el subido o, con rama distinta de la principal, el commit de la principal tras el merge, haya CI o no\)/u);
 });
 
 test('hallazgo 1: verify-ci-push VACÍO es proyecto sin CI y el sha de producción es el del push', () => {
