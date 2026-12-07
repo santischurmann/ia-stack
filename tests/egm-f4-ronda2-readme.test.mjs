@@ -100,7 +100,8 @@ test('requisitos, Codex, revisión, cupo y comandos desde el clon', (t) => {
   assert.match(s, /Codex[^\n]*INSTALL\.md|INSTALL\.md[^\n]*Codex/u, 'falta la línea de Codex que remite a INSTALL.md');
   contiene(s, ['salvo donde se indique correr desde el clon'], '## Instalación');
   contiene(seccion('Para quién es'), ['Normalmente otra sesión de IA revisa el código'], '## Para quién es');
-  assert.ok(leer().split('\n')[2].includes('gastando lo mínimo de tu plan (cupo)'), 'la línea 3 no habla del cupo');
+  // ronda 5: «tu plan (cupo)» pasó a «del cupo de tu plan», más llano para quien no programa.
+  assert.ok(leer().split('\n')[2].includes('gastando lo mínimo del cupo de tu plan'), 'la línea 3 no habla del cupo');
 });
 
 test('glosario: términos nuevos y sin los topes sobre mensajes en Token', (t) => {
