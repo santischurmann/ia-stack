@@ -22,6 +22,8 @@
 //   - la prosa: la unidad es el BLOQUE (párrafo, ítem, fila, título). Un ancla respalda el bloque
 //     entero, así que quien escribe tiene que partir en bloques separados las afirmaciones distintas;
 //     un párrafo con tres promesas y una sola ancla pasa con una sola respaldada;
+//   - los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca: un
+//     «## Funciona sin internet» pasa verde aunque prometa algo;
 //   - el código: los bloques de código cercados y los bloques que empiezan con una etiqueta HTML real
 //     (`<tag` seguido de blanco, `>` o `/`, o `</`) están exentos; un autolink `<https://…>` o un
 //     placeholder `<dirección>` al principio del párrafo es una afirmación;
@@ -33,8 +35,11 @@
 //     ejecutable, con los strings adentro (un mensaje de error es comportamiento); en .sh y .ps1 sin
 //     comentarios `#` (y `<# #>` en .ps1), con una aproximación: `#` empieza comentario al inicio de línea o después de un blanco, fuera de comillas
 //     simples o dobles y sin escapar (`\` en .sh, backtick en .ps1); un heredoc o un `#` raro puede
-//     engañarla; en .md sin `<!-- … -->` (multilínea; uno sin cerrar llega al final). En .json y el
-//     resto se busca en todo el archivo: .json no tiene comentarios;
+//     engañarla; en .md sin `<!-- … -->` (multilínea; uno sin cerrar llega al final); en .json en todo el
+//     archivo, porque .json no tiene comentarios; solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json
+//     y los archivos sin extensión de la raíz (LICENSE): cualquier otra extensión (.cjs, .ts, .yml,
+//     .toml, .py…) o un archivo sin extensión adentro de una carpeta se rechaza, porque sus
+//     comentarios no se saben quitar;
 //   - un ancla sin dígitos se busca como palabra: no puede estar pegada a una letra o dígito Unicode
 //     (`medio` no está en `intermedio`), ni en la afirmación ni en el respaldo;
 //   - la forma doble (`"120.000" "120000"`) vale solo si las dos anclas son puramente numéricas
@@ -70,10 +75,12 @@ export const MIN_ANCLA_NUMERICA = 2;
 export const RESPALDOS_ARCHIVOS = Object.freeze(['SKILL.md', 'INSTALL.md', 'SECURITY.md', 'LICENSE', 'CHANGELOG.md']);
 /** Carpetas cuyos archivos pueden respaldar una afirmación. */
 export const RESPALDOS_CARPETAS = Object.freeze(['contracts', 'phases', 'skills', 'templates', 'scripts', 'tests']);
+/** Extensiones de respaldo cuyo tratamiento de comentarios conoce `sinComentarios` (.json no tiene). */
+export const EXTENSIONES_RESPALDO = Object.freeze(['.mjs', '.js', '.sh', '.ps1', '.md', '.json']);
 /** Carpetas donde la circularidad se mide por el literal README.md y no por cualquier «readme». */
 const CARPETAS_CON_LITERAL = Object.freeze(['tests', 'scripts']);
 const MIN_MOTIVO = 15;
-const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md). Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
+const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca (un título sin dígitos que promete algo pasa verde); el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md); solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json y los archivos sin extensión de la raíz (LICENSE), cualquier otra extensión se rechaza. Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -442,6 +449,13 @@ export function digitosIguales(a, b) {
 
 const anclaValida = (ancla) => colapsar(ancla).length >= (/\d/u.test(ancla) ? MIN_ANCLA_NUMERICA : MIN_ANCLA);
 const canonica = (ruta) => ruta.replace(/\\/gu, '/').split('/').filter((p) => p !== '' && p !== '.').join('/');
+/** ¿Sabe `sinComentarios` tratar esta ruta? Extensión conocida, o un archivo sin extensión de la raíz (ya pasó por la lista blanca). */
+const extensionTratada = (ruta) => {
+  const nombre = ruta.split('/').pop();
+  const punto = nombre.lastIndexOf('.');
+  if (punto <= 0) return !ruta.includes('/');
+  return EXTENSIONES_RESPALDO.includes(nombre.slice(punto));
+};
 const enListaBlanca = (ruta) => RESPALDOS_ARCHIVOS.includes(ruta) || (ruta.includes('/') && RESPALDOS_CARPETAS.includes(ruta.split('/')[0]));
 
 /**
@@ -484,6 +498,7 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio, sintax
     if (ruta.split(/[\\/]/u).includes('..')) return `la ruta ${ruta} usa ..: tiene que quedar dentro de la raíz`;
     if (canonica(ruta) !== ruta) return `la ruta ${ruta} no es canónica: relativa, con /, sin ./ ni barras dobles (${canonica(ruta)})`;
     if (!enListaBlanca(ruta)) return `el respaldo ${ruta} está fuera de la lista blanca: ${RESPALDOS_ARCHIVOS.join(', ')} o adentro de ${RESPALDOS_CARPETAS.map((c) => `${c}/`).join(', ')}`;
+    if (!extensionTratada(ruta)) return `respaldo con extensión sin tratamiento de comentarios: ${ruta}; solo valen ${EXTENSIONES_RESPALDO.join(', ')} o un archivo sin extensión de la raíz (${RESPALDOS_ARCHIVOS.filter((a) => !a.includes('.')).join(', ')})`;
     if (!exists(resolve(root, ruta))) return `el respaldo ${ruta} no existe`;
     if (symlink(resolve(root, ruta))) return `respaldo symlink: ${ruta} es un enlace simbólico: tiene que ser un archivo común versionado`;
     if (!versionado(ruta)) return `el respaldo ${ruta} no está versionado en git`;
