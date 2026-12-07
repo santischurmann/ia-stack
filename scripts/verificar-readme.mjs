@@ -55,8 +55,11 @@
 // y diga de dónde salen. En tests/ y scripts/ se rechaza solo el literal `README.md`, porque hay
 // tests legítimos que hablan del README sin copiarlo; ahí un catálogo disfrazado (por ejemplo un
 // `assert.ok(true, 'frase')`) no lo detecta este check: lo detecta la revisión EGM del diff de marcas.
-// Igual con la prosa: un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/,
-// templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM.
+// Por eso en tests/ solo respaldan .mjs y .js, y en scripts/ solo .mjs, .js, .sh y .ps1: un .md o un
+// .json ahí podría copiar el README sin el literal. Igual con la prosa: un archivo de prosa de la lista
+// blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda
+// cualquier cosa si no dice «readme»; lo revisa el EGM. Lo mismo vale para contracts/, que también es
+// prosa: un .json ahí respalda con cualquier string.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
@@ -77,10 +80,13 @@ export const RESPALDOS_ARCHIVOS = Object.freeze(['SKILL.md', 'INSTALL.md', 'SECU
 export const RESPALDOS_CARPETAS = Object.freeze(['contracts', 'phases', 'skills', 'templates', 'scripts', 'tests']);
 /** Extensiones de respaldo cuyo tratamiento de comentarios conoce `sinComentarios` (.json no tiene). */
 export const EXTENSIONES_RESPALDO = Object.freeze(['.mjs', '.js', '.sh', '.ps1', '.md', '.json']);
-/** Carpetas donde la circularidad se mide por el literal README.md y no por cualquier «readme». */
-const CARPETAS_CON_LITERAL = Object.freeze(['tests', 'scripts']);
+/**
+ * Carpetas de código: la circularidad se mide por el literal README.md y no por cualquier «readme»,
+ * así que solo respaldan las extensiones de código (un .md o .json ahí copiaría el README sin el literal).
+ */
+const EXTENSIONES_DE_CODIGO = Object.freeze({ tests: Object.freeze(['.mjs', '.js']), scripts: Object.freeze(['.mjs', '.js', '.sh', '.ps1']) });
 const MIN_MOTIVO = 15;
-const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca (un título sin dígitos que promete algo pasa verde); el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md); solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json y los archivos sin extensión de la raíz (LICENSE), cualquier otra extensión se rechaza. Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. El parseo es una aproximación de CommonMark: un <!-- sin cerrar absorbe el resto del archivo, y un heredoc engaña la limpieza de comentarios en .sh. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
+const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca (un título sin dígitos que promete algo pasa verde); el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md); solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json y los archivos sin extensión de la raíz (LICENSE), cualquier otra extensión se rechaza. En tests/ solo valen .mjs y .js, y en scripts/ solo .mjs, .js, .sh y .ps1. Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Lo mismo vale para contracts/, que también es prosa: un .json ahí respalda con cualquier string. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. El parseo es una aproximación de CommonMark: un <!-- sin cerrar absorbe el resto del archivo, y un heredoc engaña la limpieza de comentarios en .sh. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -92,8 +98,8 @@ const HTML = /^\s{0,3}<(?:[A-Za-z][\w-]*[\s>/]|\/)/u;
 const CITA = /^\s{0,3}>\s?/u;
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/u;
 const SEPARADOR = /^\|[\s|:-]*-[\s|:-]*$/u;
-/** Separador GFM sin `|` inicial (`---|:---:`): al menos un `|` entre dos celdas de guiones. */
-const SEPARADOR_SIN_PIPE = /^:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$/u;
+/** Separador GFM sin `|` inicial (`---|:---:`, `-|-`): al menos un `|` entre dos celdas de guiones. */
+const SEPARADOR_SIN_PIPE = /^:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?$/u;
 const MARCA = /^(?:sin-)?respaldo\b/u;
 const ENTRADA = /\s*([^\s";]+)\s+"([^"]*)"(?:\s+"([^"]*)")?\s*(;|$)/uy;
 const ES_TEST = /^tests\/(?:[^/]+\/)*[^/]+\.test\.(?:mjs|js)$/u;
@@ -509,6 +515,8 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio, sintax
     if (canonica(ruta) !== ruta) return `la ruta ${ruta} no es canónica: relativa, con /, sin ./ ni barras dobles (${canonica(ruta)})`;
     if (!enListaBlanca(ruta)) return `el respaldo ${ruta} está fuera de la lista blanca: ${RESPALDOS_ARCHIVOS.join(', ')} o adentro de ${RESPALDOS_CARPETAS.map((c) => `${c}/`).join(', ')}`;
     if (!extensionTratada(ruta)) return `respaldo con extensión sin tratamiento de comentarios: ${ruta}; solo valen ${EXTENSIONES_RESPALDO.join(', ')} o un archivo sin extensión de la raíz (${RESPALDOS_ARCHIVOS.filter((a) => !a.includes('.')).join(', ')})`;
+    const deCodigo = EXTENSIONES_DE_CODIGO[ruta.split('/')[0]];
+    if (deCodigo !== undefined && !deCodigo.some((ext) => ruta.endsWith(ext))) return `respaldo con extensión no permitida en ${ruta.split('/')[0]}/: ${ruta}; ahí solo valen ${deCodigo.join(', ')}`;
     if (!exists(resolve(root, ruta))) return `el respaldo ${ruta} no existe`;
     if (symlink(resolve(root, ruta))) return `respaldo symlink: ${ruta} es un enlace simbólico: tiene que ser un archivo común versionado`;
     if (!versionado(ruta)) return `el respaldo ${ruta} no está versionado en git`;
@@ -516,7 +524,7 @@ export function checkReadme(texto, { root, read, exists, tracked, limpio, sintax
     if (esRutaDeScript(ruta) && !parsea(ruta)) return `respaldo .mjs que no parsea: ${ruta} falla node --check`;
     const leido = leer(ruta);
     if (leido.error !== undefined) return `no se pudo leer el respaldo ${ruta}: ${leido.error}`;
-    if (CARPETAS_CON_LITERAL.includes(ruta.split('/')[0])) {
+    if (deCodigo !== undefined) {
       if (leido.contenido.includes('README.md')) return `respaldo circular: ${ruta} contiene el literal README.md`;
     } else if (/readme/iu.test(leido.contenido)) {
       return `respaldo circular: ${ruta} menciona el README (fuera de tests/ y scripts/ cualquier «readme» lo descalifica)`;
