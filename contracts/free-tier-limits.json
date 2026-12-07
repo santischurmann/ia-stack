@@ -3,7 +3,7 @@
   "why": "Que le alcanza a un proyecto del plan gratuito de cada servicio, y que evento concreto lo saca de ahi. Lo importante no es el cupo: es el disparador, porque casi ninguno es un numero que se pueda ver venir.",
   "revalidated": "2026-12-07",
   "max_age_days": 90,
-  "method": "Lectura de las paginas oficiales de precios y limites de cada proveedor el 2026-09-14. No se creo ninguna cuenta ni se aprovisiono nada. Cada numero tiene su URL en captured_from. Lo que no se pudo verificar esta declarado en cada entrada en vez de completado aca. CORRECCION del 2026-09-14 tras una ronda adversarial: se quitaron dieciseis numeros que esta ficha NO contiene -- tarifas de excedente de seis servicios y limites secundarios de otros cuatro -- y se reemplazaron por el hueco declarado. El patron era relleno hacia abajo: lo que la ficha decia estaba bien copiado, y lo que no decia se completaba igual, justo en los campos que nadie mira hasta que llega la factura. Se quito ademas la entrada de firma de codigo: no es un plan gratuito de ningun servicio, y para que entrara habia habido que escribirle un plan_name que no es un plan y un centinela numerico para un valor que no es numero. La regla la empujaba; ahora la fila que la necesitaba declara su motivo y no referencia nada. REVALIDACION del 2026-12-07: se releyeron las paginas oficiales de los diez servicios, mas paginas oficiales del mismo proveedor donde la URL pineada ya no mostraba el numero (Vercel plans/hobby y plans/pro-plan, Cloudflare workers/platform/pricing, pages/functions/pricing y d1/platform/pricing, render.com/pricing, docs.railway.com free-trial, docs.fly.io pricing, Supabase cost-control). Se actualizaron los numeros que cambiaron en Neon, Railway, GitHub Actions y Fly, se renombro un cupo de Vercel, y los datos que ninguna pagina oficial muestra ya se reemplazaron por el hueco declarado en vez de dejarlos como verificados.",
+  "method": "Lectura de las paginas oficiales de precios y limites de cada proveedor el 2026-09-14. No se creo ninguna cuenta ni se aprovisiono nada. Cada numero tiene su URL en captured_from. Lo que no se pudo verificar esta declarado en cada entrada en vez de completado aca. CORRECCION del 2026-09-14 tras una ronda adversarial: se quitaron dieciseis numeros que esta ficha NO contiene -- tarifas de excedente de seis servicios y limites secundarios de otros cuatro -- y se reemplazaron por el hueco declarado. El patron era relleno hacia abajo: lo que la ficha decia estaba bien copiado, y lo que no decia se completaba igual, justo en los campos que nadie mira hasta que llega la factura. Se quito ademas la entrada de firma de codigo: no es un plan gratuito de ningun servicio, y para que entrara habia habido que escribirle un plan_name que no es un plan y un centinela numerico para un valor que no es numero. La regla la empujaba; ahora la fila que la necesitaba declara su motivo y no referencia nada. REVALIDACION del 2026-12-07: se releyeron las paginas oficiales de los diez servicios, mas paginas oficiales del mismo proveedor donde la URL pineada ya no mostraba el numero (Vercel plans/hobby y plans/pro-plan, Cloudflare workers/platform/pricing, pages/functions/pricing y d1/platform/pricing, render.com/pricing, docs.railway.com free-trial, docs.fly.io pricing, Supabase cost-control). Se actualizaron los numeros que cambiaron en Neon, Railway, GitHub Actions y Fly, se renombro un cupo de Vercel, y los datos que ninguna pagina oficial muestra ya se reemplazaron por el hueco declarado en vez de dejarlos como verificados. COMPLETADO del 2026-12-07: se llenaron los huecos de tarifas y cupos de los planes pagos que ahora publican las paginas oficiales (Vercel Pro, Neon Launch, Supabase Pro, Workers Paid, Railway Hobby, Render Pro y Postgres, D1); donde dos paginas oficiales difieren se anotan las dos, y quedan como hueco los builds de Pages en Workers Paid, el plazo de borrado de volumenes de Railway Free y si sus USD 5 alcanzan para un mes.",
   "services": [
     {
       "service_id": "vercel-hobby",
@@ -83,7 +83,7 @@
         {
           "when": "Se cruza un cupo mensual dentro del plan Pro",
           "to_plan": "Pro con excedente",
-          "cost_note": "Tarifas de excedente del plan Pro: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "Tarifas de excedente del plan Pro segun vercel.com/pricing (2026-12-07): Fast Data Transfer 1 TB por mes incluido y despues desde USD 0.15 por GB; CDN Requests 10 millones por mes incluidos y despues desde USD 2 por millon; invocaciones de funciones 1 millon por mes incluido y despues USD 0.60 por millon; CPU activa desde USD 0.128 por hora. Ojo: vercel.com/docs/pricing no coincide (dice tarifa plana de CDN, invocaciones N/A y CPU que varia por region); ante la duda manda la factura."
         }
       ]
     },
@@ -141,7 +141,7 @@
         {
           "when": "Hacen falta mas de diez ramas",
           "to_plan": "Launch",
-          "cost_note": "Precio por rama adicional: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "Launch incluye 10 ramas por proyecto contando la raiz; cada rama adicional cuesta USD 1.50 por rama-mes, prorrateado por hora (neon.com/pricing y docs/introduction/plans, 2026-12-07)."
         }
       ]
     },
@@ -194,12 +194,12 @@
         {
           "when": "La aplicacion tiene que sobrevivir semanas sin trafico, o hace falta un tercer proyecto",
           "to_plan": "Pro",
-          "cost_note": "USD 25 por mes de base, con USD 10 mensuales de creditos de computo incluidos. Lo que el plan Pro incluye en cupos: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "USD 25 por mes de base, con USD 10 mensuales de creditos de computo incluidos. Cupos incluidos en Pro (supabase.com/pricing y docs de facturacion, 2026-12-07): 8 GB de disco por proyecto, 250 GB de egress, 250 GB de egress cacheado, 100.000 usuarios activos por mes y 100 GB de almacenamiento de archivos."
         },
         {
           "when": "Se cruzan los cupos del plan Pro",
           "to_plan": "Pro con excedente",
-          "cost_note": "Tarifas de excedente del plan Pro: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado. Lo que la ficha SI dice es que el plan gratuito nunca genera cargos por excedente: corta o pasa a solo lectura."
+          "cost_note": "Tarifas de excedente de Pro (2026-12-07): disco USD 0.125 por GB, egress USD 0.09 por GB, egress cacheado USD 0.03 por GB, USD 0.00325 por usuario activo mensual, almacenamiento de archivos USD 0.0213 por GB segun la pagina de precios y USD 0.021 segun la de facturacion (las dos paginas oficiales difieren). Lo que la ficha SI dice es que el plan gratuito nunca genera cargos por excedente: corta o pasa a solo lectura."
         }
       ]
     },
@@ -239,7 +239,7 @@
         {
           "when": "Se superan los diez millones de peticiones mensuales del plan pago",
           "to_plan": "Workers Paid con excedente",
-          "cost_note": "Tarifas de excedente sobre el plan pago: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "Workers Paid incluye 10 millones de pedidos y 30 millones de milisegundos de CPU por mes; despues USD 0.30 por millon de pedidos y USD 0.02 por millon de milisegundos de CPU (developers.cloudflare.com/workers/platform/pricing, 2026-12-07)."
         }
       ]
     },
@@ -268,7 +268,7 @@
         {
           "when": "Se publica mas de quinientas veces por mes, o el sitio pasa a usar funciones con volumen",
           "to_plan": "Workers Paid",
-          "cost_note": "Workers Paid, minimo USD 5 por mes. Cuantos builds incluye ese plan: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "Workers Paid, minimo USD 5 por mes. Cuantos builds incluye ese plan (la pagina de limites de Pages da 500, 5.000 y 20.000 por mes para los planes Free, Pro y Business de Cloudflare, no para Workers Paid): La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
         }
       ]
     },
@@ -309,13 +309,13 @@
           "hard": true
         }
       ],
-      "upgrade_trigger": "Consumir el credito de cinco dolares del mes: la documentacion dice que ahi los servicios se detienen hasta el proximo ciclo o hasta pasar de plan, sin facturar excedente, y por eso ese cupo lleva hard en true. Si ese credito alcanza para un servicio encendido todo el mes depende de su consumo: La ficha pineada del 2026-12-07 no registro ese calculo, asi que no se completa. El segundo disparador es necesitar mas de un procesador virtual, medio gigabyte de memoria o una segunda replica. Cuantos dias despues de agotar el credito se borran los volumenes de una cuenta del plan Free: La ficha pineada del 2026-12-07 no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado. Los treinta dias que la documentacion da aplican solo a cuentas en periodo de prueba.",
+      "upgrade_trigger": "Consumir el credito de cinco dolares del mes: la documentacion dice que ahi los servicios se detienen hasta el proximo ciclo o hasta pasar de plan, sin facturar excedente, y por eso ese cupo lleva hard en true. Si ese credito alcanza para un servicio encendido todo el mes depende de su consumo: La ficha pineada del 2026-12-07 no registro ese calculo, asi que no se completa. El segundo disparador es necesitar mas de un procesador virtual, medio gigabyte de memoria o una segunda replica. Volumenes: la pagina de planes dice que en los planes Free y Trial se borran 30 dias despues del vencimiento, y la de prueba gratuita dice que al agotarse los USD 5 los volumenes se conservan; que cuenta como vencimiento en una cuenta Free no esta escrito, asi que el plazo exacto tras agotar el credito queda como hueco declarado.",
       "paid_from": "Hobby, USD 5 por mes, que incluye USD 5 de uso",
       "escalation": [
         {
           "when": "El servicio tiene que estar encendido de forma permanente",
           "to_plan": "Hobby",
-          "cost_note": "USD 5 por mes con USD 5 de uso incluido. Los topes de recursos de ese plan: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "USD 5 por mes con USD 5 de uso incluido. Topes del plan Hobby (railway.com/pricing y docs/reference/pricing/plans, 2026-12-07): hasta 48 vCPU y 48 GB de memoria por servicio, 6 replicas, 100 GB de almacenamiento efimero y 5 GB de volumen."
         }
       ]
     },
@@ -374,12 +374,12 @@
         {
           "when": "La base de datos tiene que sobrevivir mas de treinta dias",
           "to_plan": "Instancia de base de datos paga",
-          "cost_note": "Precio exacto no verificado: la pagina de precios del proveedor devolvio error al consultarla el 2026-09-14"
+          "cost_note": "La instancia Postgres paga mas barata es 0.1c-256mb: USD 6 por mes, menos de un procesador, 256 MB de memoria y 100 conexiones; el almacenamiento se expande a USD 0.30 por GB y la pagina no dice cuanto incluye (render.com/pricing, 2026-12-07)."
         },
         {
           "when": "Se pasa de cinco gigabytes de ancho de banda mensual",
           "to_plan": "Hobby con excedente o Pro",
-          "cost_note": "USD 0.15 por GB publico de excedente. El plan Pro es USD 25 por mes flat; cuanto ancho de banda incluye: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "USD 0.15 por GB publico de excedente. El plan Pro es USD 25 por mes flat e incluye 25 GB de ancho de banda por mes, despues USD 0.15 por GB (render.com/pricing, 2026-12-07)."
         }
       ]
     },
@@ -489,7 +489,7 @@
         {
           "when": "Se superan las lecturas o escrituras diarias del plan gratuito",
           "to_plan": "D1 Paid, dentro de Workers Paid",
-          "cost_note": "Tarifas por encima de lo incluido en el plan pago: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "En Workers Paid (developers.cloudflare.com/d1/platform/pricing, 2026-12-07): 25.000 millones de filas leidas por mes incluidas y despues USD 0.001 por millon; 50 millones de filas escritas incluidas y despues USD 1.00 por millon; 5 GB de almacenamiento incluidos y despues USD 0.75 por GB-mes."
         }
       ]
     }
