@@ -3,7 +3,7 @@
 //
 // EL PROBLEMA QUE RESUELVE. Un README que promete comportamientos sin nada que los respalde se
 // desincroniza en silencio: la frase queda cuando el comportamiento ya cambió. Acá cada bloque de
-// prosa (párrafo, ítem de lista, fila del cuerpo de una tabla, título con una cifra) lleva una marca
+// prosa (párrafo, ítem de lista, fila del cuerpo de una tabla con o sin `|` inicial, título con una cifra) lleva una marca
 // invisible en cualquier lugar del bloque (por convención al final):
 //
 //   <!-- respaldo: tests/ruteo.test.mjs "medium" -->
@@ -80,7 +80,7 @@ export const EXTENSIONES_RESPALDO = Object.freeze(['.mjs', '.js', '.sh', '.ps1',
 /** Carpetas donde la circularidad se mide por el literal README.md y no por cualquier «readme». */
 const CARPETAS_CON_LITERAL = Object.freeze(['tests', 'scripts']);
 const MIN_MOTIVO = 15;
-const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca (un título sin dígitos que promete algo pasa verde); el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md); solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json y los archivos sin extensión de la raíz (LICENSE), cualquier otra extensión se rechaza. Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
+const LIMITE = 'LIMITE: comprueba que cada afirmación NOMBRE un respaldo versionado, sin cambios sin commitear y de la lista blanca, que contiene la misma ancla adentro de una aserción. NO comprueba que ese test pase, ni que la aserción pruebe lo que dice la oración, ni que el respaldo sea el mejor: no entiende prosa. Un ancla respalda el bloque entero; los títulos sin dígitos y la fila de cabecera de una tabla quedan exentos sin marca (un título sin dígitos que promete algo pasa verde); el código y los bloques que empiezan con una etiqueta HTML real están exentos (un autolink o un placeholder con < es afirmación). Un ancla sin dígitos se busca como palabra. En los respaldos que no son test se quitan los comentarios (.mjs/.js, # en .sh/.ps1 por aproximación, <!-- --> en .md); solo valen respaldos .mjs, .js, .sh, .ps1, .md, .json y los archivos sin extensión de la raíz (LICENSE), cualquier otra extensión se rechaza. Un archivo de prosa de la lista blanca (INSTALL.md, SKILL.md, phases/, skills/, templates/) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM. Un respaldo scripts/**/*.mjs tiene que parsear y ningún respaldo puede ser symlink, pero un test o script que copie frases del README dentro de código válido sigue pasando y lo revisa el EGM. El parseo es una aproximación de CommonMark: un <!-- sin cerrar absorbe el resto del archivo, y un heredoc engaña la limpieza de comentarios en .sh. Falsos rojos conocidos: una continuación de párrafo que empieza con «N. » parte el bloque, y el código indentado con 4 espacios no queda exento (usá cercas).';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -92,6 +92,8 @@ const HTML = /^\s{0,3}<(?:[A-Za-z][\w-]*[\s>/]|\/)/u;
 const CITA = /^\s{0,3}>\s?/u;
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/u;
 const SEPARADOR = /^\|[\s|:-]*-[\s|:-]*$/u;
+/** Separador GFM sin `|` inicial (`---|:---:`): al menos un `|` entre dos celdas de guiones. */
+const SEPARADOR_SIN_PIPE = /^:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$/u;
 const MARCA = /^(?:sin-)?respaldo\b/u;
 const ENTRADA = /\s*([^\s";]+)\s+"([^"]*)"(?:\s+"([^"]*)")?\s*(;|$)/uy;
 const ES_TEST = /^tests\/(?:[^/]+\/)*[^/]+\.test\.(?:mjs|js)$/u;
@@ -169,6 +171,7 @@ export function bloques(markdown) {
   let actual = null;
   let cerca = null;
   let html = false;
+  let tabla = false;
 
   const cerrar = () => {
     if (actual) {
@@ -194,6 +197,8 @@ export function bloques(markdown) {
       if (fence && fence[1][0] === cerca.caracter && fence[1].length >= cerca.largo && fence[2].trim() === '') cerca = null;
       continue;
     }
+    const enTabla = tabla;
+    tabla = false;
     const recortada = linea.trim();
     if (html) {
       if (recortada === '') html = false;
@@ -228,10 +233,15 @@ export function bloques(markdown) {
       html = true;
       continue;
     }
-    if (recortada.startsWith('|')) {
+    const siguiente = (lineas[i + 1] ?? '').trim();
+    const separador = SEPARADOR.test(siguiente) || SEPARADOR_SIN_PIPE.test(siguiente);
+    const conPipe = recortada.includes('|') && !ITEM.test(linea);
+    if (recortada.startsWith('|') || (conPipe && (enTabla || separador))) {
+      // Tabla GFM, con o sin `|` inicial: cabecera y separador exentos, y cada fila del cuerpo es
+      // su propio bloque hasta una línea en blanco, otro bloque o una línea sin `|`.
       cerrar();
-      const siguiente = (lineas[i + 1] ?? '').trim();
-      if (SEPARADOR.test(siguiente)) {
+      tabla = true;
+      if (separador) {
         i += 1;
         continue;
       }
