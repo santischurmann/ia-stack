@@ -109,8 +109,9 @@ test('M2 · INSTALL: clone fuera del proyecto y PowerShell con Bypass, avisando 
 test('M3 · gate 1 en dos casos: proyecto nuevo y proyecto existente', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: gate 1 ronda 3')) return;
   const s = seccion('Instalación');
-  contiene(s, ['**Proyecto nuevo:** en el paso de hooks sumá sólo el de aprobaciones', '«¿con qué se prueba este proyecto?»',
-    'si dice `node --test`, pedile que sume el del gate 1', '**Proyecto existente:** preguntale a Claude con qué se prueba antes de sumar los hooks'], '## Instalación');
+  // Ronda 4: el hook del gate 1 se suma al entrar a la fase 7 en los dos casos; la pregunta va en el mensaje del paso de hooks.
+  contiene(s, ['**Proyecto nuevo:** en el paso 4 pedí sólo el de aprobaciones', '«¿con qué se prueba este proyecto?»',
+    'si es `node --test` y el hook no está', '**Proyecto existente:** en el mismo mensaje del paso 4'], '## Instalación');
   assert.ok(s.indexOf('**Proyecto existente:**') < s.indexOf('Hooks a mano'), 'los dos casos van antes del paso de los hooks');
 });
 

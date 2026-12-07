@@ -6,6 +6,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
 ## Entra
 - `docs/spec.md` congelada, o `docs/pedido.md` en tamaño chico.
 - Preview o boceto aprobado, si hay pantallas.
+- Hook del gate 1 al entrar a la fase 7: si el runner es `node --test` y el `PreToolUse` de `pretooluse-red.mjs` no está en `.claude/settings.local.json`, pedile a la persona que lo sume (INSTALL.md § Hooks a mano, en el clon) y que reinicie la sesión; antes no va porque frena la maqueta y el boceto.
 
 ## Pasos
 1. Escribí `docs/plan.md` con `templates/plan.md`: una tarea por fila, con su prueba y el nivel de

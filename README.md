@@ -11,8 +11,9 @@ No hace falta saber programar para usarlo: el método te hace una tanda de pregu
 opciones y la recomendada primero, y vos aprobás escribiendo una frase en el chat. <!-- respaldo: SKILL.md "con opciones y la recomendada primero" -->
 
 Saber leer código sirve para una sola cosa: revisar antes de publicar. Normalmente otra sesión de IA
-revisa el código; si no hay otra disponible, Claude abre una sesión nueva de nivel fuerte o te
-pide que la abras vos. Si no se puede (por ejemplo, el host no lo deja), la revisión pasa a la
+revisa el código; si no hay otra disponible, Claude abre una sesión nueva de nivel fuerte (el
+modelo más capaz, ver Modelos) o te pide que la abras vos. Si no se puede (por ejemplo, el host no lo deja;
+el host es la app donde corre el agente), la revisión pasa a la
 persona sólo si sabe leer código; si no, se publica sin revisión y queda anotado. <!-- respaldo: contracts/model-routing.json "sólo si sabe leer código"; SKILL.md "sesión nueva de nivel fuerte" -->
 
 ## Qué es
@@ -48,59 +49,74 @@ la orden de producción. No todo pedido pasa por todas: el tamaño decide cuále
                    [A]                           [A]
 ```
 
+En el dibujo faltan dos aprobaciones: un pedido chico con cambio visible aprueba un boceto en la
+fase 1, y el CAIO (fase 2) se aprueba en la 3, junto con el research. <!-- respaldo: SKILL.md "aprueba un boceto en la fase 1"; SKILL.md "se aprueba en la 3" -->
+
 ## Instalación
 
-Necesitás Claude Code (o Codex, otro agente de programación), Git, Node 20 o más y bash (Git Bash
-en Windows). <!-- respaldo: INSTALL.md "Node 20 o más"; INSTALL.md "Git Bash en Windows" -->
+Necesitás Claude Code, Git, Node y bash. Claude Code es la app de escritorio de Claude
+(https://claude.ai/download), pestaña Code, y requiere un plan pago de Claude o créditos de la API
+de Anthropic. Git se baja de https://git-scm.com/downloads (en Windows trae Git Bash) y Node, de
+https://nodejs.org (el CI de este repo prueba con Node 24).
+Abrí una terminal: en Windows, buscá «Git Bash» en el menú Inicio; en Mac, abrí la app Terminal.
+Creá una carpeta vacía para tu proyecto (si ya tenés un proyecto, usá su carpeta), por ejemplo con
+`mkdir -p ~/proyectos/mi-tienda`; en Git Bash, `~/proyectos/mi-tienda` es
+`C:\Users\<tu-usuario-de-Windows>\proyectos\mi-tienda`, y `cd ~` te lleva a tu carpeta personal.
+La dirección del repositorio de IA Stack sale del botón verde «Code» de GitHub (termina en `.git`):
+en el paso 1, pegala en lugar de `<dirección-copiada>`, sin los `< >`. En Claude Code, un proyecto
+se abre eligiendo su carpeta en la pestaña Code, y una sesión se reinicia cerrándola y abriendo una
+nueva desde la pestaña Code (o cerrando y reabriendo la app). <!-- sin-respaldo: pasos de herramientas de terceros (git, Claude Code, GitHub): no los prueba este repo -->
 
-Claude Code es la app de escritorio de Claude (https://claude.ai/download), pestaña Code, y requiere
-un plan pago de Claude o créditos de la API de Anthropic. Git se baja de
-https://git-scm.com/downloads (en Windows trae Git Bash) y Node, de https://nodejs.org.
-Abrí una terminal (en Windows, Git Bash; en Mac, la app Terminal) y creá una carpeta vacía para tu
-proyecto, por ejemplo `mkdir -p ~/proyectos/mi-tienda`. <!-- sin-respaldo: son descargas, costo y pasos de herramientas de terceros, no comportamientos del método -->
+En Windows, todos los comandos de abajo van en Git Bash: los hooks (comandos que Claude Code corre
+solo en ciertos momentos, como al mandar un mensaje) necesitan bash igual. <!-- respaldo: INSTALL.md "necesitan bash" -->
 
-En Windows hay un solo camino: todos los comandos de abajo van en Git Bash, porque los hooks
-necesitan bash igual. Ahí `~/proyectos/mi-tienda` es
-`C:\Users\<tu-usuario-de-Windows>\proyectos\mi-tienda`. <!-- respaldo: INSTALL.md "necesitan bash" -->
+Esta guía paso a paso es para Claude Code. Para Codex (otro agente de programación), ver [`INSTALL.md`](INSTALL.md): el
+instalador deja `AGENTS.md` y la skill en `.agents/skills/ia-stack/`, y al crear `AGENTS.md` avisa
+«Codex ya ve el protocolo»; la ventana y el esfuerzo se fijan a mano en `config.toml`. <!-- respaldo: INSTALL.md ".agents/skills/ia-stack/"; scripts/install.sh "Codex ya ve el protocolo"; INSTALL.md "config.toml" -->
 
-1. Cloná IA Stack fuera de tu proyecto. Primero copiá la dirección del repositorio: si leés esto en
-   GitHub, sale del botón verde «Code» (termina en `.git`). Después andá a tu carpeta personal con
-   `cd ~`, corré `git clone <dirección-copiada>` (pegá la dirección en lugar de
-   `<dirección-copiada>`, sin los `< >`) y entrá con `cd ia-stack`. <!-- respaldo: INSTALL.md "botón verde «Code»"; INSTALL.md "sin los `< >`"; INSTALL.md "cd ~" -->
+1. Cloná IA Stack fuera de tu proyecto y entrá al clon: `cd ~`, después `git clone <dirección-copiada>`
+   y `cd ia-stack`. <!-- respaldo: INSTALL.md "fuera de tu proyecto" -->
 2. Desde la carpeta `ia-stack`, instalalo en tu proyecto:
-   `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). <!-- respaldo: INSTALL.md "./scripts/install.sh --project" -->
-3. Reiniciá Claude Code y abrí el proyecto: cerrá y volvé a abrir la app de escritorio de Claude,
-   entrá a la pestaña Code y elegí la carpeta de tu proyecto (`~/proyectos/mi-tienda`). <!-- respaldo: INSTALL.md "Reiniciá Claude Code"; INSTALL.md "elegí la carpeta" -->
-4. Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» en la configuración de
-   la app de escritorio, pestaña Code, para que la sesión no se corte si la PC se duerme. Sin una de
-   las dos, la fase 0 se frena y avisa. <!-- respaldo: INSTALL.md "mantener la PC activa"; INSTALL.md "para que la sesión no se corte si la PC se duerme"; INSTALL.md "se frena y avisa" -->
+   `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). Terminó bien
+   si la salida trae una línea `OK: project runtime`, cierra con `Next: restart Claude Code, open the project`
+   y en tu proyecto apareció la carpeta `.ia-stack/`. <!-- respaldo: INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
+3. Hacé lo que pide esa última línea (reiniciá Claude Code y abrí tu proyecto) y prendé Remote Control
+   o «mantener la PC activa» antes de escribirle nada, en la configuración de la pestaña Code de la
+   app de escritorio, para que la sesión no se corte si la PC se duerme. Sin una de las dos, la
+   fase 0 se frena y avisa. <!-- respaldo: phases/00-arranque.md "mantener la PC activa"; phases/00-arranque.md "se frena y avisa" -->
 
-Ojo antes del paso 5, sobre el hook del gate 1 (el del test rojo):
-el hook sólo admite `node --test`. Con pytest o Vitest no se suma, y Claude controla el test rojo
-con un comando aparte. <!-- respaldo: INSTALL.md "el hook sólo admite" -->
+Ojo antes del paso 4, sobre el hook del gate 1 (un gate es un script que frena si algo no se
+cumple; el 1 frena a Claude si escribe código sin un test rojo antes): no se suma al instalar. Ese
+hook también frena la escritura de `html`, `js` y `ts`, y la maqueta navegable de la fase 6 (o el boceto de
+un pedido chico, en la fase 1) se arma sin lógica real ni tests. Por eso se suma después de la fase 3 y
+de la maqueta: al entrar a la fase 7, con el preview o el boceto aprobado, y después se reinicia la
+sesión para que cargue. Además, el hook sólo admite `node --test`: con pytest o Vitest no se suma, y
+Claude controla el test rojo con un comando aparte. <!-- respaldo: phases/06-preview.md "maqueta navegable"; phases/07-build.md "al entrar a la fase 7"; INSTALL.md "el hook sólo admite" -->
 
-- **Proyecto nuevo:** en el paso de hooks sumá sólo el de aprobaciones. Cuando termine la fase 3,
-  preguntale a Claude «¿con qué se prueba este proyecto?»; si dice `node --test`, pedile que sume el
-  del gate 1. Va después de la fase 3 porque ahí se elige, junto con el stack con versiones fijadas. <!-- respaldo: phases/03-research.md "stack con versiones fijadas" -->
-- **Proyecto existente:** preguntale a Claude con qué se prueba antes de sumar los hooks; si es
-  pytest o Vitest, no sumes el del gate 1. <!-- respaldo: INSTALL.md "pytest o Vitest" -->
+- **Proyecto nuevo:** en el paso 4 pedí sólo el de aprobaciones, todavía no el `PreToolUse` (el del
+  gate 1). El runner (el adaptador de test rojo, como `node --test`) se elige en la fase 3, junto con
+  el stack con versiones fijadas; al entrar a la fase 7, si es `node --test` y el hook no está,
+  Claude te pide que lo sumes y que reinicies la sesión. <!-- respaldo: phases/03-research.md "stack con versiones fijadas"; skills/stack.md "adaptador de test rojo"; phases/07-build.md "al entrar a la fase 7" -->
+- **Proyecto existente:** en el mismo mensaje del paso 4, sumá la pregunta «¿con qué se prueba este
+  proyecto?». Si es pytest o Vitest, el hook del gate 1 no se suma nunca; si es `node --test`, se
+  suma al entrar a la fase 7, como en un proyecto nuevo. <!-- respaldo: INSTALL.md "pytest o Vitest"; phases/07-build.md "al entrar a la fase 7" -->
 
-5. Sumá los hooks con tu primer mensaje, sin editar JSON: en la sesión de Claude abierta en tu
-   proyecto, pegale el bloque de la sección
+4. Sumá el hook de aprobaciones con tu primer mensaje, sin editar JSON: en la sesión de Claude
+   abierta en tu proyecto, pegale el bloque de la sección
    [«Hooks a mano» de INSTALL.md](INSTALL.md#hooks-a-mano) y pedile que lo sume con esta frase:
-   «sumá el de aprobaciones al `UserPromptSubmit` existente, sin duplicar la clave». Si instalaste
-   con `--sin-ventana` (opciones del instalador, ver INSTALL.md), no hay `UserPromptSubmit`: pedile
-   que cree la clave. Si los casos de arriba lo permiten, pedile también el del gate 1. Ese mensaje
-   ya cuenta: el hook de inicio le ordena a Claude leer `.ia-stack/runtime/SKILL.md`, así que con tu
-   primer mensaje Claude corre la fase 0. Sin el hook de aprobaciones, Claude registra cada una a
-   mano con un comando. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "con tu primer mensaje Claude corre la fase 0"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" -->
-6. Después de sumar los hooks, reiniciá la sesión: Claude Code carga los hooks al arrancar. Cerrala
-   y abrí una nueva en el proyecto. <!-- respaldo: INSTALL.md "Claude Code carga los hooks al arrancar" -->
-7. Recién ahí empezá con tu pedido, contando qué querés crear, por ejemplo «Quiero una tienda online
-   para mi emprendimiento». Si instalaste con `--sin-ventana` o usás Codex, no hay hook de inicio:
-   escribí `/ia-stack` en el primer mensaje de la sesión nueva. <!-- respaldo: INSTALL.md "en el primer mensaje" -->
-
-En Codex, la ventana y el esfuerzo se fijan a mano en `config.toml`: el detalle está en [`INSTALL.md`](INSTALL.md). <!-- respaldo: INSTALL.md "config.toml" -->
+   «sumá sólo el de aprobaciones al `UserPromptSubmit` existente, sin duplicar la clave; todavía no
+   el `PreToolUse`». Si instalaste con `--sin-ventana` (opciones del instalador, ver INSTALL.md), no
+   hay `UserPromptSubmit`: pedile que cree la clave. Ese mensaje ya cuenta: el hook de inicio le
+   ordena a Claude leer `.ia-stack/runtime/SKILL.md`, así que con tu primer mensaje Claude corre la
+   fase 0. Vas a ver que Claude suma el hook y te muestra hasta 5 líneas de estado: no sigas con tu
+   pedido, pasá al paso 5. Sin el hook de aprobaciones, Claude registra cada una a mano con un
+   comando. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "con tu primer mensaje Claude corre la fase 0"; phases/00-arranque.md "hasta 5 líneas"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" -->
+5. Después de sumar los hooks, reiniciá la sesión: Claude Code carga los hooks al arrancar, así que
+   sin reiniciar el de aprobaciones todavía no anda. Lo mismo vale cuando sumes el del gate 1, en la
+   fase 7. <!-- sin-respaldo: pasos de herramientas de terceros (cuándo Claude Code carga los hooks): no los prueba este repo -->
+6. Recién ahí empezá con tu pedido, contando qué querés crear, por ejemplo «Quiero una tienda online
+   para mi emprendimiento». Si instalaste con `--sin-ventana`, no hay hook de inicio: escribí
+   `/ia-stack` en el primer mensaje de la sesión nueva. <!-- respaldo: INSTALL.md "en el primer mensaje" -->
 
 El instalador también escribe fuera de tu proyecto, salvo con `--project-only` (opciones del
 instalador, ver INSTALL.md): la skill en `~/.claude/skills/ia-stack/` y un runtime global en
@@ -161,7 +177,8 @@ mensaje que empieza con `apruebo <tipo> <versión o sha>`; con otra cosa antes, 
 
 La frase se escribe sin tildes, tal cual: `apruebo produccion`, no «producción»; lo que sigue después de la frase, libre. <!-- respaldo: SKILL.md "apruebo produccion"; tests/aprobar.test.mjs "sin tildes" -->
 
-Va sin punto ni coma después de la versión: `apruebo preview v1.` no se registra. Después de un
+Nada va pegado a la versión: sin punto ni coma después de la versión, ni otro signo;
+`apruebo preview v1.` no se registra. Después de un
 espacio podés seguir escribiendo: `apruebo boceto v3 dale, así está bien` sí cuenta. <!-- respaldo: tests/aprobar.test.mjs "apruebo boceto v3 dale, así está bien"; tests/aprobar.test.mjs "sin punto ni coma después de la versión" -->
 
 Claude te pide la frase exacta, con su versión: cada ronda con cambios sube la versión (v1, v2, v3). <!-- respaldo: phases/06-preview.md "cada ronda con cambios sube la versión" -->
@@ -171,6 +188,7 @@ Claude te pide la frase exacta, con su versión: cada ronda con cambios sube la 
 - Research, en la fase 3: `apruebo research v1`. <!-- respaldo: SKILL.md "apruebo research v1" -->
 - Marca, en la fase 4: `apruebo marca v1`. <!-- respaldo: tests/aprobar.test.mjs "apruebo marca v1" -->
 - Preview, en la fase 6: `apruebo preview v1`. <!-- respaldo: tests/aprobar.test.mjs "apruebo preview v1" -->
+- Spec: `apruebo spec v1` también se registra, pero no hace falta: aprobar el preview congela spec y preview. <!-- respaldo: SKILL.md "congela spec y preview"; scripts/verify-aprobacion-humana.mjs "spec" -->
 - Orden de producción, en la fase 8: `apruebo produccion <sha>`, atada a ese commit y usada una vez. <!-- respaldo: SKILL.md "apruebo produccion <sha>"; SKILL.md "usada una vez" -->
 
 Una marca no se aprueba con un sha, y producción no se aprueba con una versión. <!-- respaldo: tests/aprobar.test.mjs "no se aprueba con un sha"; tests/aprobar.test.mjs "producción no se aprueba con una versión" -->
@@ -188,7 +206,7 @@ Protegido quiere decir que ninguna poda lo saca; lo son los gates 1, 3, 4, 5. <!
 
 - **Gate 1:** test rojo visto antes del código. Fase 7, protegido. <!-- respaldo: contracts/gates.json "test rojo visto antes del código" -->
 - **Gate 2:** el diff toca sólo los archivos de la tarea. Fase 7. <!-- respaldo: contracts/gates.json "el diff toca sólo los archivos de la tarea" -->
-- **Gate 3:** preview aprobado y EGM convergido (ronda o simple, según la pieza); el EGM del preview es el simple y corre sólo en grande. Fase 6, protegido. <!-- respaldo: contracts/gates.json "preview aprobado y EGM convergido (ronda o simple, según la pieza)"; skills/brainstorm-egm.md "sólo en grande" -->
+- **Gate 3:** preview aprobado y EGM convergido (ronda o simple, según la pieza) (la pieza es lo que se revisa: acá, el preview); el EGM del preview es el simple y corre sólo en grande. Fase 6, protegido. <!-- respaldo: contracts/gates.json "preview aprobado y EGM convergido (ronda o simple, según la pieza)"; skills/brainstorm-egm.md "sólo en grande" -->
 - **Gate 4:** verificación con recibo: suites, seguridad base, repo limpio. Fase 8, protegido. <!-- respaldo: contracts/gates.json "verificación con recibo: suites, seguridad base, repo limpio" -->
 - **Gate 5:** producción atada al sha aprobado. Fase 8, protegido. <!-- respaldo: contracts/gates.json "producción atada al sha aprobado" -->
 - **Gate 6:** cupo y contexto. Fase 0. <!-- respaldo: contracts/gates.json "cupo y contexto" -->
@@ -204,7 +222,7 @@ Protegido quiere decir que ninguna poda lo saca; lo son los gates 1, 3, 4, 5. <!
 - **Fases 2 y 4:** ronda de brainstormings, sólo en tamaño grande; un pedido medio que pasa por la
   fase 4 (porque no tiene tokens de diseño) la hace sin ronda. <!-- respaldo: contracts/model-routing.json "tamaño grande" -->
 - **Fase 5:** ronda de brainstormings y rondas de EGM sobre la spec, en tamaño medio o grande. <!-- respaldo: contracts/model-routing.json "tamaño medio o grande" -->
-- **Fase 7:** por cada tarea de alto requisito o en área de riesgo, antes del rojo. <!-- respaldo: skills/brainstorm-egm.md "alto requisito o en área de riesgo" -->
+- **Fase 7:** ronda de brainstormings del diseño y EGM sobre su plan, por cada tarea de alto requisito o en área de riesgo, antes del rojo. <!-- respaldo: skills/brainstorm-egm.md "alto requisito o en área de riesgo"; contracts/model-routing.json "ronda de brainstormings del diseño y EGM sobre su plan" -->
 - **Fase 8:** rondas de EGM sobre el diff y la spec antes del push, en tamaño grande o área de riesgo. <!-- respaldo: contracts/model-routing.json "tamaño grande o área de riesgo" -->
 - **Pedido chico:** no corre, salvo el plan de una tarea de alto requisito. <!-- respaldo: contracts/model-routing.json "no corre, salvo el plan de una tarea de alto requisito" -->
 - **EGM del preview:** el preview es una pieza simple; su EGM corre sólo en grande y converge en
@@ -236,8 +254,8 @@ te avisa la hora de reinicio. <!-- respaldo: SKILL.md "85"; SKILL.md "hora de re
   instalador anterior sin editar; si lo editaste, no lo toca. <!-- respaldo: INSTALL.md "si lo editaste, no lo toca"; INSTALL.md "instalador anterior sin editar" -->
 - `docs/`: lo que entrega cada fase, como `docs/pedido.md` o `docs/spec.md`. <!-- respaldo: SKILL.md "docs/pedido.md"; SKILL.md "docs/spec.md" -->
 
-El instalador agrega `.ia-stack/runtime/`, `.ia-stack/archivo/` y `.claude-archive/` al
-`.gitignore`; el resto de `.ia-stack/` se versiona. <!-- respaldo: INSTALL.md ".claude-archive/"; INSTALL.md "se versiona" -->
+El instalador agrega `.ia-stack/runtime/`, `.ia-stack/archivo/`, `.claude-archive/` y
+`.claude/settings.local.json` al `.gitignore`; el resto de `.ia-stack/` se versiona. <!-- respaldo: INSTALL.md ".claude-archive/"; INSTALL.md "se versiona"; scripts/install.sh ".claude/settings.local.json" -->
 
 ## Migrar desde una versión anterior
 
@@ -294,7 +312,8 @@ la ventana (300.000) cuenta todo el contexto
 |------------|----------|---------------|--------------------|
              relevo     orden de        handoff de           ventana
              (70 %)     cerrar          respaldo             llena:
-                                                             compacta
+                        |<------------->|                    compacta
+                        solo si no se cerro
 ```
 
 - **Relevo:** al 70 % del tope de contexto (84.000 tokens en el orquestador) conviene guardar el
@@ -366,6 +385,4 @@ El protocolo no crece: un test falla si `SKILL.md` pasa de 120 líneas o una fas
 
 ## Más
 
-El historial de cambios está en [`CHANGELOG.md`](CHANGELOG.md). <!-- sin-respaldo: es un enlace; el CHANGELOG nombra esta página y la regla de circularidad impide citarlo -->
-
-Licencia: MIT License, ver [`LICENSE`](LICENSE). <!-- respaldo: LICENSE "MIT License" -->
+Licencia: MIT License, ver [`LICENSE`](LICENSE). El historial de cambios está en [`CHANGELOG.md`](CHANGELOG.md). <!-- respaldo: LICENSE "MIT License" -->
