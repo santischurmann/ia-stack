@@ -56,22 +56,26 @@ fase 1, y el CAIO (fase 2) se aprueba en la 3, junto con el research. <!-- respa
 
 Necesitás Claude Code, Git, Node y bash. Claude Code es la app de escritorio de Claude
 (https://claude.ai/download), pestaña Code, y requiere un plan pago de Claude o créditos de la API
-de Anthropic. Git se baja de https://git-scm.com/downloads (en Windows trae Git Bash) y Node, de
-https://nodejs.org (el CI de este repo prueba con Node 24).
+de Anthropic. Para publicar (fase 8) vas a necesitar además un repositorio remoto vacío, por ejemplo en
+una cuenta de GitHub (en un script personal podés decidir no tener remoto). Git se baja de https://git-scm.com/downloads (en Windows trae Git Bash) y Node, de
+https://nodejs.org: bajá la versión LTS (24 o más nueva); el CI de este repo prueba con Node 24.
 Abrí una terminal: en Windows, buscá «Git Bash» en el menú Inicio; en Mac, abrí la app Terminal.
 Creá una carpeta vacía para tu proyecto (si ya tenés un proyecto, usá su carpeta), por ejemplo con
 `mkdir -p ~/proyectos/mi-tienda`; en Git Bash, `~/proyectos/mi-tienda` es
 `C:\Users\<tu-usuario-de-Windows>\proyectos\mi-tienda`, y `cd ~` te lleva a tu carpeta personal.
 En Git Bash, una ruta de Windows va con `/` y la unidad en minúscula: `C:\Users\<tu-usuario-de-Windows>\mi tienda`
 es `/c/Users/<tu-usuario-de-Windows>/mi tienda`; si tiene espacios, va entre comillas, y también podés
-arrastrar la carpeta a la ventana de Git Bash para que escriba la ruta. En Mac, si al usar `git` aparece
+arrastrar la carpeta a la ventana de Git Bash para que escriba la ruta. Mejor usá nombres sin espacios
+(`mi-tienda`): entre comillas, `"~/mi tienda"` no se expande; si ya tiene espacios, escribí `~/"mi tienda"`. En Mac, si al usar `git` aparece
 un aviso para instalar las herramientas de desarrollador (xcode-select), aceptalo: traen Git.
 La dirección del repositorio de IA Stack sale del botón verde «Code» de GitHub (termina en `.git`):
 en el paso 1, pegala en lugar de `<dirección-copiada>`, sin los `< >`. `git clone` crea la carpeta
 con el final de esa dirección, sin `.git`: si no se llama `ia-stack`, usá ese nombre en el `cd`. En Claude Code, un proyecto
 se abre eligiendo su carpeta en la pestaña Code, y una sesión se reinicia cerrándola y abriendo una
 nueva desde la pestaña Code (o cerrando y reabriendo la app). El modelo de una sesión se elige en el
-selector de modelo de la pestaña Code: para una sesión de nivel fuerte, Opus. <!-- sin-respaldo: pasos de herramientas de terceros (git, Claude Code, GitHub): no los prueba este repo -->
+selector de modelo de la pestaña Code: para una sesión de nivel fuerte, Opus. Sobre todo en la fase 7,
+Claude Code te pide permiso para correr comandos: aceptá los de pruebas e instalación del proyecto, y
+dudá (preguntale a Claude para qué es) si quiere borrar algo fuera del proyecto o tocar plata o claves. <!-- sin-respaldo: pasos de herramientas de terceros (git, Claude Code, GitHub): no los prueba este repo -->
 
 En Windows, todos los comandos de abajo van en Git Bash: los hooks (comandos que Claude Code corre
 solo en ciertos momentos, como al mandar un mensaje) necesitan bash igual. <!-- respaldo: INSTALL.md "necesitan bash" -->
@@ -87,22 +91,18 @@ instalador deja `AGENTS.md` y la skill en `.agents/skills/ia-stack/`, y al crear
    si la salida trae una línea `OK: project runtime`, cierra con `Next: restart Claude Code, open the project, then invoke /ia-stack.`
    y en tu proyecto apareció la carpeta `.ia-stack/`. Si no ves `OK: project runtime`, mirá «Problemas comunes»
    en INSTALL.md. <!-- respaldo: INSTALL.md "Problemas comunes"; INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
-3. Reiniciá Claude Code, abrí tu proyecto y prendé Remote Control o «mantener la PC activa»
-   antes de escribirle nada (de esa última línea, `/ia-stack` es opcional: el hook de inicio ya
-   carga el método), en la configuración de la pestaña Code de la
-   app de escritorio, para que la sesión no se corte si la PC se duerme. Sin una de las dos, la
-   fase 0 se frena y avisa. <!-- respaldo: phases/00-arranque.md "mantener la PC activa"; phases/00-arranque.md "se frena y avisa"; INSTALL.md "es opcional" -->
+3. Reiniciá Claude Code, abrí tu proyecto y, antes de escribirle nada, prendé Remote Control o
+   «mantener la PC activa» (keep awake, si la app está en inglés) en la configuración de la pestaña
+   Code de la app de escritorio, para que la sesión no se corte si la PC se duerme. Sin una de las
+   dos, la fase 0 se frena y avisa. Si no las encontrás, escribile igual: cuando la fase 0 se frena,
+   Claude la prende con sus herramientas (te pide permiso) o te la pide. De la línea `Next:` del
+   instalador, `/ia-stack` es opcional: el hook de inicio ya carga el método (salvo con
+   `--sin-ventana`: ver paso 6). <!-- respaldo: phases/00-arranque.md "mantener la PC activa"; phases/00-arranque.md "keep awake"; phases/00-arranque.md "se frena y avisa"; phases/00-arranque.md "Claude la prende con sus herramientas"; INSTALL.md "es opcional" -->
 
-Ojo antes del paso 4: en ese paso se suma sólo el hook de aprobaciones. El del gate 1 (un gate es un
-script que frena si algo no se cumple; el 1 frena a Claude si escribe código sin un test rojo antes)
-no se suma al instalar: se suma al entrar a la fase 7, después de la fase 3 y de la maqueta, y se
-saca en la fase 9 (cierre). Por qué: ese
-hook también frena la escritura de `html`, `js` y `ts`, y la maqueta navegable de la fase 6 (o el
-boceto de un pedido chico, en la fase 1) se arma sin lógica real ni tests. Al entrar a la fase 7, con
-el preview o el boceto aprobado, se suma y se reinicia la sesión para que cargue; en la fase 9 Claude
-te pide sacarlo y reiniciar, así no frena la maqueta ni el boceto del pedido siguiente, y en la fase 7
-de ese pedido se vuelve a sumar. Además, el hook sólo admite `node --test`: con pytest o Vitest no se
-suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phases/06-preview.md "maqueta navegable"; phases/07-build.md "al entrar a la fase 7"; phases/09-cierre.md "en la fase 7 de ese pedido se vuelve a sumar"; INSTALL.md "el hook sólo admite" -->
+Ojo antes del paso 4. Lo que tenés que hacer: en el paso 4 sumás sólo el hook de aprobaciones. El
+del gate 1 (un gate es un script que frena si algo no se cumple; el 1 frena a Claude si escribe
+código sin un test rojo antes) no se suma al instalar: se suma al entrar a la fase 7, con el preview
+aprobado (o el boceto, en un pedido chico), y se saca en la fase 9 (cierre). <!-- respaldo: phases/07-build.md "al entrar a la fase 7" -->
 
 - **Proyecto nuevo:** en el paso 4 pedí sólo el de aprobaciones, todavía no el `PreToolUse` (el del
   gate 1). El runner (el programa que corre las pruebas; acá, el adaptador de test rojo, como `node --test`) se elige en la fase 3, junto con
@@ -112,6 +112,14 @@ suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phase
   proyecto?». Si es pytest o Vitest, el hook del gate 1 no se suma nunca; si es `node --test`, se
   suma al entrar a la fase 7, como en un proyecto nuevo. <!-- respaldo: INSTALL.md "pytest o Vitest"; phases/07-build.md "al entrar a la fase 7" -->
 
+Por qué: ese hook frena el código (html, js, ts y otros lenguajes; no css ni md), y la maqueta
+navegable de la fase 6 (o el boceto de un pedido chico, en la fase 1) se arma sin lógica real ni
+tests. Al entrar a la fase 7, Claude te pide sumarlo y se reinicia la sesión para que cargue:
+cuando lo sumó, reiniciá la sesión y escribí «seguí»; la sesión nueva retoma leyendo
+`.ia-stack/ESTADO.md` y la fase 0 te dice dónde quedó el trabajo. En la fase 9 Claude te pide
+sacarlo y reiniciar, así no frena la maqueta ni el boceto del pedido siguiente, y en la fase 7 de
+ese pedido se vuelve a sumar. Además, el hook sólo admite `node --test`: con pytest o Vitest no se suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phases/06-preview.md "maqueta navegable"; INSTALL.md "no css ni md"; SKILL.md "retoma leyendo"; phases/00-arranque.md "dónde quedó el trabajo"; phases/09-cierre.md "en la fase 7 de ese pedido se vuelve a sumar"; INSTALL.md "el hook sólo admite" -->
+
 4. Sumá el hook de aprobaciones con tu primer mensaje, sin editar JSON: en la sesión de Claude
    abierta en tu proyecto, pegale el bloque de la sección
    [«Hooks a mano» de INSTALL.md](INSTALL.md#hooks-a-mano) y pedile que lo sume con esta frase:
@@ -119,16 +127,24 @@ suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phase
    el `PreToolUse`». Si instalaste con `--sin-ventana` (opciones del instalador, ver INSTALL.md), no
    hay `UserPromptSubmit`: pedile que cree la clave. Ese mensaje ya cuenta (salvo con `--sin-ventana`: ver paso 6): el hook de inicio le
    ordena a Claude leer `.ia-stack/runtime/SKILL.md`, así que con tu primer mensaje Claude corre la
-   fase 0. Vas a ver que Claude suma el hook y te muestra hasta 5 líneas de estado: no sigas con tu
-   pedido, pasá al paso 5. Si la fase 0 te hace preguntas, contestalas: sólo el pedido espera al paso 6. Sin el hook de aprobaciones, Claude registra cada una a mano con un
-   comando. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "con tu primer mensaje Claude corre la fase 0"; phases/00-arranque.md "hasta 5 líneas"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" -->
-5. Después de sumar el hook de aprobaciones, reiniciá la sesión: Claude Code carga los hooks al
-   arrancar, así que sin reiniciar todavía no anda. Lo mismo vale cuando sumes el del gate 1, en la
-   fase 7, y cuando lo saques, en la fase 9. Si Claude Code te pide permiso para editar `.claude/settings.local.json`: aceptalo, es
-   donde van los hooks. <!-- sin-respaldo: pasos de herramientas de terceros (cuándo Claude Code carga los hooks): no los prueba este repo -->
+   fase 0. Si Claude Code te pide permiso para editar `.claude/settings.local.json`: aceptalo, es
+   donde van los hooks (lo mismo cuando lo edite en las fases 7 y 9). Vas a ver que Claude suma el
+   hook y te muestra hasta 5 líneas de estado: no sigas con tu pedido, pasá al paso 5. Si la fase 0
+   te hace preguntas, contestalas: sólo el pedido espera al paso 6. Si te pregunta qué querés crear,
+   respondé que lo contás después de reiniciar. Sin el hook de aprobaciones, Claude registra cada
+   una a mano con un comando. Claude Code carga los hooks al arrancar: por eso el paso 5. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "con tu primer mensaje Claude corre la fase 0"; phases/00-arranque.md "hasta 5 líneas"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" --> <!-- sin-respaldo: pasos de herramientas de terceros (el permiso para editar settings y cuándo Claude Code carga los hooks): no los prueba este repo -->
+5. Después de sumar el hook de aprobaciones, reiniciá la sesión (cerrala y abrí una nueva desde la
+   pestaña Code). Cuando sumes el del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo
+   saques, en la fase 9. <!-- respaldo: INSTALL.md "reiniciá de nuevo"; INSTALL.md "cuando lo saques, en la fase 9" -->
 6. Recién ahí empezá con tu pedido, contando qué querés crear, por ejemplo «Quiero una tienda online
    para mi emprendimiento». Si instalaste con `--sin-ventana`, no hay hook de inicio: escribí
    `/ia-stack` en el primer mensaje de la sesión nueva. <!-- respaldo: INSTALL.md "en el primer mensaje" -->
+
+**Tu segundo pedido.** No hace falta reinstalar ni repetir el paso 4: abrí una sesión nueva en el
+proyecto y contá el pedido; la fase 9 del anterior dejó la fase en `1 · Pedido`, y la próxima tarea
+arranca ahí. Si abandonaste el pedido anterior antes de la fase 9 y el hook del gate 1 quedó puesto,
+pedile a Claude que lo saque de `.claude/settings.local.json` y reiniciá la sesión: si quedara,
+frenaría la maqueta y el boceto. <!-- respaldo: phases/09-cierre.md "la próxima tarea arranca ahí"; phases/09-cierre.md "frenaría la maqueta" -->
 
 El instalador también escribe fuera de tu proyecto, salvo con `--project-only` (opciones del
 instalador, ver INSTALL.md): la skill en `~/.claude/skills/ia-stack/` y un runtime global en

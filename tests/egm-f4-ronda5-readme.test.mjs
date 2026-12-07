@@ -77,7 +77,8 @@ test('comprensión · rutas, decisión primero, runner, preguntas, permisos, pro
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: lector ronda 5')) return;
   const s = seccion('Instalación');
   contiene(s, ['`/c/Users/', 'entre comillas', 'arrastrar la carpeta',
-    'Ojo antes del paso 4: en ese paso se suma sólo el hook de aprobaciones',
+    // ronda 6: el aviso empieza por lo que hay que hacer y el porqué va después de los bullets.
+    'Ojo antes del paso 4. Lo que tenés que hacer: en el paso 4 sumás sólo el hook de aprobaciones',
     'el programa que corre las pruebas', 'Si la fase 0 te hace preguntas, contestalas: sólo el pedido espera al paso 6',
     'Después de sumar el hook de aprobaciones, reiniciá', 'te pide permiso para editar `.claude/settings.local.json`: aceptalo',
     'Si no ves `OK: project runtime`', '`git clone` crea la carpeta', 'selector de modelo', 'xcode-select'], '## Instalación');

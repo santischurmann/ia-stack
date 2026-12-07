@@ -86,7 +86,8 @@ test('M3 · cómo abrir el proyecto, Remote Control antes del primer mensaje y u
 test('M4 · hooks: sin duplicar UserPromptSubmit y el gate 1 avisado antes, después de la fase 3', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: hooks ronda 2')) return;
   const s = seccion('Instalación');
-  contiene(s, ['`UserPromptSubmit` existente, sin duplicar la clave', 'después de la fase 3'], '## Instalación');
+  // ronda 6: «después de la fase 3» era falso en un pedido chico (0 1 7 8 9); ahora dice con qué pieza aprobada se suma.
+  contiene(s, ['`UserPromptSubmit` existente, sin duplicar la clave', 'con el preview aprobado (o el boceto, en un pedido chico)'], '## Instalación');
   const aviso = s.indexOf('el hook sólo admite `node --test`');
   const paso = s.indexOf('Hooks a mano');
   assert.ok(aviso !== -1 && paso !== -1 && aviso < paso, 'la advertencia del gate 1 va antes del paso de los hooks');

@@ -80,8 +80,10 @@ test('M1 · README: Remote Control antes de los hooks, el pegado es el primer me
   assert.ok(reinicio > hooks, `reiniciar la sesión (${reinicio}) va después de sumar los hooks (${hooks})`);
   assert.ok(pedido >= reinicio && reinicio !== -1, `el primer pedido (${pedido}) va después de reiniciar (${reinicio})`);
   contiene(p[remote], ['para que la sesión no se corte si la PC se duerme', 'se frena y avisa'], 'el paso de Remote Control');
-  contiene(p[hooks], ['primer mensaje', 'runtime/SKILL.md', 'fase 0'], 'el paso de los hooks');
-  contiene(p[reinicio], ['Claude Code carga los hooks al arrancar'], 'el paso de reiniciar');
+  // ronda 6: «Claude Code carga los hooks al arrancar» pasó al paso de los hooks, que lleva el sin-respaldo de terceros;
+  // el paso de reiniciar quedó respaldado en INSTALL «Después».
+  contiene(p[hooks], ['primer mensaje', 'runtime/SKILL.md', 'fase 0', 'Claude Code carga los hooks al arrancar: por eso el paso 5'], 'el paso de los hooks');
+  contiene(p[reinicio], ['reiniciá de nuevo'], 'el paso de reiniciar');
   contiene(p[pedido], ['Recién ahí'], 'el paso del pedido');
 });
 
