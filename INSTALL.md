@@ -46,7 +46,7 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
 2. Abrí el proyecto: en la app de escritorio de Claude, pestaña Code, elegí la carpeta del proyecto.
    Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» (ver más abajo) para
    que la sesión no se corte si la PC se duerme.
-3. En una sesión de Claude abierta en tu proyecto, pegale de la sección «§ Hooks a mano» (más abajo, en este INSTALL.md) sólo la línea que empieza con `"UserPromptSubmit"`
+3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack), sólo su línea que empieza con `"UserPromptSubmit"`,
    y pedile que lo sume, sólo el de aprobaciones: el del gate 1 va al entrar a la fase 7 (ver el aviso del Gate 1 en «§ Hooks a mano», que vale para proyecto nuevo y existente). Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md` (salvo con `--sin-ventana`: ver paso 4). Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
 4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje de cada sesión nueva (también tras los reinicios de las fases 7 y 9 y en tu segundo pedido), porque no hay hook de inicio en ninguna. Cuando Claude sume el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saque, en la fase 9 (cierre).
 
