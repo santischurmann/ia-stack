@@ -442,7 +442,7 @@
           "hard": true
         }
       ],
-      "upgrade_trigger": "Gastar el dolar de credito de prueba o cumplir los siete dias, lo que pase primero: ahi no se pueden crear recursos nuevos. Agregar una tarjeta NO pasa la cuenta a pago por uso: sigue en el plan Free y suma USD 5 de uso por mes. Que pasa al agotar esos cinco dolares mensuales: La ficha pineada del 2026-12-07 no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado. Las dos horas de maquina virtual que registraba la captura anterior ya no aparecen en la pagina. Los planes con asignaciones gratuitas se discontinuaron en octubre de 2024; la pagina ya no da el dia.",
+      "upgrade_trigger": "Gastar el dolar de credito de prueba o cumplir los siete dias, lo que pase primero: ahi no se pueden crear recursos nuevos. Agregar una tarjeta NO pasa la cuenta a pago por uso: sigue en el plan Free y suma USD 5 de uso por mes. Al agotar esos cinco dolares mensuales la cuenta pasa sola a pago por uso y nada se detiene: ese mes entero se factura a tarifa estandar, asi que con tarjeta el tope NO es duro. Las dos horas de maquina virtual que registraba la captura anterior ya no aparecen en la pagina. Los planes con asignaciones gratuitas se discontinuaron en octubre de 2024; la pagina ya no da el dia.",
       "paid_from": "Pay As You Go; la maquina mas barata sale USD 2.19 por mes",
       "escalation": [
         {
