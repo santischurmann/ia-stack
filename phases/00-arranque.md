@@ -17,11 +17,11 @@ El hook `inicio.mjs` ya ordenó leer `SKILL.md` e inyectó `ESTADO.md` y la fase
 Rutas: `.ia-stack/runtime/...` en tu proyecto; `scripts/...` sólo si trabajás dentro del repo de IA Stack.
 
 ### Antes:
-Si la PC se duerme, la sesión se corta a mitad del trabajo. Prendé una de estas dos en la configuración de la pestaña Code de la app de escritorio de Claude: «mantener la PC activa» (keep awake) = la PC no se duerme; «Remote Control» = seguir la sesión desde otro dispositivo. Claude también puede prenderlas
-con las herramientas de la app, que te piden permiso.
+Si la PC se duerme, la sesión se corta a mitad del trabajo. Prendé una de estas dos en la configuración de la pestaña Code de la app de escritorio de Claude: «mantener la PC activa» (keep awake) = la PC no se duerme; «Remote Control» = seguir la sesión desde otro dispositivo. Claude también puede intentar prenderlas
+con sus herramientas, si la app lo permite; si no, te las pide.
 
 1. Claude, antes de editar `ESTADO.md` en esta sesión (los pasos 2, 3 y 6 lo editan), toma su fecha de modificación (la usa el paso 6): `node -p "fs.existsSync('.ia-stack/ESTADO.md')&&fs.statSync('.ia-stack/ESTADO.md').mtime.toISOString()"` (`false` = no hay cierre que comparar). Después corre (en bash): `node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote --sesiones '[{"id":"<id>","tarea":"<tarea>"}]'`
-   (`keep-awake` en vez de `remote` si está esa). Sin una de las dos prendida, el script se frena y avisa, también en proyecto nuevo: Claude la prende con sus herramientas o te la pide, y vuelve a correr. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
+   (`keep-awake` en vez de `remote` si está esa). Sin una de las dos prendida, el script se frena y avisa, también en proyecto nuevo: Claude puede intentar prenderla con sus herramientas, si la app lo permite; si no, te la pide, y vuelve a correr. `--sesiones` (plantilla: cambiá `<id>` y `<tarea>`) es la lista de sesiones
    de la app que Claude ve con sus herramientas de sesiones; `tarea` = el nombre tal cual figura en la cola de `ESTADO.md`; no pases esta sesión ni sesiones de otros proyectos; con la cola vacía no pases `--sesiones` (sin `--sesiones` no se detecta ninguna huérfana). Opcionales: `--ventana <pct>` = % del límite de 5 h y
    `--semana <pct>` = % del límite semanal: el porcentaje de uso que muestra la app (Claude lo lee con `get_usage`).
 2. Claude, si no hay `.ia-stack/ESTADO.md` o está la plantilla sin llenar (cuenta como proyecto nuevo),

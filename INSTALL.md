@@ -48,7 +48,7 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
    que la sesión no se corte si la PC se duerme.
 3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)
    y pedile que lo sume, sólo el de aprobaciones: el del gate 1 va al entrar a la fase 7 (ver el aviso del Gate 1 en «§ Hooks a mano», que vale para proyecto nuevo y existente). Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md` (salvo con `--sin-ventana`: ver paso 4). Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
-4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje. Cuando sumes el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saques, en la fase 9 (cierre).
+4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje. Cuando Claude sume el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saque, en la fase 9 (cierre).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
@@ -100,7 +100,7 @@ trabajo (vos no ves nada); el de aprobaciones salta con cada mensaje y anota tus
 del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un test rojo.
 
 `--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido; sin el hook de inicio, con `--sin-ventana`, escribí `/ia-stack` en el primer mensaje. Si el archivo no es JSON
-estricto, el instalador avisa `ventana no aplicada` y sigue. `ventana.mjs check` dice qué falta.
+estricto, el instalador avisa `ventana no aplicada` y sigue. Si avisa `ventana no aplicada`, seguí como con `--sin-ventana`: escribí `/ia-stack` en el primer mensaje. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
 en un subagente sólo cubre la variable. El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, necesitan bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
@@ -120,8 +120,8 @@ instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"h
   test rojo visto (rojo = la prueba que falla antes de escribir el código). No lo sumes al instalar:
   frena el código (html, js, ts y otros lenguajes; no css ni md), y la maqueta de la fase 6 (o el boceto de un pedido chico, en la
   fase 1) se arma sin tests. En los dos casos, proyecto nuevo o existente, se suma al entrar a la
-  fase 7, con el preview (o el boceto) aprobado, y después se reinicia la sesión; al entrar a la fase 7
-  Claude te lo pide si el runner es `node --test`. En la fase 9 (cierre) Claude te pide sacarlo de `.claude/settings.local.json` y reiniciar la sesión: si quedara, en el próximo pedido frenaría la maqueta y el boceto; en la fase 7 de ese pedido se vuelve a sumar. Ojo: el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check`.
+  fase 7, con el preview (o el boceto) aprobado, y después se reinicia la sesión; al entrar a la fase 7, si el runner es `node --test`,
+  Claude lo suma (aceptá el permiso para editar `.claude/settings.local.json`) y vos reiniciás. En la fase 9 (cierre) Claude lo saca de `.claude/settings.local.json` y vos reiniciás la sesión: si quedara, en el próximo pedido frenaría la maqueta y el boceto; en la fase 7 de ese pedido se vuelve a sumar. Ojo: el hook sólo admite `node --test`; con pytest o Vitest no instales el hook de pretooluse-red y usá sólo `verify-red.mjs check`.
 
 ```json
 "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.ia-stack/runtime/scripts/aprobar.mjs\" hook" } ] } ],
