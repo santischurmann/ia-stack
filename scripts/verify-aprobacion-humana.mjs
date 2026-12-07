@@ -21,6 +21,11 @@
 // mostrado/decidido van en DD-MM-AAAA HH:MM, hora argentina, 24 h. quien = la persona, nunca un agente.
 // Preview: manda la última fila de la versión MAYOR de la pieza (una versión nueva vence a la vieja).
 // Producción: manda la última fila del sha. Vale una vez: tras publicar, `aprobar.mjs usar --sha <sha>`.
+// POR PEDIDO: con `**Feature slug:**` en el `ESTADO.md` junto al registro, las piezas `preview`/`boceto`
+// (en `--pieza` o en el campo `preview` de tasks.json) se leen como `<slug>-preview`/`<slug>-boceto`, que
+// es lo que registra el hook; y las rondas de `plan-<id>` cuentan sólo si traen ese slug. Así lo aprobado
+// y lo convergido en un pedido viejo no vale ni bloquea en el nuevo. Una pieza con otro nombre va tal cual.
+// LÍMITE: sin slug, como antes (un pedido nuevo puede heredar lo del anterior); con el mismo slug, también.
 //
 // LA HERIDA: se construyeron pantallas y una landing antes de que él viera cómo
 // quedaban, y hubo que rehacerlas; y un «sí» dado en otra sesión, o para otro sha, se tomó como
@@ -34,7 +39,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { clasificarTarea } from './clasificar-tarea.mjs';
 import { parseEstado } from './estado.mjs';
-import { LECTORES_MINIMOS, checkConvergencia, leerMetricas } from './verify-egm-convergencia.mjs';
+import { LECTORES_MINIMOS, checkConvergencia, leerMetricas, slugDeCarpeta } from './verify-egm-convergencia.mjs';
 
 const COLUMNAS = ['tipo', 'objeto', 'version', 'evidencia', 'mostrado', 'decidido', 'quien', 'estado'];
 // Fix aprobaciones: el tipo de cada fila es explícito. Sólo `produccion` lleva sha y estados revocado/usada;
@@ -102,6 +107,16 @@ function veredicto(f, qué) {
   return { ok: true, version: f.version, quien: f.quien, decidido: f.decidido, objeto: f.objeto };
 }
 
+/** La pieza de un tipo por pedido: `<slug>-<tipo>` con slug; sin slug, el tipo (comportamiento previo). */
+export function piezaDelPedido(tipo, slug) {
+  return slug ? `${slug}-${tipo}` : tipo;
+}
+
+/** `preview`/`boceto` a secas apuntan a la pieza del pedido activo; cualquier otro id queda igual. */
+export function resolverPieza(pieza, slug) {
+  return COMO_PREVIEW.includes(pieza) ? piezaDelPedido(pieza, slug) : pieza;
+}
+
 const numeroDe = (v) => (RE_VERSION.test(v) ? Number(v.slice(1)) : -1);
 
 /** Vigente = la última fila de la versión MAYOR: una aprobación de versión mayor deja vencida la anterior,
@@ -135,7 +150,7 @@ const NO_APLICA = /^no-aplica:(.*)$/su;
 
 /** 3.4.2: TODA tarea declara su preview antes de escribir código (LAW 10): una pieza aprobada, o
  * «no-aplica: <motivo>» cuando no hay nada que mostrar. Una tarea visible nunca es «no-aplica». */
-export function checkTareas(plan, filas, egm) {
+export function checkTareas(plan, filas, egm, slug = null) {
   if (!Array.isArray(plan?.tasks)) return { ok: false, reason: 'el plan no tiene un arreglo tasks' };
   let conPreview = 0;
   let noAplica = 0;
@@ -153,7 +168,7 @@ export function checkTareas(plan, filas, egm) {
       noAplica += 1;
       continue;
     }
-    const r = checkPreview(filas, t.preview);
+    const r = checkPreview(filas, resolverPieza(t.preview, slug));
     if (!r.ok) return { ok: false, reason: `${t.id}: ${r.reason}` };
     conPreview += 1;
   }
@@ -163,7 +178,7 @@ export function checkTareas(plan, filas, egm) {
     if (!egm.tamano) return { ok: false, reason: 'sin tamaño declarado: pasá --tamano' };
     const registros = egm.leer();
     for (const t of importantes) {
-      const r = checkConvergencia(registros, `plan-${t.id}`, egm.tamano);
+      const r = checkConvergencia(registros, `plan-${t.id}`, egm.tamano, undefined, slug);
       if (!r.ok) return { ok: false, reason: `${t.id}: tarea de alto requisito sin ronda EGM convergida en plan-${t.id}: ${r.reason}` };
     }
   }
@@ -228,9 +243,13 @@ function main() {
   let r;
   try {
     const filas = leerTabla(leer(args.ledger, 'el registro'));
-    if (args.cmd === 'preview') r = checkPreview(filas, args.pieza, args.version);
+    const slug = slugDeCarpeta(dirname(args.ledger));
+    if (args.cmd === 'preview') {
+      args.pieza = resolverPieza(args.pieza, slug);
+      r = checkPreview(filas, args.pieza, args.version);
+    }
     else if (args.cmd === 'produccion') r = checkProduccion(filas, args.sha);
-    else r = checkTareas(JSON.parse(leer(args.plan, 'el plan')), filas, egmDe(args));
+    else r = checkTareas(JSON.parse(leer(args.plan, 'el plan')), filas, egmDe(args), slug);
   } catch (error) {
     r = { ok: false, reason: error.message };
   }

@@ -67,7 +67,8 @@ test('minor: textos de INSTALL, fases, plantilla y sesiones', () => {
   assert.match(install, /al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0/u);
   assert.match(leer('phases/03-research.md'), /pasos 3 a 8/u);
   assert.match(leer('scripts/aprobar.mjs'), /boceto/u);
-  assert.match(leer('phases/01-pedido.md'), /aprobar\.mjs registrar --tipo boceto --ref v1 --texto "…"/u);
+  // Aprobaciones por pedido: el registrar manual nombra la pieza del pedido activo (`<slug>-boceto`).
+  assert.match(leer('phases/01-pedido.md'), /aprobar\.mjs registrar --tipo boceto --pieza <slug>-boceto --ref v1 --texto "…"/u);
   assert.match(leer('phases/06-preview.md'), /cada ronda con cambios sube la versión: v1, v2, v3/u);
   assert.match(leer('phases/07-build.md'), /la ronda de brainstormings \(5 pasos de `skills\/brainstorm-egm\.md`\)/iu);
   assert.match(leer('templates/estado/ESTADO.md'), /cupo .*desconocido.* y la sección está vacía/u);

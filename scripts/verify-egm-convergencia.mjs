@@ -24,6 +24,11 @@
 // - Converge si la última ronda tiene 0 altos.
 // - Más de 2 rondas falla, salvo que la última línea traiga `decide_persona: true`.
 //
+// POR PEDIDO: si `.ia-stack/ESTADO.md` trae `**Feature slug:**`, sólo cuentan las rondas con ese `slug`
+// (`metricas.mjs egm` lo anota solo). Así la serie convergida de un pedido viejo no aprueba el `spec`, el
+// `plan-<id>` ni el `publicar` del nuevo, y sus rondas de `preview` no se suman al tope del simple.
+// LÍMITE: sin slug cuenta todo, como antes; y dos pedidos con el mismo slug comparten rondas.
+//
 // Exit 0 converge, 1 no converge o archivo ilegible, 2 uso incorrecto (incluye un `--tamano` que no
 // es chico, medio ni grande: el CLI lo corta antes; `tamaño inválido` lo devuelve sólo la función).
 // LÍMITE HONESTO: verifica el REGISTRO de las rondas, no que los lectores hayan leído el documento
@@ -33,6 +38,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { slugDe } from './estado.mjs';
 
 const contrato = JSON.parse(readFileSync(join(dirname(dirname(fileURLToPath(import.meta.url))), 'contracts', 'model-routing.json'), 'utf8'));
 
@@ -53,6 +59,12 @@ export function leerMetricas(ruta) {
     }
   });
   return lineas;
+}
+
+/** Slug del pedido activo leído de `<carpeta>/ESTADO.md` (carpeta = `.ia-stack`), o null. */
+export function slugDeCarpeta(carpeta) {
+  const ruta = join(carpeta, 'ESTADO.md');
+  return existsSync(ruta) ? slugDe(readFileSync(ruta, 'utf8')) : null;
 }
 
 const coincide = (patron, pieza) => (patron.endsWith('-*') ? pieza.startsWith(patron.slice(0, -1)) && pieza.length > patron.length - 1 : patron === pieza);
@@ -109,8 +121,9 @@ function checkRonda(todas, pieza, tamano, egm) {
   return { ok: false, reason: `la ronda ${n} no es limpia (${a} altos, ${m} medios, ${b} bajos)${n === egm.maximo ? ': decide la persona' : ''}` };
 }
 
-/** `lineas`: objetos ya parseados de metricas.jsonl. `egm` existe para probar un contrato roto. */
-export function checkConvergencia(lineas, pieza, tamano, egm = contrato.rondas?.egm) {
+/** `lineas`: objetos ya parseados de metricas.jsonl. `egm` existe para probar un contrato roto.
+ * `slug`: el del pedido activo; con slug sólo cuentan las rondas que lo anotan. */
+export function checkConvergencia(lineas, pieza, tamano, egm = contrato.rondas?.egm, slug = null) {
   if (!Object.hasOwn(LECTORES_MINIMOS, tamano)) return { ok: false, reason: `tamaño inválido «${tamano}»` };
   if (!egm || typeof egm !== 'object') return { ok: false, reason: 'contrato sin rondas.egm' };
   for (const lista of ['piezas', 'piezas_simples']) {
@@ -120,7 +133,7 @@ export function checkConvergencia(lineas, pieza, tamano, egm = contrato.rondas?.
   if (!Number.isInteger(egm.maximo) || egm.maximo < egm.minimo) return { ok: false, reason: 'contrato sin rondas.egm.maximo' };
   const regimen = regimenDe(pieza, egm);
   if (regimen === null) return { ok: false, reason: `pieza desconocida «${pieza}»` };
-  const rondas = lineas.filter((l) => l?.tipo === 'egm' && l.pieza === pieza);
+  const rondas = lineas.filter((l) => l?.tipo === 'egm' && l.pieza === pieza && (!slug || l.slug === slug));
   return regimen === 'ronda' ? checkRonda(rondas, pieza, tamano, egm) : checkSimple(rondas, pieza, tamano);
 }
 
@@ -141,7 +154,8 @@ function main() {
   if (!v.pieza || !Object.hasOwn(LECTORES_MINIMOS, v.tamano ?? '')) usage();
   let r;
   try {
-    r = checkConvergencia(leerMetricas(join(v.proyecto ?? process.cwd(), '.ia-stack', 'metricas.jsonl')), v.pieza, v.tamano);
+    const carpeta = join(v.proyecto ?? process.cwd(), '.ia-stack');
+    r = checkConvergencia(leerMetricas(join(carpeta, 'metricas.jsonl')), v.pieza, v.tamano, undefined, slugDeCarpeta(carpeta));
   } catch (error) {
     r = { ok: false, reason: error.message };
   }

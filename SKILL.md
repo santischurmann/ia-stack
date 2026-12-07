@@ -37,7 +37,7 @@ Plata, seguridad, autenticación, migraciones de datos y trading nunca son «chi
 | grande | proyecto o módulo nuevo | 0 a 9 |
 
 Un chico con cambio visible aprueba un boceto en la fase 1 (`apruebo boceto v1`) y su tarea lo declara en el campo
-`preview` de `docs/tasks.json`. La fase 2 es sólo de tamaño grande.
+`preview` de `docs/tasks.json`. Las aprobaciones y las rondas EGM se atan al Feature slug del pedido. La fase 2 es sólo de tamaño grande.
 
 | Fase | Archivo | Entrega | Modelo | Aprueba la persona |
 |---|---|---|---|---|

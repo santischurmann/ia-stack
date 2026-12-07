@@ -137,7 +137,7 @@ export function decide({ path, receipts, feature, cwd = '.', now = Date.now() })
   // in-band write, not a provenance guarantee: this hook only ever sees Write/Edit tool calls,
   // so a receipt written through Bash (or any channel other than Write/Edit) lands on disk
   // untouched by this check and is then judged by receiptValid() on shape alone — see the module
-  // header comment and README.md "Gates que sí son código" for the documented, falsified limit.
+  // header comment at the top of this file for the documented, falsified limit.
   // This check still runs before the extension allowlist below, so a receipt's .json extension
   // doesn't quietly fall through as an unguarded file type for the one channel this hook does see.
   if (normalized.startsWith(RECEIPT_TREE)) return { allow: false, reason: 'writing directly to the receipt tree via Write/Edit is blocked; use pretooluse-red.mjs emit' };

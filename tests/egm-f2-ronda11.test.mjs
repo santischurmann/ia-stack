@@ -135,7 +135,8 @@ test('minor: fase 8 (sesión de revisión, push de corrección) y fases 4, 6, 9'
   assert.match(lineas(f8).find((x) => x.includes('subir otro arreglo')), /el gate 8 no cuenta pushes: no hay frase ni comando/u);
   assert.match(leer('scripts/verify-ci-push.mjs'), /Tampoco ve\s*\n?\/\/?\s*quién dispara.*cuántas veces se pushea/su);
   const f6 = leer('phases/06-preview.md');
-  assert.match(f6, /--tipo preview --ref v<N>/u);
+  // Aprobaciones por pedido: el registrar manual nombra la pieza del pedido activo (`<slug>-preview`).
+  assert.match(f6, /--tipo preview --pieza <slug>-preview --ref v<N>/u);
   assert.match(seccion(f6, 'Entra'), /En chico no corre: vale el boceto\./u);
   for (const f of ['04-marca', '09-cierre']) {
     const p = seccion(leer(`phases/${f}.md`), 'Preguntas');

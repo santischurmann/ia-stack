@@ -30,7 +30,7 @@ Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/sc
 6. Escribí `docs/research.md` con `templates/research.md`.
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:
-   `node scripts/aprobar.mjs registrar --tipo research --ref v1 --texto "<lo que escribió>"`.
+   `node scripts/aprobar.mjs registrar --tipo research --pieza <slug>-research --ref v1 --texto "<lo que escribió>"`.
 8. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega

@@ -11,7 +11,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
 ## Pasos
 1. Escribí `docs/plan.md` con `templates/plan.md`: una tarea por fila, con su prueba y el nivel de
    modelo. Los archivos de cada tarea van en `docs/tasks.json` (`templates/tasks.json`); el campo
-   `preview` de cada una dice la pieza aprobada (`preview`, `boceto`) o «no-aplica: <motivo>».
+   `preview` de cada una dice la pieza aprobada (`preview`, `boceto`; el gate las lee como `<slug>-preview`, `<slug>-boceto`, las del pedido activo) o «no-aplica: <motivo>».
    Glosario: `alto_requisito` = clase de tarea que exige diseño revisado; `description` = texto de la tarea en `docs/tasks.json`;
    rojo = escribir la prueba que falla; verde = el código mínimo que la pasa; limpio = ordenar sin cambiar conducta.
 2. Tarea de clase `alto_requisito` o en área de riesgo (la clase sale de su `description` con

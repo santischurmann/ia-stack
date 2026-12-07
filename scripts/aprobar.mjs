@@ -11,7 +11,8 @@
 // columnas) y cierra cada fila con un sello sha256 encadenado a la anterior (el de verify-audit-chain.mjs,
 // importado, no copiado). El tipo es EXPLÍCITO y nunca se deduce del ref: `produccion` exige un sha de 7 a
 // 40 hex; todo otro tipo exige `vN`. Cualquier otra combinación sale 2 sin escribir. Sin `--pieza`, el
-// objeto de la fila es el tipo. `usar` agrega la fila `usada` a una orden de producción vigente: vale una vez.
+// objeto de la fila es `<slug>-<tipo>` si `.ia-stack/ESTADO.md` trae `**Feature slug:**` (la aprobación queda
+// atada al pedido: los gates no cuentan las de un pedido viejo); sin slug, o en `produccion`, es el tipo. `usar` agrega la fila `usada` a una orden de producción vigente: vale una vez.
 // El hook sólo registra un mensaje que EMPIEZA con `apruebo <tipo> <vN|sha>`, con las mismas reglas.
 // Exit 0 ok, 1 falla, 2 uso incorrecto (el hook sale 0 siempre que el mensaje no sea una aprobación válida).
 //
@@ -24,7 +25,8 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fechaAR } from './estado.mjs';
 import { sealLineFor, verifyChain } from './verify-audit-chain.mjs';
-import { RE_SHA, RE_VERSION, TIPOS, checkProduccion, esHumano, leerTabla } from './verify-aprobacion-humana.mjs';
+import { RE_SHA, RE_VERSION, TIPOS, checkProduccion, esHumano, leerTabla, piezaDelPedido } from './verify-aprobacion-humana.mjs';
+import { slugDeCarpeta } from './verify-egm-convergencia.mjs';
 
 export const ENCABEZADO = `# Aprobaciones — registro encadenado
 
@@ -94,6 +96,9 @@ export function interpretarPrompt(prompt) {
 
 const rutaDe = (proyecto) => join(proyecto, '.ia-stack', 'APROBACIONES.md');
 
+/** Pieza por defecto: la del pedido activo para los tipos por pedido; `produccion` va por sha, sin slug. */
+const piezaPorDefecto = (proyecto, tipo) => (tipo === 'produccion' ? undefined : piezaDelPedido(tipo, slugDeCarpeta(join(proyecto, '.ia-stack'))));
+
 function escribir(proyecto, operar) {
   const ruta = rutaDe(proyecto);
   const actual = existsSync(ruta) ? readFileSync(ruta, 'utf8') : ENCABEZADO;
@@ -152,7 +157,7 @@ function hook() {
   const datos = interpretarPrompt(evento?.prompt);
   if (!datos) return;
   const proyecto = typeof evento.cwd === 'string' && evento.cwd !== '' ? evento.cwd : process.cwd();
-  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...datos, quien: process.env.IA_STACK_QUIEN || 'usuario' }));
+  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...datos, pieza: piezaPorDefecto(proyecto, datos.tipo), quien: process.env.IA_STACK_QUIEN || 'usuario' }));
   if (!r.ok) {
     console.error(`REJECTED: no se registró la aprobación: ${r.reason}`);
     process.exit(1);
@@ -192,13 +197,14 @@ function main() {
   if (cmd !== 'registrar' || v.texto === undefined) usage();
   const errorTipo = errorDeTipo(v.tipo, v.ref);
   if (errorTipo) usage(errorTipo);
-  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, v));
+  const pieza = v.pieza ?? piezaPorDefecto(proyecto, v.tipo);
+  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...v, pieza }));
   if (!r.ok) {
     if (r.uso) usage(r.reason);
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);
   }
-  console.log(`OK: aprobación ${v.tipo} de ${v.pieza ?? v.tipo} (${v.ref}) registrada`);
+  console.log(`OK: aprobación ${v.tipo} de ${pieza ?? v.tipo} (${v.ref}) registrada`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('aprobar.mjs')) main();

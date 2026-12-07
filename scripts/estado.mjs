@@ -1,6 +1,6 @@
 // estado.mjs — lectura de `.ia-stack/ESTADO.md` y fechas argentinas, compartidas por los scripts del
 // protocolo (arranque, tamano, aprobar, metricas, leccion). Sin dependencias. Leen ESTADO.md: arranque, inicio, pretooluse-red
-// (el slug) y tamano.
+// (el slug), tamano, y por el slug aprobar, metricas, verify-aprobacion-humana y verify-egm-convergencia.
 //
 // Formato de ESTADO.md (≤60 líneas): `## Fase`, `## Tamaño`, `## Recorrido`, `## Plan de Claude`, `## Cola` con líneas
 // `- [estado] tarea — dueño`, `## Pruebas`, `## Preview`, `## Cómo retomar`. Lo viejo se mueve a `historial.md`.
@@ -35,6 +35,13 @@ function util(lineas) {
     else if (l !== '' && !l.startsWith('**Feature slug:**')) utiles.push(l);
   }
   return utiles;
+}
+
+// El slug del pedido activo (`**Feature slug:** login-google`), o null si falta o sigue el marcador de la
+// plantilla. Ata aprobaciones (aprobar.mjs) y rondas EGM (metricas.mjs) al pedido: lo leen también los gates.
+const SLUG = /^\*\*Feature slug:\*\*\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/mu;
+export function slugDe(texto) {
+  return SLUG.exec(String(texto ?? ''))?.[1] ?? null;
 }
 
 export function parseEstado(texto) {

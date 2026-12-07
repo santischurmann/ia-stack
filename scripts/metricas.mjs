@@ -8,6 +8,8 @@
 //   node scripts/metricas.mjs resumen
 //   (todos aceptan [--proyecto <dir>])
 //
+// `egm` anota el `slug` del pedido activo (`**Feature slug:**` de `.ia-stack/ESTADO.md`) cuando lo hay:
+// verify-egm-convergencia cuenta sólo las rondas del pedido en curso. Sin slug, la línea va sin ese campo.
 // `ts` va en ISO 8601 (JSON). Un cupo que no se conoce se guarda como `null`, nunca estimado.
 // Exit 0 ok, 1 valor inválido o archivo ilegible, 2 uso incorrecto.
 // LÍMITE HONESTO: registra lo que la sesión declara; no mide tokens ni cupo por sí mismo.
@@ -15,6 +17,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { slugDe } from './estado.mjs';
 
 const entero = (v) => (typeof v === 'string' && /^\d+$/u.test(v) ? Number(v) : null);
 const pct = (v) => (typeof v === 'string' && /^\d+(\.\d+)?$/u.test(v) && Number(v) <= 100 ? Number(v) : null);
@@ -40,7 +43,8 @@ export function construirRegistro(tipo, v, ahora = new Date()) {
       campos[campo] = entero(v[campo]);
       if (campos[campo] === null) return falla(campo);
     }
-    return { ok: true, registro: { tipo, ts, pieza: v.pieza.trim(), ...campos, ...(v['decide-persona'] ? { decide_persona: true } : {}) } };
+    const slug = typeof v.slug === 'string' && v.slug !== '' ? { slug: v.slug } : {};
+    return { ok: true, registro: { tipo, ts, pieza: v.pieza.trim(), ...slug, ...campos, ...(v['decide-persona'] ? { decide_persona: true } : {}) } };
   }
   if (tipo === 'cierre') {
     const retrabajos = entero(v.retrabajos);
@@ -130,7 +134,9 @@ function main() {
     ].join('\n'));
     return;
   }
-  const r = construirRegistro(cmd, v);
+  const estado = join(dirname(ruta), 'ESTADO.md');
+  const slug = cmd === 'egm' && existsSync(estado) ? slugDe(readFileSync(estado, 'utf8')) : null;
+  const r = construirRegistro(cmd, { ...v, slug });
   if (!r.ok) {
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);

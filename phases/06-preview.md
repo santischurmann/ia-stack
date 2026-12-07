@@ -24,8 +24,8 @@ aprobación.
 6. Cada ronda extra de preview es retrabajo: `node scripts/leccion.mjs anotar
    --tipo retrabajo --sintoma <t> --causa <t> --archivo <ruta>` la anota.
 7. Pedí la aprobación 4: que la persona escriba **«apruebo preview v1»** (cada ronda con cambios sube la versión: v1, v2, v3).
-   El hook `node scripts/aprobar.mjs hook` la registra. Sin hook: `node scripts/aprobar.mjs registrar
-   --tipo preview --ref v<N> --texto "<lo que escribió>"` (v<N> = la versión que aprobó).
+   El hook `node scripts/aprobar.mjs hook` la registra como `<slug>-preview`. Sin hook: `node scripts/aprobar.mjs registrar
+   --tipo preview --pieza <slug>-preview --ref v<N> --texto "<lo que escribió>"` (v<N> = la versión que aprobó).
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.
 9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
@@ -35,7 +35,8 @@ reaprueban sólo las pantallas afectadas.
 
 ## Gate
 Gate 3 (preview aprobado): `node scripts/verify-aprobacion-humana.mjs preview
-.ia-stack/APROBACIONES.md --pieza preview --version <vN>`. En tamaño grande, además:
+.ia-stack/APROBACIONES.md --pieza preview --version <vN>` (con el slug de ESTADO.md lee `<slug>-preview`:
+lo aprobado en un pedido anterior no cuenta ni choca). En tamaño grande, además:
 `node scripts/verify-egm-convergencia.mjs check --pieza preview --tamano grande`. Gate protegido.
 
 ## Modelo

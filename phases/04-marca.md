@@ -23,7 +23,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
    `docs/marca.md` con `templates/marca.md`, armá una hoja de marca que se abra en el navegador,
    mostrala y aceptá una sola ronda de cambios.
 8. Pedí la aprobación 3: que la persona escriba **«apruebo marca v1»** (sin hook: `node scripts/aprobar.mjs
-   registrar --tipo marca --ref v1 --texto "<lo que escribió>"`).
+   registrar --tipo marca --pieza <slug>-marca --ref v1 --texto "<lo que escribió>"`).
 9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
 
 ## Entrega
