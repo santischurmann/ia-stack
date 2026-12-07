@@ -108,7 +108,8 @@ test('3: etiquetas reales siguen exentas: <tag , <tag>, <tag/, </tag>', () => {
 
 // --- 4. LIMITE impreso y cabecera: prosa de la lista blanca editada en el mismo commit -----------
 
-const AVISO = /[Uu]n archivo de prosa de la lista blanca \(INSTALL\.md, SKILL\.md, phases\/, skills\/, templates\/\) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM/u;
+// ronda 8: la enumeración suma SECURITY.md, CHANGELOG.md y LICENSE, que también son prosa de la lista blanca.
+const AVISO = /[Uu]n archivo de prosa de la lista blanca \(INSTALL\.md, SKILL\.md, SECURITY\.md, CHANGELOG\.md, LICENSE, phases\/, skills\/, templates\/\) editado en el mismo commit respalda cualquier cosa si no dice «readme»; lo revisa el EGM/u;
 
 test('4: el LIMITE impreso avisa de la prosa de la lista blanca editada en el mismo commit', () => {
   const out = [];
