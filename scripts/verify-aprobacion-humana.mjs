@@ -25,11 +25,11 @@
 // (en `--pieza` o en el campo `preview` de tasks.json) se leen como `<slug>-preview`/`<slug>-boceto`, que
 // es lo que registra el hook; y las rondas de `plan-<id>` cuentan sólo si traen ese slug. Así lo aprobado
 // y lo convergido en un pedido viejo no vale ni bloquea en el nuevo. Con slug, una pieza de tipo por pedido
-// (`*-pedido`, `*-research`, `*-marca`, `*-boceto`, `*-spec`, `*-preview`) que no empieza con `<slug>-` sale
-// «pieza de otro pedido»; otro nombre va tal cual. Dos líneas `**Feature slug:**` o un slug inválido: REJECTED.
+// (`*-pedido`, `*-research`, `*-marca`, `*-boceto`, `*-spec`, `*-preview`) que no es exactamente `<slug>-<tipo>`
+// sale «pieza de otro pedido» (así `pagos-mp-preview` no vale en el pedido `pagos`); otro nombre va tal cual.
+// Dos líneas `**Feature slug:**` o un slug inválido: REJECTED.
 // LÍMITE: sin slug, como antes (un pedido nuevo puede heredar lo del anterior); con el mismo slug, también; y
 // sin `ESTADO.md` junto al registro no hay slug: el filtro por pedido se apaga y todo vale como sin slug.
-// Un slug que es prefijo de otro (`pagos` y `pagos-mp`) deja pasar `pagos-mp-preview` en el pedido `pagos`.
 //
 // LA HERIDA: se construyeron pantallas y una landing antes de que él viera cómo
 // quedaban, y hubo que rehacerlas; y un «sí» dado en otra sesión, o para otro sha, se tomó como
@@ -122,8 +122,10 @@ const DE_PEDIDO = new RegExp(`-(?:${TIPOS_VERSION.join('|')})$`, 'u');
  * (`*-preview`, `*-boceto`, `*-spec`…) que no empieza con `<slug>-` lanza «pieza de otro pedido». */
 export function resolverPieza(pieza, slug) {
   if (COMO_PREVIEW.includes(pieza)) return piezaDelPedido(pieza, slug);
-  if (slug && DE_PEDIDO.test(pieza) && !pieza.startsWith(`${slug}-`)) {
-    throw new Error(`pieza de otro pedido: «${pieza}» (el pedido activo es «${slug}»: usá «preview»/«boceto» a secas o «${slug}-…»)`);
+  // Exacta `<slug>-<tipo>`: con `startsWith`, el pedido `pagos` aceptaba `pagos-mp-preview` de otro pedido.
+  const tipo = DE_PEDIDO.exec(pieza)?.[0].slice(1);
+  if (slug && tipo && pieza !== `${slug}-${tipo}`) {
+    throw new Error(`pieza de otro pedido: «${pieza}» (el pedido activo es «${slug}»: usá «preview»/«boceto» a secas o «${slug}-${tipo}»)`);
   }
   return pieza;
 }

@@ -55,7 +55,7 @@ const tareas = (root, tasks) => {
 };
 const egm = (root) => correr('verify-egm-convergencia.mjs', ['check', '--pieza', 'spec', '--tamano', 'medio', '--proyecto', root]);
 const ronda = (root) => correr('metricas.mjs', ['egm', '--pieza', 'spec', '--lectores', '2', '--ronda', '1', '--altos', '0', '--medios', '0', '--bajos', '0', '--proyecto', root]);
-const registrar = (root) => correr('aprobar.mjs', ['registrar', '--tipo', 'preview', '--ref', 'v1', '--texto', 'apruebo preview v1', '--quien', 'Santi', '--proyecto', root]);
+const registrar = (root) => correr('aprobar.mjs', ['registrar', '--tipo', 'preview', '--ref', 'v1', '--texto', 'apruebo preview v1', '--quien', 'usuario', '--proyecto', root]);
 const red = (root, archivo = 'src/<a>.js') => {
   const r = correr('pretooluse-red.mjs', [], { cwd: root, input: JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: archivo } }) });
   return JSON.parse(r.stdout).hookSpecificOutput;
