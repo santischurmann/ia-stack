@@ -90,9 +90,11 @@ instalador deja `AGENTS.md` y la skill en `.agents/skills/ia-stack/`, y al crear
    `./scripts/install.sh --project ~/proyectos/mi-tienda` (con la ruta de tu carpeta). Terminó bien
    si la salida trae una línea `OK: project runtime`, cierra con `Next: restart Claude Code, open the project, then invoke /ia-stack.`
    y en tu proyecto apareció la carpeta `.ia-stack/`. Si no ves `OK: project runtime`, mirá «Problemas comunes»
-   en INSTALL.md. Si la salida trae `aviso: ventana no aplicada`, la instalación terminó, pero puede
-   faltar el hook de inicio: seguí los pasos como con `--sin-ventana` (lo que dicen para ese caso los
-   pasos 4 y 6: en el 4, el pedido de la clave; desde el 6, `/ia-stack` en cada sesión nueva). <!-- respaldo: scripts/install.sh "ventana no aplicada"; INSTALL.md "Problemas comunes"; INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
+   en INSTALL.md. Si la salida trae `aviso: ventana no aplicada`, la instalación terminó, pero no
+   hay hook de inicio: seguí los pasos como con `--sin-ventana` (lo que dicen para ese caso los
+   pasos 4 y 6: en el 4, el pedido de la clave; desde el 6, `/ia-stack` en cada sesión nueva).
+   Después de que Claude deje el JSON válido (paso 4), volvé a correr el instalador del paso 2 y
+   reiniciá, así se aplica todo. <!-- respaldo: scripts/install.sh "ventana no aplicada"; INSTALL.md "Problemas comunes"; INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
 3. Reiniciá Claude Code, abrí tu proyecto y, antes de escribirle nada, prendé Remote Control o
    «mantener la PC activa» (keep awake, si la app está en inglés) en la configuración de la pestaña
    Code de la app de escritorio, para que la sesión no se corte si la PC se duerme. Sin una de las
@@ -120,7 +122,7 @@ código sin un test rojo antes), que se suma recién al entrar a la fase 7 (el p
    pegale esa línea y pedile que lo sume en `UserPromptSubmit` (la lista de hooks que corren con cada mensaje) con esta
    frase: «sumá sólo el de aprobaciones al `UserPromptSubmit` existente, sin duplicar la clave; todavía no
    el `PreToolUse`». Si instalaste con `--sin-ventana` (opciones del instalador, ver INSTALL.md) o te salió
-   `aviso: ventana no aplicada`, puede no haber `UserPromptSubmit`: pedile que cree la clave `UserPromptSubmit` sólo si no existe y que deje `.claude/settings.local.json` como JSON válido. Ese mensaje ya cuenta como tu primer mensaje y arranca la fase 0 (salvo con `--sin-ventana`: ver paso 6):
+   `aviso: ventana no aplicada`, puede no haber `UserPromptSubmit`: pedile que cree la clave `UserPromptSubmit` sólo si no existe y que deje `.claude/settings.local.json` como JSON válido; además, con `--sin-ventana`, ese mensaje empieza con `/ia-stack`. Ese mensaje ya cuenta como tu primer mensaje y arranca la fase 0 (salvo con `--sin-ventana`: ver paso 6):
    el hook de inicio le ordena a Claude leer `.ia-stack/runtime/SKILL.md`. Si Claude Code te pide permiso para editar `.claude/settings.local.json`: aceptalo, es
    donde van los hooks (lo mismo cuando lo edite en las fases 7 y 9). Vas a ver que Claude suma el
    hook y te muestra hasta 5 líneas de estado: no sigas con tu pedido, pasá al paso 5. Si la fase 0
@@ -162,7 +164,7 @@ En tu proyecto, los comandos que esta página escribe como `node scripts/...` se
 `node .ia-stack/runtime/scripts/...`, desde la raíz del proyecto, salvo donde se indique correr
 desde el clon. <!-- respaldo: SKILL.md "node .ia-stack/runtime/scripts/" -->
 
-Las opciones, la reinstalación y los «Problemas comunes» están en [`INSTALL.md`](INSTALL.md). <!-- respaldo: INSTALL.md "Problemas comunes" -->
+Las opciones, la reinstalación y los «Problemas comunes» están en [`INSTALL.md`](INSTALL.md); cómo actualizar a una versión nueva, más abajo. <!-- respaldo: INSTALL.md "Problemas comunes" -->
 
 ## El recorrido
 
@@ -241,6 +243,16 @@ Límites: sin slug funciona como antes, y un pedido nuevo puede heredar lo aprob
 con el mismo slug repetido, también. Lo aprobado antes de esta versión no tiene slug y no cuenta: si
 actualizaste con un pedido a medias, volvé a aprobar lo que te pida Claude. <!-- respaldo: INSTALL.md "puede heredar"; INSTALL.md "no tiene slug" -->
 
+Falta el slug si `ESTADO.md` vino de migrar o quedó sin la línea `**Feature slug:**`: pedile a Claude
+«anotá el slug del pedido». <!-- respaldo: INSTALL.md "anotá el slug del pedido" -->
+
+Un gate rechaza las piezas de otro pedido. Si `ESTADO.md` tiene dos o más líneas `**Feature slug:**`,
+o el slug está mal escrito (con mayúsculas, `_` o espacios), los gates y el hook frenan con error en
+vez de seguir sin slug; siguen sin slug, como antes, sólo si falta la línea o es la plantilla. <!-- respaldo: INSTALL.md "mal escrito"; INSTALL.md "frenan con error" -->
+
+Si no tenés el hook de aprobaciones, Claude registra tu frase con `node scripts/aprobar.mjs registrar`,
+que anota como `usuario` a quien aprobó. Límite: el registro manual confía en que lo corra Claude después de que vos escribiste la frase; el hook es lo que lo ata a tu mensaje; por eso conviene tener el hook. <!-- respaldo: scripts/aprobar.mjs "usuario"; INSTALL.md "el registro manual confía" -->
+
 Cada registro lleva un sello encadenado al anterior: editar una línea rompe la cadena y el chequeo
 lo rechaza. <!-- respaldo: scripts/aprobar.mjs "rompe la cadena" -->
 
@@ -305,7 +317,24 @@ te avisa la hora de reinicio. <!-- respaldo: SKILL.md "85"; SKILL.md "hora de re
 El instalador agrega `.ia-stack/runtime/`, `.ia-stack/archivo/`, `.claude-archive/` y
 `.claude/settings.local.json` al `.gitignore`; el resto de `.ia-stack/` se versiona. <!-- respaldo: INSTALL.md ".claude-archive/"; INSTALL.md "se versiona"; scripts/install.sh ".claude/settings.local.json" -->
 
+## Actualizar a una versión nueva
+
+Cuando sale una versión nueva de IA Stack, se baja al clon y se reinstala en tu proyecto (reinstalar actualiza el runtime; el detalle, en «Reinstalar» de INSTALL.md). En Git Bash (o la Terminal en Mac): <!-- respaldo: INSTALL.md "actualiza el runtime" -->
+
+1. Entrá a la carpeta del clon: `cd ~/ia-stack` (si el clon tiene otro nombre u otra ruta, usá esa). <!-- respaldo: INSTALL.md "cd ~/ia-stack" -->
+2. Bajá los cambios: `git pull`. <!-- respaldo: INSTALL.md "git pull" -->
+3. Volvé a instalar en tu proyecto: `./scripts/install.sh --project <ruta de tu proyecto>`. <!-- respaldo: scripts/install.sh "--project"; INSTALL.md "./scripts/install.sh --project <ruta de tu proyecto>" -->
+4. Al terminar, reiniciá la sesión de Claude Code en tu proyecto (cerrala y abrí una nueva). <!-- respaldo: INSTALL.md "reiniciá la sesión de Claude Code en tu proyecto" -->
+
+Si actualizaste con un pedido a medias, volvé a aprobar lo que te pida Claude y repetí las rondas EGM:
+las de antes no tienen slug y sin slug no cuentan. Y no cambies el slug a mitad de un pedido: lo
+aprobado con el slug anterior deja de contar (ver Cómo aprobás). <!-- respaldo: INSTALL.md "sin slug no cuentan"; INSTALL.md "no cambies el slug a mitad de un pedido" -->
+
 ## Migrar desde una versión anterior
+
+Esto es sólo para proyectos sin `.ia-stack/` (de una versión anterior que guardaba el estado en otra
+carpeta). Si tu proyecto ya tiene `.ia-stack/`, seguí «Actualizar a una versión nueva»: migrar avisa
+que `.ia-stack` ya existe y no pisa nada. <!-- respaldo: scripts/migrar.mjs "ya existe"; INSTALL.md "sólo para proyectos sin" -->
 
 Desde la carpeta del clon de ia-stack (no desde tu proyecto), corré: <!-- respaldo: INSTALL.md "Desde la carpeta del clon de ia-stack" -->
 
