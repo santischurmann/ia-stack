@@ -1,7 +1,7 @@
 // F4 · Ronda 7 de EGM sobre verificar-readme: cada hallazgo deja una prueba que antes pasaba en verde.
 //
 // EL PROBLEMA QUE RESUELVE. En tests/ y scripts/ solo se rechazaba el literal README.md, así que un
-// tests/x.md, tests/x.json o scripts/x.md nuevo podía copiar frases del README (sin el literal) y
+// tests/<x>.md, tests/<x>.json o scripts/<x>.md nuevo podía copiar frases del README (sin el literal) y
 // respaldar cualquier cosa. Ahora en tests/ solo valen .mjs/.js y en scripts/ solo .mjs/.js/.sh/.ps1,
 // y el LIMITE declara que contracts/ es prosa (un .json respalda con cualquier string). Además, el
 // separador de una tabla sin `|` inicial exigía tres guiones y GFM acepta uno (`-|-`, `:-:|:-:`).
@@ -33,7 +33,7 @@ const conRespaldo = (ruta, contenido) => {
 
 // --- M2. en tests/ y scripts/ solo respaldan las extensiones de código --------------------------
 
-for (const ruta of ['tests/x.md', 'tests/x.json', 'tests/x.sh', 'tests/x.ps1', 'scripts/x.md', 'scripts/x.json']) {
+for (const ruta of ['tests/<x>.md', 'tests/<x>.json', 'tests/<x>.sh', 'tests/<x>.ps1', 'scripts/<x>.md', 'scripts/<x>.json']) {
   test(`M2: ${ruta} ya no respalda aunque copie la frase sin el literal del README`, () => {
     const contenido = ruta.endsWith('.json') ? '{ "x": "promesa copiada" }\n' : 'promesa copiada\n';
     const r = conRespaldo(ruta, contenido);
@@ -44,16 +44,16 @@ for (const ruta of ['tests/x.md', 'tests/x.json', 'tests/x.sh', 'tests/x.ps1', '
 }
 
 test('M2: el código de tests/ y scripts/ sigue respaldando con la regla de siempre', () => {
-  assert.deepEqual(conRespaldo('tests/x.test.js', 'assert.equal(f(), "promesa copiada");\n').violaciones, []);
+  assert.deepEqual(conRespaldo('tests/<x>.test.js', 'assert.equal(f(), "promesa copiada");\n').violaciones, []);
   assert.deepEqual(conRespaldo('tests/_x.mjs', 'export const a = "promesa copiada";\n').violaciones, []);
-  assert.deepEqual(conRespaldo('scripts/x.sh', 'echo "promesa copiada"\n').violaciones, []);
-  assert.deepEqual(conRespaldo('scripts/x.ps1', 'Write-Output "promesa copiada"\n').violaciones, []);
-  assert.deepEqual(conRespaldo('scripts/x.js', 'const a = "promesa copiada";\n').violaciones, []);
+  assert.deepEqual(conRespaldo('scripts/<x>.sh', 'echo "promesa copiada"\n').violaciones, []);
+  assert.deepEqual(conRespaldo('scripts/<x>.ps1', 'Write-Output "promesa copiada"\n').violaciones, []);
+  assert.deepEqual(conRespaldo('scripts/<x>.js', 'const a = "promesa copiada";\n').violaciones, []);
 });
 
 test('M2: fuera de tests/ y scripts/ un .md o .json sigue valiendo (es prosa y lo revisa el EGM)', () => {
-  assert.deepEqual(conRespaldo('contracts/x.json', '{ "x": "promesa copiada" }\n').violaciones, []);
-  assert.deepEqual(conRespaldo('phases/x.md', 'promesa copiada\n').violaciones, []);
+  assert.deepEqual(conRespaldo('contracts/<x>.json', '{ "x": "promesa copiada" }\n').violaciones, []);
+  assert.deepEqual(conRespaldo('phases/<x>.md', 'promesa copiada\n').violaciones, []);
 });
 
 test('M2: el LIMITE impreso declara contracts/ como prosa y las extensiones de tests/ y scripts/', () => {
