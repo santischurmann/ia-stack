@@ -20,7 +20,7 @@ Entender qué quiere la persona y dejarlo por escrito con criterios que se pueda
    contá los archivos con `git diff --name-only <base>` y pasalos con `--archivos <n>`. Ante la duda, el tamaño mayor.
 5. Escribí `docs/pedido.md` con `templates/pedido.md`: qué, para quién, qué no, y criterios de
    aceptación numerados, cada uno con una forma de comprobarlo.
-6. Anotá en `.ia-stack/ESTADO.md` el Feature slug (uno nuevo por pedido: las aprobaciones y las rondas EGM se atan a él), el tamaño, el recorrido (recorrido = qué fases se corren según el tamaño: `SKILL.md` § Recorrido), `## Pruebas` y `## Cómo retomar`.
+6. Anotá en `.ia-stack/ESTADO.md` el Feature slug (uno nuevo por pedido: las aprobaciones y las rondas EGM se atan a él; reemplazá la línea `**Feature slug:**` existente (debe haber una sola), en minúsculas, dígitos y guiones, o los gates frenan), el tamaño, el recorrido (recorrido = qué fases se corren según el tamaño: `SKILL.md` § Recorrido), `## Pruebas` y `## Cómo retomar`.
 7. Pedí la aprobación 1: que la persona escriba en el chat **«apruebo pedido v1»**. El hook
    `node scripts/aprobar.mjs hook` la registra en `.ia-stack/APROBACIONES.md`. Sin hook:
    `node scripts/aprobar.mjs registrar --tipo pedido --pieza <slug>-pedido --ref v1 --texto "<lo que escribió>"`.

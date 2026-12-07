@@ -23,6 +23,8 @@ function correr(script, args, input) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   delete env.IA_STACK_QUIEN;
+  // El hook prefiere CLAUDE_PROJECT_DIR al cwd del evento: si la suite corre dentro de Claude Code, no escribe en el repo.
+  delete env.CLAUDE_PROJECT_DIR;
   const r = spawnSync(process.execPath, [join(scripts, script), ...args], { encoding: 'utf8', env, input, cwd: tmpdir() });
   assert.equal(r.error, undefined);
   return { status: r.status, out: `${r.stdout}${r.stderr}` };

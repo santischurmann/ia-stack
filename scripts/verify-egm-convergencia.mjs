@@ -27,7 +27,9 @@
 // POR PEDIDO: si `.ia-stack/ESTADO.md` trae `**Feature slug:**`, sólo cuentan las rondas con ese `slug`
 // (`metricas.mjs egm` lo anota solo). Así la serie convergida de un pedido viejo no aprueba el `spec`, el
 // `plan-<id>` ni el `publicar` del nuevo, y sus rondas de `preview` no se suman al tope del simple.
+// Dos líneas `**Feature slug:**` o un slug inválido (`Login-Google`, `login_google`): REJECTED, nunca «sin slug».
 // LÍMITE: sin slug cuenta todo, como antes; y dos pedidos con el mismo slug comparten rondas.
+// Sin `ESTADO.md` junto al metricas.jsonl (en `.ia-stack` del `--proyecto`) no hay slug: el filtro por pedido se apaga y cuenta todo.
 //
 // Exit 0 converge, 1 no converge o archivo ilegible, 2 uso incorrecto (incluye un `--tamano` que no
 // es chico, medio ni grande: el CLI lo corta antes; `tamaño inválido` lo devuelve sólo la función).
@@ -61,7 +63,8 @@ export function leerMetricas(ruta) {
   return lineas;
 }
 
-/** Slug del pedido activo leído de `<carpeta>/ESTADO.md` (carpeta = `.ia-stack`), o null. */
+/** Slug del pedido activo leído de `<carpeta>/ESTADO.md` (carpeta = `.ia-stack`), o null. Lanza (slugDe) si hay
+ * 2+ líneas `**Feature slug:**` o el slug es inválido. */
 export function slugDeCarpeta(carpeta) {
   const ruta = join(carpeta, 'ESTADO.md');
   return existsSync(ruta) ? slugDe(readFileSync(ruta, 'utf8')) : null;

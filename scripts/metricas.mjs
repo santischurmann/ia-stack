@@ -10,6 +10,7 @@
 //
 // `egm` anota el `slug` del pedido activo (`**Feature slug:**` de `.ia-stack/ESTADO.md`) cuando lo hay:
 // verify-egm-convergencia cuenta sólo las rondas del pedido en curso. Sin slug, la línea va sin ese campo.
+// Dos líneas `**Feature slug:**` o un slug inválido: REJECTED (exit 1) sin anotar la ronda.
 // `ts` va en ISO 8601 (JSON). Un cupo que no se conoce se guarda como `null`, nunca estimado.
 // Exit 0 ok, 1 valor inválido o archivo ilegible, 2 uso incorrecto.
 // LÍMITE HONESTO: registra lo que la sesión declara; no mide tokens ni cupo por sí mismo.
@@ -135,8 +136,13 @@ function main() {
     return;
   }
   const estado = join(dirname(ruta), 'ESTADO.md');
-  const slug = cmd === 'egm' && existsSync(estado) ? slugDe(readFileSync(estado, 'utf8')) : null;
-  const r = construirRegistro(cmd, { ...v, slug });
+  let r;
+  try {
+    const slug = cmd === 'egm' && existsSync(estado) ? slugDe(readFileSync(estado, 'utf8')) : null;
+    r = construirRegistro(cmd, { ...v, slug });
+  } catch (error) {
+    r = { ok: false, reason: error.message };
+  }
   if (!r.ok) {
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);

@@ -5,7 +5,7 @@
 //   node scripts/aprobar.mjs registrar --tipo <pedido|research|marca|boceto|spec|preview|produccion> --ref <vN|sha> --texto <texto literal> [--pieza <id>] [--quien <nombre>] [--proyecto <dir>]
 //   node scripts/aprobar.mjs usar --sha <sha> [--proyecto <dir>]
 //   node scripts/aprobar.mjs check [--proyecto <dir>]
-//   node scripts/aprobar.mjs hook            (lee de stdin el evento UserPromptSubmit {prompt, cwd})
+//   node scripts/aprobar.mjs hook            (lee de stdin el evento UserPromptSubmit {prompt, cwd}; proyecto = CLAUDE_PROJECT_DIR o cwd)
 //
 // Escribe en `.ia-stack/APROBACIONES.md` el formato que lee `verify-aprobacion-humana.mjs` (tabla de 8
 // columnas) y cierra cada fila con un sello sha256 encadenado a la anterior (el de verify-audit-chain.mjs,
@@ -96,8 +96,13 @@ export function interpretarPrompt(prompt) {
 
 const rutaDe = (proyecto) => join(proyecto, '.ia-stack', 'APROBACIONES.md');
 
-/** Pieza por defecto: la del pedido activo para los tipos por pedido; `produccion` va por sha, sin slug. */
-const piezaPorDefecto = (proyecto, tipo) => (tipo === 'produccion' ? undefined : piezaDelPedido(tipo, slugDeCarpeta(join(proyecto, '.ia-stack'))));
+/** Pieza por defecto: la del pedido activo para los tipos por pedido; `produccion` va por sha, sin slug.
+ * El slug se lee SIEMPRE (también con `--pieza` o en `produccion`): 2+ líneas `**Feature slug:**` o un slug
+ * inválido lanzan y no se registra nada (falla cerrado, nunca «sin slug»). */
+const piezaPorDefecto = (proyecto, tipo) => {
+  const slug = slugDeCarpeta(join(proyecto, '.ia-stack'));
+  return tipo === 'produccion' ? undefined : piezaDelPedido(tipo, slug);
+};
 
 function escribir(proyecto, operar) {
   const ruta = rutaDe(proyecto);
@@ -156,8 +161,17 @@ function hook() {
   }
   const datos = interpretarPrompt(evento?.prompt);
   if (!datos) return;
-  const proyecto = typeof evento.cwd === 'string' && evento.cwd !== '' ? evento.cwd : process.cwd();
-  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...datos, pieza: piezaPorDefecto(proyecto, datos.tipo), quien: process.env.IA_STACK_QUIEN || 'usuario' }));
+  // El proyecto: CLAUDE_PROJECT_DIR (lo fija Claude Code, no depende de a qué carpeta se movió la sesión); si no, el cwd del evento.
+  const deEvento = typeof evento.cwd === 'string' && evento.cwd !== '' ? evento.cwd : process.cwd();
+  const proyecto = process.env.CLAUDE_PROJECT_DIR || deEvento;
+  let pieza;
+  try {
+    pieza = piezaPorDefecto(proyecto, datos.tipo);
+  } catch (error) {
+    console.error(`REJECTED: no se registró la aprobación: ${error.message}`);
+    process.exit(1);
+  }
+  const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...datos, pieza, quien: process.env.IA_STACK_QUIEN || 'usuario' }));
   if (!r.ok) {
     console.error(`REJECTED: no se registró la aprobación: ${r.reason}`);
     process.exit(1);
@@ -197,7 +211,14 @@ function main() {
   if (cmd !== 'registrar' || v.texto === undefined) usage();
   const errorTipo = errorDeTipo(v.tipo, v.ref);
   if (errorTipo) usage(errorTipo);
-  const pieza = v.pieza ?? piezaPorDefecto(proyecto, v.tipo);
+  let pieza;
+  try {
+    pieza = piezaPorDefecto(proyecto, v.tipo) ?? undefined;
+  } catch (error) {
+    console.error(`REJECTED: ${error.message}`);
+    process.exit(1);
+  }
+  pieza = v.pieza ?? pieza;
   const r = escribir(proyecto, (actual) => registrarEnTexto(actual, { ...v, pieza }));
   if (!r.ok) {
     if (r.uso) usage(r.reason);

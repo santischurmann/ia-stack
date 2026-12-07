@@ -24,8 +24,12 @@
 // POR PEDIDO: con `**Feature slug:**` en el `ESTADO.md` junto al registro, las piezas `preview`/`boceto`
 // (en `--pieza` o en el campo `preview` de tasks.json) se leen como `<slug>-preview`/`<slug>-boceto`, que
 // es lo que registra el hook; y las rondas de `plan-<id>` cuentan sólo si traen ese slug. Así lo aprobado
-// y lo convergido en un pedido viejo no vale ni bloquea en el nuevo. Una pieza con otro nombre va tal cual.
-// LÍMITE: sin slug, como antes (un pedido nuevo puede heredar lo del anterior); con el mismo slug, también.
+// y lo convergido en un pedido viejo no vale ni bloquea en el nuevo. Con slug, una pieza de tipo por pedido
+// (`*-pedido`, `*-research`, `*-marca`, `*-boceto`, `*-spec`, `*-preview`) que no empieza con `<slug>-` sale
+// «pieza de otro pedido»; otro nombre va tal cual. Dos líneas `**Feature slug:**` o un slug inválido: REJECTED.
+// LÍMITE: sin slug, como antes (un pedido nuevo puede heredar lo del anterior); con el mismo slug, también; y
+// sin `ESTADO.md` junto al registro no hay slug: el filtro por pedido se apaga y todo vale como sin slug.
+// Un slug que es prefijo de otro (`pagos` y `pagos-mp`) deja pasar `pagos-mp-preview` en el pedido `pagos`.
 //
 // LA HERIDA: se construyeron pantallas y una landing antes de que él viera cómo
 // quedaban, y hubo que rehacerlas; y un «sí» dado en otra sesión, o para otro sha, se tomó como
@@ -112,9 +116,16 @@ export function piezaDelPedido(tipo, slug) {
   return slug ? `${slug}-${tipo}` : tipo;
 }
 
-/** `preview`/`boceto` a secas apuntan a la pieza del pedido activo; cualquier otro id queda igual. */
+const DE_PEDIDO = new RegExp(`-(?:${TIPOS_VERSION.join('|')})$`, 'u');
+
+/** `preview`/`boceto` a secas apuntan a la pieza del pedido activo. Con slug, una pieza de tipo por pedido
+ * (`*-preview`, `*-boceto`, `*-spec`…) que no empieza con `<slug>-` lanza «pieza de otro pedido». */
 export function resolverPieza(pieza, slug) {
-  return COMO_PREVIEW.includes(pieza) ? piezaDelPedido(pieza, slug) : pieza;
+  if (COMO_PREVIEW.includes(pieza)) return piezaDelPedido(pieza, slug);
+  if (slug && DE_PEDIDO.test(pieza) && !pieza.startsWith(`${slug}-`)) {
+    throw new Error(`pieza de otro pedido: «${pieza}» (el pedido activo es «${slug}»: usá «preview»/«boceto» a secas o «${slug}-…»)`);
+  }
+  return pieza;
 }
 
 const numeroDe = (v) => (RE_VERSION.test(v) ? Number(v.slice(1)) : -1);
@@ -168,7 +179,13 @@ export function checkTareas(plan, filas, egm, slug = null) {
       noAplica += 1;
       continue;
     }
-    const r = checkPreview(filas, resolverPieza(t.preview, slug));
+    let pieza;
+    try {
+      pieza = resolverPieza(t.preview, slug);
+    } catch (error) {
+      return { ok: false, reason: `${t.id}: ${error.message}` };
+    }
+    const r = checkPreview(filas, pieza);
     if (!r.ok) return { ok: false, reason: `${t.id}: ${r.reason}` };
     conPreview += 1;
   }

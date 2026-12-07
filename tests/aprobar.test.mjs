@@ -18,6 +18,8 @@ const AHORA = new Date('2026-11-10T14:35:00Z');
 function run(args, input) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  // El hook prefiere CLAUDE_PROJECT_DIR al cwd del evento: si la suite corre dentro de Claude Code, no escribe en el repo.
+  delete env.CLAUDE_PROJECT_DIR;
   // cwd fuera del repo: un registrar sin --proyecto nunca escribe en el .ia-stack del repo.
   const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env, input, cwd: tmpdir() });
   assert.equal(r.error, undefined);

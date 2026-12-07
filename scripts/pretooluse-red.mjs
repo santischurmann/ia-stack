@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFi
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isContainedProjectPath, isTestPath, normalizeProjectPath, verifyNodeRed } from './verify-red-node.mjs';
 import { mismoSchema } from './schema-compat.mjs';
+import { slugDe } from './estado.mjs';
 
 export const RECEIPT_DIR = '.ia-stack/red-receipts';
 const RECEIPT_TREE = `${RECEIPT_DIR}/`;
@@ -48,11 +49,12 @@ function receiptPath(feature, task, cwd = '.') {
   return join(cwd, RECEIPT_DIR, feature, `${task}.json`);
 }
 
+// Slug del pedido activo con slugDe (estado.mjs): null sin slug; 2+ líneas o un slug inválido lanzan, y el
+// hook deniega con esa razón en vez de leer la primera línea o caer en «sin slug».
 function activeFeature(cwd = '.') {
   const session = join(cwd, SESSION_PATH);
   if (!existsSync(session)) return null;
-  const match = readFileSync(session, 'utf8').match(/^\*\*Feature slug:\*\*\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/mu);
-  return match?.[1] ?? null;
+  return slugDe(readFileSync(session, 'utf8'));
 }
 
 function receiptFiles(feature, cwd = '.') {
@@ -166,7 +168,15 @@ export function asHook(input, cwd = '.', now = Date.now()) {
     return deny('malformed PreToolUse payload; fail closed because the target write cannot be identified');
   }
   if (!['Write', 'Edit'].includes(input.tool_name)) return {};
-  const feature = activeFeature(cwd);
+  let feature;
+  try {
+    feature = activeFeature(cwd);
+  } catch (error) {
+    // Sin slug: lo que no pide receipt (tests, .md como el propio ESTADO.md) sigue pasando, para poder
+    // arreglarlo; el código con gate RED se deniega con la razón del slug roto.
+    const sinSlug = decide({ path: input.tool_input?.file_path, receipts: [], feature: null, cwd, now });
+    return sinSlug.allow ? {} : deny(`${error.message}; fail closed: sin un único slug válido no se sabe qué receipt vale`);
+  }
   const decision = decide({ path: input.tool_input?.file_path, receipts: feature ? readReceipts(feature, cwd) : [], feature, cwd, now });
   return decision.allow ? {} : deny(decision.reason);
 }
@@ -180,7 +190,12 @@ export function emit({ feature, task, tests, files, command, cwd = '.', now = Da
   if (!allowedPaths || allowedPaths.some((path) => isTestPath(path) || !isContainedProjectPath(path, cwd) || !RED_GATED.test(path))) {
     return { ok: false, reason: 'files must be non-empty project-relative production-code paths' };
   }
-  const sessionFeature = activeFeature(cwd);
+  let sessionFeature;
+  try {
+    sessionFeature = activeFeature(cwd);
+  } catch (error) {
+    return { ok: false, reason: error.message };
+  }
   if (sessionFeature !== feature) return { ok: false, reason: 'active .ia-stack/ESTADO.md feature does not match receipt feature' };
   const entries = {};
   const redProofs = [];

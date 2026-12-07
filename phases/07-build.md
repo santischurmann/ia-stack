@@ -21,7 +21,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
    tarea, no por paso. Si el cupo no alcanza, la tarea pasa a «en pausa» en la cola de
    `ESTADO.md` con el motivo, su entrada sale de `docs/tasks.json` hasta retomarla (si no, el paso 3
    frena a todas) y las demás siguen: la ronda no se recorta. Al retomarla, su entrada vuelve y se
-   corre de nuevo el paso 3 antes de su rojo.
+   corre de nuevo el paso 3 antes de su rojo. Si se retoma en un pedido con otro slug, re-aprobá su preview y repetí la ronda EGM de `plan-<id>`: lo del slug viejo no cuenta.
 3. Antes del primer rojo, corré `node scripts/verify-aprobacion-humana.mjs tareas docs/tasks.json
    .ia-stack/APROBACIONES.md` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`). Mira todas las tareas: frena si una tarea no declara pieza aprobada o «no-aplica: <motivo>» (una visible nunca es «no-aplica») o si
    una de alto requisito no tiene el EGM de `plan-<id>` convergido. Si `ESTADO.md` no declara el tamaño, sumá

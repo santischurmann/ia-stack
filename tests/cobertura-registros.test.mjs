@@ -14,8 +14,11 @@ import { agregarLeccion, causasRepetidas } from '../scripts/leccion.mjs';
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 function run(script, args, { cwd, env: extra, input, stdio } = {}) {
-  const env = { ...process.env, ...extra };
+  const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  // El hook prefiere CLAUDE_PROJECT_DIR al cwd del evento: si la suite corre dentro de Claude Code, no escribe en el repo.
+  delete env.CLAUDE_PROJECT_DIR;
+  Object.assign(env, extra);
   const r = spawnSync(process.execPath, [join(repoRoot, 'scripts', script), ...args], { encoding: 'utf8', env, cwd, input, stdio });
   assert.equal(r.error, undefined);
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
