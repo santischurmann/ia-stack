@@ -257,7 +257,8 @@ test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo d
   };
   const sin = correr('# Session\n\n- [ ] a\n');
   assert.equal(sin.codigo, 0);
-  assert.match(sin.salida, /SESSION\.md no tenía `\*\*Feature slug:\*\*`: agregalo a mano en \.ia-stack\/ESTADO\.md § Fase/u);
+  assert.match(sin.salida, /SESSION\.md no tenía `\*\*Feature slug:\*\*`: pedile a Claude «anotá el slug del pedido» \(queda en \.ia-stack\/ESTADO\.md § Fase/u);
+  // 3.5.1: la salida de migrar dice lo mismo que INSTALL (pedírselo a Claude), no «agregalo a mano».
   const con = correr('**Feature slug:** x\n- [ ] a\n');
   assert.doesNotMatch(con.salida, /no tenía/u);
   // ronda 10: INSTALL ya no manda agregarlo a mano; manda pedirle a Claude «anotá el slug del pedido»

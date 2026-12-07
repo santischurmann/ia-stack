@@ -127,7 +127,7 @@ export function migrar(proyecto, ahora = new Date()) {
   writeFileSync(join(nueva, 'ESTADO.md'), estado);
   // Sin slug, los gates del rojo no saben de qué feature son los recibos: se avisa, no se inventa.
   const sinSlug = /^\*\*Feature slug:\*\*/mu.test(estado) ? ''
-    : ` Aviso: SESSION.md no tenía \`**Feature slug:**\`: agregalo a mano en ${CARPETA_NUEVA}/ESTADO.md § Fase (los gates lo leen de ahí).`;
+    : ` Aviso: SESSION.md no tenía \`**Feature slug:**\`: pedile a Claude «anotá el slug del pedido» (queda en ${CARPETA_NUEVA}/ESTADO.md § Fase, una sola línea; los gates lo leen de ahí).`;
   writeFileSync(join(nueva, 'historial.md'), `# Historial\n\nLo que ESTADO.md no muestra, tomado de SESSION.md al migrar.\n\n${historial.replace(/^\n+/u, '')}\n`);
 
   return {
