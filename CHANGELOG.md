@@ -1,5 +1,16 @@
 # Cambios
 
+## [3.5.0] - 07-12-2026
+
+Contexto liviano, arranque prolijo y README honesto (fases F1 a F4 del plan del 04-12-2026, cada una cerrada con brainstorming y de 5 a 12 rondas de EGM). Etiquetada como `v3.5.0` en git.
+
+- F1 · Contexto: medidor de carga inicial, contrato de conectores por proyecto (`.ia-stack/conectores.json`, apagados por defecto) y cierre seguro de worktrees (`cierre.mjs` marca borrable sólo la rama mergeada).
+- F2 · Arranque: hook `SessionStart` que carga el protocolo en cada sesión nueva, preguntas clickeables por fase, aviso de sesión activa y mapa de sesiones.
+- F3 · Encargo, stack y seguridad: fases 0, 3, 8 y 9 endurecidas (commit del instalador en proyecto nuevo, doc viva por `git diff`, recibo del gate 1 en la rama de la tarea, CI que cuenta con la rama de trabajo, baseline del escaneo por categoría); el instalador ignora `.claude/settings.local.json` y no copia `HANDOFF.md`.
+- F4 · README: reescrito para quien no programa (para quién es, recorrido, glosario, instalación en 6 pasos, segundo pedido, actualizar y migrar) y `scripts/verificar-readme.mjs`, que rechaza cada afirmación sin respaldo versionado y declara sus límites.
+- Gates: las aprobaciones y las rondas EGM quedan atadas al slug del pedido (`<slug>-<tipo>`, match exacto), así un pedido nuevo no hereda ni choca con lo del anterior; el slug repetido, inválido o con otro formato falla cerrado. El hook del gate 1 se suma en la fase 7 y se saca en la fase 9.
+- Cobertura 100 % de líneas, ramas y funciones en los scripts tocados.
+
 ## [3.4.7] - 26-11-2026
 
 Arreglo de la migración desde la versión anterior. Etiquetada como `v3.4.7` en git.
