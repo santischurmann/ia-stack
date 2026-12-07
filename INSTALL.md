@@ -47,7 +47,7 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
    Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» (ver más abajo) para
    que la sesión no se corte si la PC se duerme.
 3. En una sesión de Claude abierta en tu proyecto, copiá sólo la línea que empieza con `"UserPromptSubmit"` del bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack; el bloque es sólo el lugar donde está esa línea), pegásela
-   y pedile que lo sume, sólo el de aprobaciones: el del gate 1 va al entrar a la fase 7 (ver el aviso del Gate 1 en «§ Hooks a mano», que vale para proyecto nuevo y existente). Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md` (salvo con `--sin-ventana`: ver paso 4). Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
+   y pedile que lo sume, sólo el de aprobaciones: el del gate 1 va al entrar a la fase 7 (ver el aviso del Gate 1 en «§ Hooks a mano», que vale para proyecto nuevo y existente); además, con `--sin-ventana`, ese mensaje empieza con `/ia-stack`. Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md` (salvo con `--sin-ventana`: ver paso 4). Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
 4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje de cada sesión nueva (también tras los reinicios de las fases 7 y 9 y en tu segundo pedido), porque no hay hook de inicio en ninguna. Cuando Claude sume el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saque, en la fase 9 (cierre).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
@@ -100,7 +100,7 @@ trabajo (vos no ves nada); el de aprobaciones salta con cada mensaje y anota tus
 del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un test rojo.
 
 `--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido; sin el hook de inicio, con `--sin-ventana`, escribí `/ia-stack` en el primer mensaje de cada sesión nueva. Si el archivo no es JSON
-estricto, el instalador avisa `ventana no aplicada` y sigue. Si avisa `ventana no aplicada`, seguí como con `--sin-ventana`: escribí `/ia-stack` en el primer mensaje de cada sesión nueva, y al sumar el hook de aprobaciones pedile a Claude que deje el archivo como JSON válido. `ventana.mjs check` dice qué falta.
+estricto, el instalador avisa `ventana no aplicada` y sigue. Si avisa `ventana no aplicada`, seguí como con `--sin-ventana`: escribí `/ia-stack` en el primer mensaje de cada sesión nueva, y al sumar el hook de aprobaciones pedile a Claude que deje el archivo como JSON válido. Con el JSON válido, volvé a correr el instalador y reiniciá, así se aplica todo. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
 en un subagente sólo cubre la variable. El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, necesitan bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
@@ -146,10 +146,10 @@ Cuando sale una versión nueva de IA Stack, en Git Bash (o la Terminal en Mac):
 
 1. Entrá a la carpeta del clon: `cd ~/ia-stack` (si el clon tiene otro nombre u otra ruta, usá esa).
 2. Bajá los cambios: `git pull`.
-3. Volvé a instalar en tu proyecto: `./scripts/install.sh --project <ruta de tu proyecto>` (lo que hace, en «Reinstalar»).
+3. Volvé a instalar en tu proyecto: `./scripts/install.sh --project <ruta de tu proyecto>` (por ejemplo `~/proyectos/mi-tienda`; lo que hace, en «Reinstalar»); sumá las mismas opciones que usaste al instalar (`--sin-ventana`, `--project-only`).
 4. Al terminar, reiniciá la sesión de Claude Code en tu proyecto (cerrala y abrí una nueva).
 
-Si actualizaste con un pedido a medias: volvé a aprobar lo que te pida Claude y repetí las rondas EGM, porque las de antes no tienen slug y sin slug no cuentan; y no cambies el slug a mitad de un pedido, porque lo aprobado con el slug anterior deja de contar. Con dos o más líneas `**Feature slug:**` en `ESTADO.md`, o un slug mal escrito (con mayúsculas, `_` o espacios), los gates y el hook de aprobaciones frenan con error; si falta la línea o es la plantilla, siguen sin slug, como antes.
+Si actualizaste con un pedido a medias: volvé a aprobar lo que te pida Claude y repetí las rondas EGM, porque las de antes no tienen slug y sin slug no cuentan; y no cambies el slug a mitad de un pedido, porque lo aprobado con el slug anterior deja de contar. Con dos o más líneas `**Feature slug:**` en `ESTADO.md`, un slug mal escrito (con mayúsculas, `_` o espacios) o si la línea de slug tiene otro formato (mayúsculas, sangría, viñeta), los gates y el hook de aprobaciones frenan con error: pedile a Claude «dejá una sola línea `**Feature slug:**`, en minúsculas con guiones». Si falta la línea o es la plantilla, siguen sin slug, como antes.
 
 ## Reinstalar
 
@@ -175,7 +175,7 @@ node scripts/migrar.mjs /ruta/a/mi-proyecto
 Hace una copia de respaldo, pasa la carpeta de estado anterior a `.ia-stack/`, arma `ESTADO.md` en
 el formato nuevo; APROBACIONES.md se conserva sin cambios, con las aprobaciones vigentes y su sha. Es idempotente: si no hay nada
 que migrar, lo dice y sale con 0. Si `.ia-stack/` ya existe, no pisa nada.
-Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: agregalo a mano en `ESTADO.md` § Fase.
+Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: pedile a Claude «anotá el slug del pedido».
 
 El runtime de la versión anterior no se reusa: se mueve entero a
 `.ia-stack/archivo/runtime-anterior-<fecha>/` y `.ia-stack/runtime/` queda libre. Después de migrar

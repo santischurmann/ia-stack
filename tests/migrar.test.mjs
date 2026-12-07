@@ -260,6 +260,8 @@ test('A3: migrar avisa en la salida si SESSION.md no tenía slug, y INSTALL lo d
   assert.match(sin.salida, /SESSION\.md no tenía `\*\*Feature slug:\*\*`: agregalo a mano en \.ia-stack\/ESTADO\.md § Fase/u);
   const con = correr('**Feature slug:** x\n- [ ] a\n');
   assert.doesNotMatch(con.salida, /no tenía/u);
+  // ronda 10: INSTALL ya no manda agregarlo a mano; manda pedirle a Claude «anotá el slug del pedido»
+  // (coherente con README y con INSTALL § Reinstalar). Sigue fijando que INSTALL avisa el caso sin slug.
   assert.ok(readFileSync(join(repoRoot, 'INSTALL.md'), 'utf8').split('## Migrar un proyecto de una versión anterior')[1].split(/\n## /u)[0]
-    .includes('Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: agregalo a mano en `ESTADO.md` § Fase.'));
+    .includes('Si SESSION.md no tenía `**Feature slug:**`, la salida de migrar lo avisa: pedile a Claude «anotá el slug del pedido».'));
 });
