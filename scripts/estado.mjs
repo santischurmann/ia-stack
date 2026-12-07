@@ -40,12 +40,16 @@ function util(lineas) {
 // El slug del pedido activo (`**Feature slug:** login-google`). Ata aprobaciones (aprobar.mjs) y rondas EGM
 // (metricas.mjs) al pedido: lo leen también los gates y pretooluse-red. null = sin slug (modo viejo): falta la
 // línea, está vacía o sigue el marcador `<…>` de la plantilla. Falla CERRADO (lanza) si hay 2+ líneas
-// `**Feature slug:**` o si el valor está pero no es minúsculas, dígitos y guiones: nunca cae en el modo viejo.
+// `**Feature slug:**`, si el valor está pero no es minúsculas, dígitos y guiones, o si una línea nombra «feature slug»
+// con otro formato (sangría, viñeta, otra mayúscula, `**Feature slug**:`): nunca cae en el modo viejo.
 // Se lee línea por línea y se recortan sólo `[ \t]` (no `\s*`, que cruzaba saltos): un slug vacío no toma la línea siguiente.
 const LINEA_SLUG = /^\*\*Feature slug:\*\*(.*)$/u;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 export function slugDe(texto) {
-  const valores = String(texto ?? '').split(/\r?\n/u).map((l) => LINEA_SLUG.exec(l)?.[1]).filter((v) => v !== undefined);
+  const lineas = String(texto ?? '').split(/\r?\n/u).filter((l) => /feature slug/iu.test(l));
+  const rara = lineas.find((l) => !LINEA_SLUG.test(l));
+  if (rara !== undefined) throw new Error(`línea de slug con otro formato en ESTADO.md: «${rara.trim()}»; dejá una sola línea **Feature slug:** al principio de la línea, sin viñeta ni sangría, en minúsculas con guiones`);
+  const valores = lineas.map((l) => LINEA_SLUG.exec(l)[1]);
   if (valores.length > 1) throw new Error(`ESTADO.md tiene ${valores.length} líneas **Feature slug:** y debe haber una sola: dejá la del pedido activo`);
   const valor = (valores[0] ?? '').replace(/^[ \t]+|[ \t]+$/gu, '');
   if (valor === '' || /^<.*>$/u.test(valor)) return null;

@@ -119,7 +119,7 @@ export function piezaDelPedido(tipo, slug) {
 const DE_PEDIDO = new RegExp(`-(?:${TIPOS_VERSION.join('|')})$`, 'u');
 
 /** `preview`/`boceto` a secas apuntan a la pieza del pedido activo. Con slug, una pieza de tipo por pedido
- * (`*-preview`, `*-boceto`, `*-spec`…) que no empieza con `<slug>-` lanza «pieza de otro pedido». */
+ * (`*-preview`, `*-boceto`, `*-spec`…) que no es exactamente `<slug>-<tipo>` lanza «pieza de otro pedido». */
 export function resolverPieza(pieza, slug) {
   if (COMO_PREVIEW.includes(pieza)) return piezaDelPedido(pieza, slug);
   // Exacta `<slug>-<tipo>`: con `startsWith`, el pedido `pagos` aceptaba `pagos-mp-preview` de otro pedido.
