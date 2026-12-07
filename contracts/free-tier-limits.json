@@ -1,15 +1,15 @@
 {
   "schema": "ia.free-tier-limits/1",
   "why": "Que le alcanza a un proyecto del plan gratuito de cada servicio, y que evento concreto lo saca de ahi. Lo importante no es el cupo: es el disparador, porque casi ninguno es un numero que se pueda ver venir.",
-  "revalidated": "2026-09-14",
+  "revalidated": "2026-12-07",
   "max_age_days": 90,
-  "method": "Lectura de las paginas oficiales de precios y limites de cada proveedor el 2026-09-14. No se creo ninguna cuenta ni se aprovisiono nada. Cada numero tiene su URL en captured_from. Lo que no se pudo verificar esta declarado en cada entrada en vez de completado aca. CORRECCION del 2026-09-14 tras una ronda adversarial: se quitaron dieciseis numeros que esta ficha NO contiene -- tarifas de excedente de seis servicios y limites secundarios de otros cuatro -- y se reemplazaron por el hueco declarado. El patron era relleno hacia abajo: lo que la ficha decia estaba bien copiado, y lo que no decia se completaba igual, justo en los campos que nadie mira hasta que llega la factura. Se quito ademas la entrada de firma de codigo: no es un plan gratuito de ningun servicio, y para que entrara habia habido que escribirle un plan_name que no es un plan y un centinela numerico para un valor que no es numero. La regla la empujaba; ahora la fila que la necesitaba declara su motivo y no referencia nada.",
+  "method": "Lectura de las paginas oficiales de precios y limites de cada proveedor el 2026-09-14. No se creo ninguna cuenta ni se aprovisiono nada. Cada numero tiene su URL en captured_from. Lo que no se pudo verificar esta declarado en cada entrada en vez de completado aca. CORRECCION del 2026-09-14 tras una ronda adversarial: se quitaron dieciseis numeros que esta ficha NO contiene -- tarifas de excedente de seis servicios y limites secundarios de otros cuatro -- y se reemplazaron por el hueco declarado. El patron era relleno hacia abajo: lo que la ficha decia estaba bien copiado, y lo que no decia se completaba igual, justo en los campos que nadie mira hasta que llega la factura. Se quito ademas la entrada de firma de codigo: no es un plan gratuito de ningun servicio, y para que entrara habia habido que escribirle un plan_name que no es un plan y un centinela numerico para un valor que no es numero. La regla la empujaba; ahora la fila que la necesitaba declara su motivo y no referencia nada. REVALIDACION del 2026-12-07: se releyeron las paginas oficiales de los diez servicios, mas paginas oficiales del mismo proveedor donde la URL pineada ya no mostraba el numero (Vercel plans/hobby y plans/pro-plan, Cloudflare workers/platform/pricing, pages/functions/pricing y d1/platform/pricing, render.com/pricing, docs.railway.com free-trial, docs.fly.io pricing, Supabase cost-control). Se actualizaron los numeros que cambiaron en Neon, Railway, GitHub Actions y Fly, se renombro un cupo de Vercel, y los datos que ninguna pagina oficial muestra ya se reemplazaron por el hueco declarado en vez de dejarlos como verificados.",
   "services": [
     {
       "service_id": "vercel-hobby",
       "plan_name": "Hobby",
       "captured_from": "https://vercel.com/docs/limits",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "fast_data_transfer",
@@ -24,7 +24,7 @@
           "hard": true
         },
         {
-          "metric": "edge_requests",
+          "metric": "cdn_requests",
           "value": 1000000,
           "unit": "peticiones/mes",
           "hard": true
@@ -72,7 +72,7 @@
           "hard": true
         }
       ],
-      "upgrade_trigger": "Usar el proyecto con fin comercial. La definicion oficial incluye textualmente a un empleado o consultor pago que escribe el codigo, asi que cobrar por hacer el sitio ya saca del plan. NO ES UN NUMERO: no hay contador, ni alerta, ni barra de consumo. El segundo disparador es conectar el proyecto a un repositorio que pertenezca a una organizacion de Git. El tercero, cruzar cualquier cupo, que pausa la funcion treinta dias en vez de facturarla.",
+      "upgrade_trigger": "Usar el proyecto con fin comercial. La definicion oficial incluye textualmente a un empleado o consultor pago que escribe el codigo, asi que cobrar por hacer el sitio ya saca del plan. NO ES UN NUMERO: no hay contador, ni alerta, ni barra de consumo. El segundo disparador es conectar el proyecto a un repositorio que pertenezca a una organizacion de Git. El tercero, cruzar cualquier cupo, que pausa la funcion treinta dias en vez de facturarla, y la documentacion agrega que un equipo pausado no se reanuda solo al cumplirse ese plazo.",
       "paid_from": "USD 20 por mes y por asiento de developer, con USD 20 de credito mensual incluido",
       "escalation": [
         {
@@ -91,7 +91,7 @@
       "service_id": "neon-free",
       "plan_name": "Free",
       "captured_from": "https://neon.com/docs/introduction/plans",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "compute",
@@ -101,8 +101,8 @@
         },
         {
           "metric": "storage",
-          "value": 0.5,
-          "unit": "GB por proyecto",
+          "value": 1,
+          "unit": "GB por proyecto, con 20 GB en total entre los proyectos gratuitos",
           "hard": true
         },
         {
@@ -130,7 +130,7 @@
           "hard": true
         }
       ],
-      "upgrade_trigger": "Agotar las 100 CU-horas de computo del proyecto en el mes, que suspende el computo hasta el proximo periodo. La documentacion aclara que no se borran datos. Tambien saca del plan querer cualquiera de estas cuatro cosas, que son solo de pago: desactivar el apagado automatico a los cinco minutos, pasar de 2 CU de autoescalado, tener mas de diez ramas, o guardar mas de medio gigabyte en un proyecto.",
+      "upgrade_trigger": "Agotar las 100 CU-horas de computo del proyecto en el mes, que suspende el computo hasta el proximo periodo. La documentacion aclara que no se borran datos. Tambien saca del plan querer cualquiera de estas cuatro cosas, que son solo de pago: desactivar el apagado automatico a los cinco minutos, pasar de 2 CU de autoescalado, tener mas de diez ramas, o guardar mas de un gigabyte en un proyecto.",
       "paid_from": "Launch, sin minimo mensual: se paga por uso",
       "escalation": [
         {
@@ -149,7 +149,7 @@
       "service_id": "supabase-free",
       "plan_name": "Free",
       "captured_from": "https://supabase.com/pricing",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "database_size",
@@ -207,7 +207,7 @@
       "service_id": "cloudflare-workers",
       "plan_name": "Workers Free",
       "captured_from": "https://developers.cloudflare.com/workers/platform/limits/",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "requests",
@@ -247,7 +247,7 @@
       "service_id": "cloudflare-pages",
       "plan_name": "Pages Free",
       "captured_from": "https://developers.cloudflare.com/pages/platform/limits/",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "builds",
@@ -276,13 +276,13 @@
       "service_id": "railway-free",
       "plan_name": "Free",
       "captured_from": "https://railway.com/pricing",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "monthly_credit",
-          "value": 1,
+          "value": 5,
           "unit": "USD por mes, no acumulable",
-          "hard": null
+          "hard": true
         },
         {
           "metric": "vcpu",
@@ -307,15 +307,9 @@
           "value": 3,
           "unit": "dias",
           "hard": true
-        },
-        {
-          "metric": "volume_deletion",
-          "value": 30,
-          "unit": "dias despues de expirar el credito",
-          "hard": true
         }
       ],
-      "upgrade_trigger": "Consumir el credito de un dolar del mes, que a los precios del proveedor son horas y no un mes completo: el plan gratuito NO alcanza para un servicio encendido todo el tiempo. La ficha declaro NO VERIFICADO que pasa exactamente al agotarlo, si corta o si factura, y por eso ese cupo lleva hard en null. El segundo disparador es necesitar mas de un procesador virtual, medio gigabyte de memoria o una segunda replica.",
+      "upgrade_trigger": "Consumir el credito de cinco dolares del mes: la documentacion dice que ahi los servicios se detienen hasta el proximo ciclo o hasta pasar de plan, sin facturar excedente, y por eso ese cupo lleva hard en true. Si ese credito alcanza para un servicio encendido todo el mes depende de su consumo: La ficha pineada del 2026-12-07 no registro ese calculo, asi que no se completa. El segundo disparador es necesitar mas de un procesador virtual, medio gigabyte de memoria o una segunda replica. Cuantos dias despues de agotar el credito se borran los volumenes de una cuenta del plan Free: La ficha pineada del 2026-12-07 no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado. Los treinta dias que la documentacion da aplican solo a cuentas en periodo de prueba.",
       "paid_from": "Hobby, USD 5 por mes, que incluye USD 5 de uso",
       "escalation": [
         {
@@ -329,7 +323,7 @@
       "service_id": "render-hobby",
       "plan_name": "Hobby",
       "captured_from": "https://render.com/docs/free",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "instance_hours",
@@ -393,12 +387,12 @@
       "service_id": "github-actions",
       "plan_name": "Free",
       "captured_from": "https://docs.github.com/en/billing/concepts/product-billing/github-actions",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
-          "metric": "minutes_private_repo",
-          "value": 2000,
-          "unit": "minutos/mes",
+          "metric": "included_compute_private_repo",
+          "value": 12,
+          "unit": "USD/mes de computo incluido; la pagina ya no lo expresa en minutos",
           "hard": null
         },
         {
@@ -414,7 +408,7 @@
           "hard": false
         }
       ],
-      "upgrade_trigger": "Cambiar el repositorio de publico a privado. El mismo flujo de trabajo que corria gratis empieza a consumir cuota desde el envio siguiente. El segundo disparador es elegir ejecutores de macOS: a su tarifa, los dos mil minutos gratuitos equivalen a unos treinta y dos minutos de esa plataforma. Sin medio de pago el uso se bloquea al agotar la cuota; con medio de pago se factura el excedente automaticamente. El cupo de minutos lleva hard en null porque su comportamiento DEPENDE del medio de pago: sin uno el uso se bloquea al agotar la cuota, con uno se factura el excedente. Ningun booleano describe las dos.",
+      "upgrade_trigger": "Cambiar el repositorio de publico a privado. El mismo flujo de trabajo que corria gratis empieza a consumir cuota desde el envio siguiente. El segundo disparador es elegir ejecutores de macOS: los USD 12 incluidos rinden unos dos mil minutos en Linux de dos nucleos a USD 0.006 y unos ciento noventa en macOS a USD 0.062, cuenta hecha sobre las tarifas de la pagina. Sin medio de pago el uso se bloquea al agotar la cuota; con medio de pago se factura el excedente automaticamente. El cupo de computo incluido lleva hard en null porque su comportamiento DEPENDE del medio de pago: sin uno el uso se bloquea al agotar la cuota, con uno se factura el excedente. Ningun booleano describe las dos.",
       "paid_from": "Excedente facturado por minuto sobre la cuota del plan",
       "escalation": [
         {
@@ -425,36 +419,36 @@
         {
           "when": "Hace falta mas cuota incluida",
           "to_plan": "Team o superior",
-          "cost_note": "Team incluye tres mil minutos mensuales y 2 GB de almacenamiento de artefactos"
+          "cost_note": "Team incluye USD 18 mensuales de computo y 2 GB de almacenamiento de artefactos"
         }
       ]
     },
     {
       "service_id": "fly-trial",
-      "plan_name": "Free trial, sin plan gratuito permanente",
+      "plan_name": "Free, con credito de prueba de USD 1 sin tarjeta",
       "captured_from": "https://fly.io/docs/about/free-trial/",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
-          "metric": "runtime",
-          "value": 2,
-          "unit": "horas de maquina virtual en total",
+          "metric": "trial_credit",
+          "value": 1,
+          "unit": "USD sin tarjeta, una sola vez",
           "hard": true
         },
         {
           "metric": "trial_duration",
           "value": 7,
-          "unit": "dias",
+          "unit": "dias de vigencia del credito de prueba",
           "hard": true
         }
       ],
-      "upgrade_trigger": "Consumir las dos horas de maquina virtual o cumplir los siete dias, lo que pase primero: ahi las aplicaciones dejan de correr. Agregar una tarjeta TERMINA el periodo de prueba en ese instante y arranca la facturacion. No hay plan gratuito permanente: los planes con asignaciones gratuitas se discontinuaron el 2024-10-07.",
-      "paid_from": "USD 2.02 por mes la maquina mas barata",
+      "upgrade_trigger": "Gastar el dolar de credito de prueba o cumplir los siete dias, lo que pase primero: ahi no se pueden crear recursos nuevos. Agregar una tarjeta NO pasa la cuenta a pago por uso: sigue en el plan Free y suma USD 5 de uso por mes. Que pasa al agotar esos cinco dolares mensuales: La ficha pineada del 2026-12-07 no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado. Las dos horas de maquina virtual que registraba la captura anterior ya no aparecen en la pagina. Los planes con asignaciones gratuitas se discontinuaron en octubre de 2024; la pagina ya no da el dia.",
+      "paid_from": "Pay As You Go; la maquina mas barata sale USD 2.19 por mes",
       "escalation": [
         {
-          "when": "Se agota el periodo de prueba, por horas o por dias",
+          "when": "Se agota el credito de prueba, por monto o por dias, o el uso pasa los USD 5 mensuales con tarjeta",
           "to_plan": "Pago por uso",
-          "cost_note": "Desde USD 2.02 por mes la maquina mas barata. Sus especificaciones: La ficha pineada no registro este dato, asi que no se completa: un numero plausible es peor que un hueco declarado."
+          "cost_note": "Desde USD 2.19 por mes la maquina mas barata, shared-cpu-1x con 256 MB, encendida treinta dias."
         }
       ]
     },
@@ -462,7 +456,7 @@
       "service_id": "cloudflare-d1",
       "plan_name": "D1 Free",
       "captured_from": "https://developers.cloudflare.com/d1/platform/limits/",
-      "captured_at": "2026-09-14",
+      "captured_at": "2026-12-07",
       "limits": [
         {
           "metric": "rows_read",
