@@ -65,7 +65,8 @@ test('textos: fases, INSTALL y SKILL dicen lo que pidió la ronda', () => {
   assert.doesNotMatch(f0, /tamaño[^.]*clasificar-tarea/u); // ronda 5: la fase 0 nombra `ritmoPresupuesto` sólo por el freno, no para el tamaño
   assert.match(f0, /`docs\/tasks\.json` es otra cosa/u);
   const inst = leer('INSTALL.md');
-  assert.match(inst, /pegale el bloque JSON de la sección «§ Hooks a mano» \(está en INSTALL\.md del clon de ia-stack\)/u);
+  // ronda 9 de F4: INSTALL dice primero que se copia sólo la línea de UserPromptSubmit; el bloque es dónde está.
+  assert.ok(inst.includes('copiá sólo la línea que empieza con `"UserPromptSubmit"` del bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack'));
   assert.match(inst, /rojo = la prueba que falla antes de escribir el código/u);
   assert.match(inst, /cualquier mensaje.*`\/ia-stack` es opcional/su);
   assert.match(leer('SKILL.md'), /--desde <barato\|medio\|fuerte> --hasta\s+<barato\|medio\|fuerte>/u);

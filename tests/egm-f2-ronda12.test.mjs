@@ -72,7 +72,8 @@ test('A6, A7 y B: fases 7 y 9', () => {
 
 test('A8, A9 y B: INSTALL § Después nombra § Hooks a mano y qué pasa sin cada hook', () => {
   const d = seccion(leer('INSTALL.md'), 'Después').replace(/\s+/gu, ' ');
-  assert.ok(d.includes('pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)'), d);
+  // ronda 9 de F4: primero «copiá sólo la línea», y el bloque JSON sólo como lugar donde está.
+  assert.ok(d.includes('copiá sólo la línea que empieza con `"UserPromptSubmit"` del bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack'), d);
   assert.ok(d.includes('Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`'), d);
   assert.ok(d.includes('sin el hook, el gate 1 queda sólo en `verify-red.mjs check`'), d);
   assert.doesNotMatch(d, /no tiene reemplazo/u);

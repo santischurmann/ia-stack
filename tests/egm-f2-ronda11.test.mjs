@@ -26,7 +26,8 @@ test('MAJOR: INSTALL § Después abre el proyecto antes de pegar el bloque JSON 
   const pasos = lineas(seccion(leer('INSTALL.md'), 'Después')).filter((l) => /^\d+\. /u.test(l));
   assert.match(pasos[0], /^1\. Reiniciá Claude Code\./u);
   assert.match(pasos[1], /^2\. Abrí el proyecto/u);
-  assert.ok(pasos[2].includes('En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)'), pasos[2]);
+  // ronda 9 de F4: primero «copiá sólo la línea», y el bloque JSON sólo como lugar donde está.
+  assert.ok(pasos[2].includes('En una sesión de Claude abierta en tu proyecto, copiá sólo la línea que empieza con `"UserPromptSubmit"` del bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack'), pasos[2]);
 });
 
 test('MAJOR: la fase 8 dice que Claude muestra la frase exacta con el sha para copiarla', () => {
