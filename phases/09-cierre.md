@@ -17,7 +17,7 @@ Rutas: `scripts/...` de los pasos 2, 6, 7 y 8 (en un proyecto instalado: `.ia-st
    Lo que creaste vos en esta sesión (capturas, builds y demás temporales propios) lo borrás sin preguntar,
    nombrándolo uno por uno. Nunca fuentes ni archivos de la persona.
 3. Cerrá los procesos y navegadores que abriste, por su PID.
-4. Archivá las subsesiones terminadas. Las «en pausa» no se tocan. Lo pendiente vuelve a la cola.
+4. Archivá las subsesiones terminadas. Las «en pausa» no se tocan. Lo pendiente vuelve a la cola; en trabajo abandonado, sus tareas pasan a `.ia-stack/historial.md` (paso 5): no vuelven a la cola de `ESTADO.md` ni quedan en `docs/tasks.json`.
 5. Pasá a `.ia-stack/historial.md` (si no existe, crealo) lo que ya no hace falta en `ESTADO.md` (la línea «Remoto: ninguno, por decisión de la persona» de `## Cómo retomar` no se mueve).
 6. Si hubo una escalada o un retrabajo (preview extra, push de corrección, reclasificación),
    anotá sólo lo que no se anotó en su fase (buscá en `.ia-stack/LECCIONES.md` la causa y el archivo antes de anotar): `node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t>

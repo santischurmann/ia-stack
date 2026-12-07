@@ -46,9 +46,9 @@ Además, si no existe, crea `.ia-stack/` (con `sessions/`, `receipts/` y `handof
 2. Abrí el proyecto: en la app de escritorio de Claude, pestaña Code, elegí la carpeta del proyecto.
    Antes de escribirle nada, prendé Remote Control o «mantener la PC activa» (ver más abajo) para
    que la sesión no se corte si la PC se duerme.
-3. En una sesión de Claude abierta en tu proyecto, pegale el bloque JSON de la sección «§ Hooks a mano» (está en INSTALL.md del clon de ia-stack)
+3. En una sesión de Claude abierta en tu proyecto, pegale de la sección «§ Hooks a mano» (más abajo, en este INSTALL.md) sólo la línea que empieza con `"UserPromptSubmit"`
    y pedile que lo sume, sólo el de aprobaciones: el del gate 1 va al entrar a la fase 7 (ver el aviso del Gate 1 en «§ Hooks a mano», que vale para proyecto nuevo y existente). Ese mensaje ya es tu primer mensaje (vale cualquier mensaje): al abrir, el hook carga el estado; con tu primer mensaje Claude corre la fase 0, porque el hook de inicio le ordena leer `SKILL.md` (salvo con `--sin-ventana`: ver paso 4). Sin el hook de aprobaciones, Claude registra cada una con `aprobar.mjs registrar`; sin el hook, el gate 1 queda sólo en `verify-red.mjs check`.
-4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje. Cuando Claude sume el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saque, en la fase 9 (cierre).
+4. Reiniciá la sesión: Claude Code carga los hooks al arrancar. Recién ahí empezá con tu pedido; `/ia-stack` es opcional, salvo con `--sin-ventana`: ahí escribilo en el primer mensaje de cada sesión nueva (también tras los reinicios de las fases 7 y 9 y en tu segundo pedido), porque no hay hook de inicio en ninguna. Cuando Claude sume el hook del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo saque, en la fase 9 (cierre).
 
 Si el proyecto tiene un `CLAUDE.md` que no importa `@AGENTS.md`, el instalador avisa: con la
 configuración predeterminada, Claude Code no lee `AGENTS.md` cuando hay un `CLAUDE.md`. No lo
@@ -99,8 +99,8 @@ de relevo; `inicio.mjs` salta al abrir o limpiar una sesión y le carga a Claude
 trabajo (vos no ves nada); el de aprobaciones salta con cada mensaje y anota tus `apruebo ...`; el
 del Gate 1 salta antes de que Claude escriba código y lo frena si no hubo un test rojo.
 
-`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido; sin el hook de inicio, con `--sin-ventana`, escribí `/ia-stack` en el primer mensaje. Si el archivo no es JSON
-estricto, el instalador avisa `ventana no aplicada` y sigue. Si avisa `ventana no aplicada`, seguí como con `--sin-ventana`: escribí `/ia-stack` en el primer mensaje. `ventana.mjs check` dice qué falta.
+`--sin-ventana` (bash) o `-SinVentana` (PowerShell) saltea las cinco cosas, esfuerzo incluido; sin el hook de inicio, con `--sin-ventana`, escribí `/ia-stack` en el primer mensaje de cada sesión nueva. Si el archivo no es JSON
+estricto, el instalador avisa `ventana no aplicada` y sigue. Si avisa `ventana no aplicada`, seguí como con `--sin-ventana`: escribí `/ia-stack` en el primer mensaje de cada sesión nueva, y al sumar el hook de aprobaciones pedile a Claude que deje el archivo como JSON válido. `ventana.mjs check` dice qué falta.
 
 Límites: la orden de handoff sale cuando la persona manda un mensaje; en un turno autónomo largo o
 en un subagente sólo cubre la variable. El instalador corre con bash o PowerShell; los hooks, incluido el del gate 1, necesitan bash, también en Windows: bash expande `$CLAUDE_PROJECT_DIR`, la ruta del proyecto que va en cada comando. Fuera de un
@@ -112,7 +112,7 @@ siempre con 0 y no cierran la sesión solos.
 
 El instalador no deja estos dos; van en `.claude/settings.local.json`, sumados a los que ya haya en
 `"hooks"`: el objeto de aprobaciones entra en el arreglo `UserPromptSubmit` que ya dejó el
-instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"hooks"` y el arreglo; si se lo pedís a Claude, pedile que cree la clave).
+instalador, sin repetir la clave (con `--sin-ventana` no lo dejó: creá vos `"hooks"` y el arreglo; si se lo pedís a Claude, pedile que cree la clave `UserPromptSubmit` sólo si no existe y que deje `.claude/settings.local.json` como JSON válido).
 - **Aprobaciones:** para que tus frases `apruebo pedido v1`, `apruebo preview v1`, etc. queden
   registradas, un hook `UserPromptSubmit` (evento de mensaje del usuario). Sin él,
   `aprobar.mjs registrar` lo hace a mano.
@@ -145,6 +145,12 @@ global no se instala: `/ia-stack` anda sólo en ese proyecto.
 Reinstalar actualiza el runtime. Un archivo que el protocolo ya no tiene se **mueve** a
 `.ia-stack/archivo/<fecha-y-hora>/runtime/` conservando su ruta; no se borra. Esa carpeta queda
 fuera de git. El sello `.ia-stack/runtime/INSTALADO.json` dice cuándo y desde qué commit se instaló.
+
+Al actualizar a esta versión: las aprobaciones y las rondas EGM se atan al pedido, por el
+`**Feature slug:**` de `.ia-stack/ESTADO.md` (la fase 1 pide uno nuevo por pedido). Lo registrado
+antes no tiene slug y no cuenta: si tenías un pedido a medias, volvé a aprobar lo que te pida Claude.
+Sin slug funciona como antes, y un pedido nuevo puede heredar lo aprobado en el anterior; con el
+mismo slug repetido, también. La orden de producción sigue atada a su sha.
 
 ## Migrar un proyecto de una versión anterior
 
