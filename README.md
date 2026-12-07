@@ -91,15 +91,16 @@ instalador deja `AGENTS.md` y la skill en `.agents/skills/ia-stack/`, y al crear
    si la salida trae una línea `OK: project runtime`, cierra con `Next: restart Claude Code, open the project, then invoke /ia-stack.`
    y en tu proyecto apareció la carpeta `.ia-stack/`. Si no ves `OK: project runtime`, mirá «Problemas comunes»
    en INSTALL.md. Si la salida trae `aviso: ventana no aplicada`, la instalación terminó, pero puede
-   faltar el hook de inicio: seguí los pasos como con `--sin-ventana` (en el paso 4, pedile que cree la
-   clave; en el paso 6, escribí `/ia-stack`). <!-- respaldo: scripts/install.sh "ventana no aplicada"; INSTALL.md "Problemas comunes"; INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
+   faltar el hook de inicio: seguí los pasos como con `--sin-ventana` (lo que dicen para ese caso los
+   pasos 4 y 6: en el 4, el pedido de la clave; desde el 6, `/ia-stack` en cada sesión nueva). <!-- respaldo: scripts/install.sh "ventana no aplicada"; INSTALL.md "Problemas comunes"; INSTALL.md "./scripts/install.sh --project"; scripts/install.sh "OK: project runtime"; scripts/install.sh "restart Claude Code"; scripts/install.sh ".ia-stack" -->
 3. Reiniciá Claude Code, abrí tu proyecto y, antes de escribirle nada, prendé Remote Control o
    «mantener la PC activa» (keep awake, si la app está en inglés) en la configuración de la pestaña
    Code de la app de escritorio, para que la sesión no se corte si la PC se duerme. Sin una de las
-   dos, la fase 0 se frena y avisa. Si no las encontrás, escribile igual: cuando la fase 0 se frena,
+   dos, la fase 0 se frena y avisa, y eso se resuelve primero: el aviso pide prender una antes de seguir,
+   y recién después Claude sigue con lo que le pediste (en el paso 4, sumar el hook). Si no las encontrás, escribile igual: cuando la fase 0 se frena,
    Claude puede intentar prenderla con sus herramientas, si la app lo permite; si no, te la pide. De la línea `Next:` del
    instalador, `/ia-stack` es opcional: el hook de inicio ya carga el método (salvo con
-   `--sin-ventana`: ver paso 6). <!-- respaldo: phases/00-arranque.md "mantener la PC activa"; phases/00-arranque.md "keep awake"; phases/00-arranque.md "se frena y avisa"; phases/00-arranque.md "puede intentar prenderla"; INSTALL.md "es opcional" -->
+   `--sin-ventana`: ver paso 6). <!-- respaldo: scripts/arranque.mjs "antes de seguir"; phases/00-arranque.md "mantener la PC activa"; phases/00-arranque.md "keep awake"; phases/00-arranque.md "se frena y avisa"; phases/00-arranque.md "puede intentar prenderla"; INSTALL.md "es opcional" -->
 
 Ojo antes del paso 4. Lo que tenés que hacer: en el paso 4 sumás sólo el hook de aprobaciones, no el
 del gate 1 (un gate es un script que frena si algo no se cumple; el 1 frena a Claude si escribe
@@ -110,42 +111,48 @@ código sin un test rojo antes), que se suma recién al entrar a la fase 7 (el p
   el stack con versiones fijadas; al entrar a la fase 7, si es `node --test` y el hook no está,
   Claude lo suma (aceptá el permiso para editar `.claude/settings.local.json`); después reiniciá vos la sesión. <!-- respaldo: phases/03-research.md "stack con versiones fijadas"; skills/stack.md "adaptador de test rojo"; phases/07-build.md "al entrar a la fase 7"; phases/07-build.md "permiso para editar" -->
 - **Proyecto existente:** en el mismo mensaje del paso 4, sumá la pregunta «¿con qué se prueba este
-  proyecto?»: si contesta pytest o Vitest, en la fase 7 Claude no suma el hook del gate 1 (no se suma
+  proyecto?» (es para que Claude lo anote; vos no hacés nada con la respuesta): si contesta pytest o Vitest, en la fase 7 Claude no suma el hook del gate 1 (no se suma
   nunca); si es `node --test`, se suma al entrar a la fase 7, como en un proyecto nuevo. <!-- respaldo: INSTALL.md "pytest o Vitest"; phases/07-build.md "al entrar a la fase 7" -->
 
 4. Sumá el hook de aprobaciones con tu primer mensaje, sin editar JSON: en la sesión de Claude
-   abierta en tu proyecto, pegale el bloque de la sección
-   [«Hooks a mano» de INSTALL.md](INSTALL.md#hooks-a-mano) y pedile que lo sume en `UserPromptSubmit` (la lista de hooks que corren con cada mensaje) con esta
+   abierta en tu proyecto, abrí INSTALL.md (en GitHub o en la carpeta `ia-stack`), y de su sección
+   [«Hooks a mano»](INSTALL.md#hooks-a-mano) copiá sólo la línea que empieza con `"UserPromptSubmit"` (no la del `PreToolUse`);
+   pegale esa línea y pedile que lo sume en `UserPromptSubmit` (la lista de hooks que corren con cada mensaje) con esta
    frase: «sumá sólo el de aprobaciones al `UserPromptSubmit` existente, sin duplicar la clave; todavía no
-   el `PreToolUse`». Si instalaste con `--sin-ventana` (opciones del instalador, ver INSTALL.md), no
-   hay `UserPromptSubmit`: pedile que cree la clave. Ese mensaje ya cuenta como tu primer mensaje y arranca la fase 0 (salvo con `--sin-ventana`: ver paso 6):
+   el `PreToolUse`». Si instalaste con `--sin-ventana` (opciones del instalador, ver INSTALL.md) o te salió
+   `aviso: ventana no aplicada`, puede no haber `UserPromptSubmit`: pedile que cree la clave `UserPromptSubmit` sólo si no existe y que deje `.claude/settings.local.json` como JSON válido. Ese mensaje ya cuenta como tu primer mensaje y arranca la fase 0 (salvo con `--sin-ventana`: ver paso 6):
    el hook de inicio le ordena a Claude leer `.ia-stack/runtime/SKILL.md`. Si Claude Code te pide permiso para editar `.claude/settings.local.json`: aceptalo, es
    donde van los hooks (lo mismo cuando lo edite en las fases 7 y 9). Vas a ver que Claude suma el
    hook y te muestra hasta 5 líneas de estado: no sigas con tu pedido, pasá al paso 5. Si la fase 0
    te hace preguntas, contestalas: sólo el pedido espera al paso 6. Si te pregunta qué querés crear,
    respondé que lo contás después de reiniciar. Sin el hook de aprobaciones, Claude registra cada
-   una a mano con un comando. Claude Code carga los hooks al arrancar: por eso el paso 5. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "tu primer mensaje"; phases/00-arranque.md "hasta 5 líneas"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" --> <!-- sin-respaldo: pasos de herramientas de terceros (el permiso para editar settings y cuándo Claude Code carga los hooks): no los prueba este repo -->
+   una a mano con un comando. Claude Code carga los hooks al arrancar: por eso el paso 5. <!-- respaldo: INSTALL.md "pedile que lo sume"; INSTALL.md "Hooks a mano"; INSTALL.md "UserPromptSubmit"; INSTALL.md "pedile que cree la clave"; INSTALL.md "sólo si no existe"; INSTALL.md "como JSON válido"; scripts/inicio.mjs ".ia-stack/runtime/SKILL.md"; INSTALL.md "tu primer mensaje"; phases/00-arranque.md "hasta 5 líneas"; INSTALL.md "Sin el hook de aprobaciones, Claude registra cada una" --> <!-- sin-respaldo: pasos de herramientas de terceros (el permiso para editar settings y cuándo Claude Code carga los hooks): no los prueba este repo -->
 5. Después de sumar el hook de aprobaciones, reiniciá la sesión (cerrala y abrí una nueva desde la
-   pestaña Code). Cuando Claude sume el del gate 1, en la fase 7, reiniciá de nuevo, y lo mismo cuando lo
-   saque, en la fase 9. <!-- respaldo: INSTALL.md "reiniciá de nuevo"; INSTALL.md "cuando lo saque, en la fase 9" -->
+   pestaña Code). Cuando Claude sume el del gate 1, en la fase 7, reiniciá de nuevo y, en la sesión
+   nueva, escribí «seguí»; lo mismo cuando lo saque, en la fase 9 (ahí, en la sesión nueva, contás el
+   pedido siguiente; con `--sin-ventana`, ver paso 6). <!-- respaldo: INSTALL.md "reiniciá de nuevo"; INSTALL.md "cuando lo saque, en la fase 9" -->
 6. Recién ahí empezá con tu pedido, contando qué querés crear, por ejemplo «Quiero una tienda online
-   para mi emprendimiento». Si instalaste con `--sin-ventana`, no hay hook de inicio: escribí
-   `/ia-stack` en el primer mensaje de la sesión nueva. <!-- respaldo: INSTALL.md "en el primer mensaje" -->
+   para mi emprendimiento». Si instalaste con `--sin-ventana` (o te salió `aviso: ventana no aplicada`), no
+   hay hook de inicio en ninguna sesión: escribí `/ia-stack` en el primer mensaje de cada sesión nueva (también tras los reinicios de las fases 7 y 9 y en tu segundo pedido),
+   antes de lo que le vayas a decir. <!-- respaldo: INSTALL.md "en el primer mensaje de cada sesión nueva"; INSTALL.md "no hay hook de inicio en ninguna" -->
 
 Por qué: el hook del gate 1 frena el código (html, js, ts y otros lenguajes; no css ni md), y la
 maqueta navegable de la fase 6 (o el boceto de un pedido chico, en la fase 1) se arma sin lógica real
 ni tests. Por eso se suma al entrar a la fase 7, con el preview aprobado (o el boceto, en un pedido
 chico): Claude lo suma (aceptá el permiso para editar `.claude/settings.local.json`); después reiniciá vos la sesión
-para que cargue y escribí «seguí»; la sesión nueva retoma leyendo `.ia-stack/ESTADO.md` y la fase en curso, que carga el hook de inicio. Y se saca en la fase 9 (cierre): Claude lo saca y vos reiniciás, así no frena la
+para que cargue y escribí «seguí» (con `--sin-ventana`, empezá ese mensaje con `/ia-stack`, como en cada sesión nueva); la sesión nueva retoma leyendo `.ia-stack/ESTADO.md` y la fase en curso, que carga el hook de inicio. Y se saca en la fase 9 (cierre): Claude lo saca y vos reiniciás, así no frena la
 maqueta ni el boceto del pedido siguiente, y en la fase 7 de ese pedido se vuelve a sumar. Además,
-el hook sólo admite `node --test`: con pytest o Vitest no se suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phases/06-preview.md "maqueta navegable"; INSTALL.md "no css ni md"; SKILL.md "retoma leyendo"; scripts/inicio.mjs "fase en curso"; phases/07-build.md "permiso para editar"; phases/09-cierre.md "en la fase 7 de ese pedido se vuelve a sumar"; INSTALL.md "el hook sólo admite" -->
+el hook sólo admite `node --test`: con pytest o Vitest no se suma, y Claude controla el test rojo con un comando aparte. <!-- respaldo: phases/06-preview.md "maqueta navegable"; INSTALL.md "no css ni md"; scripts/pretooluse-red.mjs "html"; INSTALL.md "cada sesión nueva"; SKILL.md "retoma leyendo"; scripts/inicio.mjs "fase en curso"; phases/07-build.md "permiso para editar"; phases/09-cierre.md "en la fase 7 de ese pedido se vuelve a sumar"; INSTALL.md "el hook sólo admite" -->
 
 **Tu segundo pedido.** No hace falta reinstalar ni repetir el paso 4: abrí una sesión nueva en el
-proyecto y contá el pedido; la fase 9 del anterior dejó la fase en `1 · Pedido`, y la próxima tarea
-arranca ahí. Si abandonaste el pedido anterior antes de la fase 9, primero pedile a Claude que cierre
-el pedido anterior (la fase 9 sirve también para trabajo abandonado): se fija si el hook del gate 1 sigue en `.claude/settings.local.json` y, si está, lo saca, y deja la fase en `1 · Pedido`; después
-reiniciá la sesión. Si no, la sesión nueva retomaría la fase en curso del pedido viejo y la mezclaría con el
-nuevo pedido, y el hook frenaría la maqueta y el boceto. <!-- respaldo: phases/09-cierre.md "la próxima tarea arranca ahí"; phases/09-cierre.md "trabajo abandonado"; scripts/inicio.mjs "fase en curso"; phases/09-cierre.md "frenaría la maqueta" -->
+proyecto y contá el pedido (con `--sin-ventana`, empezá con `/ia-stack`); la fase 9 del anterior dejó la fase en `1 · Pedido`, y la próxima tarea
+arranca ahí. La fase 1 le pone al pedido un nombre corto nuevo (el slug, uno nuevo por pedido): así
+lo que aprobaste en el anterior no cuenta para este (ver Cómo aprobás). <!-- respaldo: phases/09-cierre.md "la próxima tarea arranca ahí"; phases/01-pedido.md "uno nuevo por pedido"; INSTALL.md "segundo pedido" -->
+
+Si abandonaste el pedido anterior antes de la fase 9, primero pedile a Claude que cierre
+el pedido anterior (la fase 9 sirve también para trabajo abandonado; si no sabés en qué fase quedó, preguntale a Claude): se fija si el hook del gate 1 sigue en `.claude/settings.local.json` y, si está, lo saca, y deja la fase en `1 · Pedido`; después
+reiniciá la sesión y contá el pedido nuevo. Si no, la sesión nueva retomaría la fase en curso del pedido viejo y la mezclaría con el
+nuevo pedido, y el hook frenaría la maqueta y el boceto. <!-- respaldo: phases/09-cierre.md "trabajo abandonado"; scripts/inicio.mjs "fase en curso"; phases/09-cierre.md "frenaría la maqueta" -->
 
 El instalador también escribe fuera de tu proyecto, salvo con `--project-only` (opciones del
 instalador, ver INSTALL.md): la skill en `~/.claude/skills/ia-stack/` y un runtime global en
@@ -221,6 +228,18 @@ Claude te pide la frase exacta, con su versión: cada ronda con cambios sube la 
 - Orden de producción, en la fase 8: `apruebo produccion <sha>`, atada a ese commit y usada una vez. <!-- respaldo: SKILL.md "apruebo produccion <sha>"; SKILL.md "usada una vez" -->
 
 Una marca no se aprueba con un sha, y producción no se aprueba con una versión. <!-- respaldo: tests/aprobar.test.mjs "no se aprueba con un sha"; tests/aprobar.test.mjs "producción no se aprueba con una versión" -->
+
+Cada pedido tiene un nombre corto, el `**Feature slug:**` de `.ia-stack/ESTADO.md`, que anota la
+fase 1 (uno nuevo por pedido): las aprobaciones y las rondas EGM se atan a él. <!-- respaldo: phases/01-pedido.md "Feature slug"; phases/01-pedido.md "uno nuevo por pedido"; phases/01-pedido.md "las aprobaciones y las rondas EGM se atan a él" -->
+
+Por ejemplo, con el slug `login-google`, el hook anota `apruebo preview v1` como `login-google-preview`.
+Un pedido nuevo, con otro slug, no hereda ese preview: si no aprobó el suyo, el gate frena con «no hay preview registrado». <!-- respaldo: tests/aprobacion-por-pedido.test.mjs "login-google-preview"; scripts/verify-aprobacion-humana.mjs "no hay preview registrado" -->
+
+La orden de producción no lleva slug: `apruebo produccion <sha>` sigue atada a su commit. <!-- respaldo: scripts/aprobar.mjs "produccion" -->
+
+Límites: sin slug funciona como antes, y un pedido nuevo puede heredar lo aprobado en el anterior;
+con el mismo slug repetido, también. Lo aprobado antes de esta versión no tiene slug y no cuenta: si
+actualizaste con un pedido a medias, volvé a aprobar lo que te pida Claude. <!-- respaldo: INSTALL.md "puede heredar"; INSTALL.md "no tiene slug" -->
 
 Cada registro lleva un sello encadenado al anterior: editar una línea rompe la cadena y el chequeo
 lo rechaza. <!-- respaldo: scripts/aprobar.mjs "rompe la cadena" -->
