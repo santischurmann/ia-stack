@@ -46,3 +46,8 @@ test('resolverPieza · el docstring describe el match exacto `<slug>-<tipo>`', (
   assert.ok(!fuente.includes('que no empieza con `<slug>-`'), 'el docstring todavía dice «que no empieza con `<slug>-`»');
   assert.match(fuente, /que no es exactamente `<slug>-<tipo>`/u);
 });
+
+test('slugDe · sin ESTADO.md (null o undefined) da null, modo sin slug', () => {
+  assert.equal(slugDe(null), null);
+  assert.equal(slugDe(undefined), null);
+});
