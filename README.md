@@ -1,6 +1,6 @@
 # IA Stack
 
-Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.5.1**. <!-- respaldo: SKILL.md "3.5.1"; SKILL.md "gastando lo mínimo" -->
+Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.5.2**. <!-- respaldo: SKILL.md "3.5.2"; SKILL.md "gastando lo mínimo" -->
 
 ## Para quién es
 

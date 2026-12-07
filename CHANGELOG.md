@@ -1,5 +1,11 @@
 # Cambios
 
+## [3.5.2] - 07-12-2026
+
+Huecos completados en los límites de planes gratuitos. Etiquetada como `v3.5.2` en git.
+
+- `contracts/free-tier-limits.json`: tarifas y cupos de los planes pagos que ahora publican las páginas oficiales, leídos el 07-12-2026 con cita textual y verificación cruzada: excedentes de Vercel Pro, rama adicional de Neon Launch (USD 1.50 por rama-mes), cupos y excedentes de Supabase Pro, excedentes de Workers Paid y de D1, topes de Railway Hobby, ancho de banda de Render Pro y su Postgres pago más barato (USD 6). Donde dos páginas oficiales difieren se anotan las dos. Siguen como hueco declarado los builds de Pages en Workers Paid y el plazo de borrado de volúmenes de Railway Free.
+
 ## [3.5.1] - 07-12-2026
 
 Revalidación de los límites de planes gratuitos, que vencían el 13-12-2026. Etiquetada como `v3.5.1` en git.
