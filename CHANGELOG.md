@@ -1,5 +1,12 @@
 # Cambios
 
+## [3.5.1] - 07-12-2026
+
+Revalidación de los límites de planes gratuitos, que vencían el 13-12-2026. Etiquetada como `v3.5.1` en git.
+
+- `contracts/free-tier-limits.json`: los 10 servicios releídos en páginas oficiales el 07-12-2026. Cambios: Neon guarda 1 GB por proyecto (20 GB en total); Railway Free da USD 5 por mes y detiene los servicios al agotarlos; GitHub Actions incluye USD 12 de cómputo en repos privados en lugar de 2000 minutos; Fly da USD 1 de prueba por 7 días sin tarjeta, y con tarjeta sigue en Free con USD 5 por mes y al agotarlos pasa sola a pago por uso; Vercel llama CDN Requests al cupo de pedidos. Los datos que la página ya no muestra quedan como hueco declarado.
+- `migrar.mjs`: sin slug, la salida pide a Claude «anotá el slug del pedido», igual que `INSTALL.md`.
+
 ## [3.5.0] - 07-12-2026
 
 Contexto liviano, arranque prolijo y README honesto (fases F1 a F4 del plan del 04-12-2026, cada una cerrada con brainstorming y de 5 a 12 rondas de EGM). Etiquetada como `v3.5.0` en git.

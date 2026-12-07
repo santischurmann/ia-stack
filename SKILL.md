@@ -5,7 +5,7 @@ description: "Método de trabajo para construir software con un agente LLM gasta
 
 # IA Stack
 
-**Versión:** 3.5.0 · 07-12-2026 · etiquetada como `v3.5.0` en git.
+**Versión:** 3.5.1 · 07-12-2026 · etiquetada como `v3.5.1` en git.
 
 Un método en 10 fases para construir software con un agente. Este archivo es el núcleo: se lee
 siempre; de las fases, **sólo la que está en curso**. En un proyecto instalado, `scripts/`, `skills/`,

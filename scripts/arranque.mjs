@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// arranque.mjs — fase 0: resumen de arranque en 5 líneas como máximo (IA Stack 3.5.0).
+// arranque.mjs — fase 0: resumen de arranque en 5 líneas como máximo (IA Stack 3.5.1).
 //
 // Usage:
 //   node scripts/arranque.mjs --sesion-activa remote|keep-awake|ninguna [--proyecto <dir>] [--ventana <pct>] [--semana <pct>] [--sesiones <json>]
