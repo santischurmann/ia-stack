@@ -88,7 +88,8 @@ test('M4 · hooks: sin duplicar UserPromptSubmit y el gate 1 avisado antes, desp
   const s = seccion('Instalación');
   // ronda 6: «después de la fase 3» era falso en un pedido chico (0 1 7 8 9); ahora dice con qué pieza aprobada se suma.
   contiene(s, ['`UserPromptSubmit` existente, sin duplicar la clave', 'con el preview aprobado (o el boceto, en un pedido chico)'], '## Instalación');
-  const aviso = s.indexOf('el hook sólo admite `node --test`');
+  // ronda 7: el porqué (con «el hook sólo admite») pasó después del paso 6; antes del paso 4 avisa el bullet de proyecto existente.
+  const aviso = s.indexOf('si contesta pytest o Vitest, en la fase 7 Claude no suma el hook');
   const paso = s.indexOf('Hooks a mano');
   assert.ok(aviso !== -1 && paso !== -1 && aviso < paso, 'la advertencia del gate 1 va antes del paso de los hooks');
 });

@@ -16,7 +16,8 @@ test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cad
   assert.match(t, /pestaña Code/u);
   assert.match(t, /keep awake/u);
   assert.match(t, /si la PC se duerme, la sesión se corta/iu);
-  assert.match(t, /que te piden permiso/u);
+  // ronda 7 de F4: Claude puede intentar prenderlas, si la app lo permite (no hay código que lo respalde).
+  assert.match(t, /puede intentar prenderlas\s+con sus herramientas, si la app lo permite/u);
   assert.ok(t.includes('node .ia-stack/runtime/scripts/arranque.mjs --sesion-activa remote'));
   assert.match(t, /`scripts\/\.\.\.` sólo si trabajás dentro del repo de IA Stack/u);
   assert.match(t, /inicio\.mjs.*ya ordenó leer/u);

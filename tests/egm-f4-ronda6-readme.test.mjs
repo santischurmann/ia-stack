@@ -101,8 +101,9 @@ test('4 · lo que frena el hook del gate 1, igual que RED_GATED_EXTENSIONS', (t)
 test('5 · el reinicio de las fases 7 y 9 sale del bloque sin respaldo de terceros', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: reinicio ronda 6')) return;
   const p = pasos(seccion('Instalación'));
-  const cinco = p.find((l) => l.includes('cuando lo saques, en la fase 9'));
-  assert.ok(cinco, 'ningún paso dice «cuando lo saques, en la fase 9»');
+  // ronda 7: lo saca Claude.
+  const cinco = p.find((l) => l.includes('cuando lo saque, en la fase 9'));
+  assert.ok(cinco, 'ningún paso dice «cuando lo saque, en la fase 9»');
   assert.ok(!cinco.includes('sin-respaldo'), 'el reinicio de las fases 7 y 9 sigue tapado por un sin-respaldo');
   assert.ok(cinco.includes('INSTALL.md "reiniciá de nuevo"'), 'el reinicio de las fases 7 y 9 no se respalda en INSTALL');
 });

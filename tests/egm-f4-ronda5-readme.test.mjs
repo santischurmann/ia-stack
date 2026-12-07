@@ -46,13 +46,15 @@ const contiene = (texto, frases, donde) => {
 test('Major · el hook del gate 1 se saca en la fase 9 y vuelve en la fase 7 del próximo pedido', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: gate 1 ronda 5')) return;
   const nueve = leer('phases/09-cierre.md');
-  contiene(nueve, ['`PreToolUse` de `pretooluse-red.mjs`', '.claude/settings.local.json', 'que lo saque', 'reinicie la sesión', VUELVE], 'phases/09');
+  // ronda 7: Claude ofrece sacarlo y la persona reinicia.
+  contiene(nueve, ['`PreToolUse` de `pretooluse-red.mjs`', '.claude/settings.local.json', 'ofrecé sacarlo vos', 'reinicie la sesión', VUELVE], 'phases/09');
   assert.ok(nueve.trimEnd().split('\n').length <= 60, 'phases/09 pasa de 60 líneas');
-  contiene(seccion('Hooks a mano', 'INSTALL.md'), ['En la fase 9 (cierre) Claude te pide sacarlo', VUELVE], 'INSTALL: Hooks a mano');
-  contiene(seccion('Después', 'INSTALL.md'), ['cuando lo saques, en la fase 9'], 'INSTALL: Después');
+  contiene(seccion('Hooks a mano', 'INSTALL.md'), ['En la fase 9 (cierre) Claude lo saca', VUELVE], 'INSTALL: Hooks a mano');
+  // ronda 7: lo saca Claude.
+  contiene(seccion('Después', 'INSTALL.md'), ['cuando lo saque, en la fase 9'], 'INSTALL: Después');
   const s = seccion('Instalación');
   contiene(s, ['se saca en la fase 9 (cierre)', VUELVE, 'phases/09-cierre.md "en la fase 7 de ese pedido se vuelve a sumar"',
-    'cuando lo saques, en la fase 9'], '## Instalación');
+    'cuando lo saque, en la fase 9'], '## Instalación');
 });
 
 test('3 · la fase 7 trae el comando del hook, sin mandar a INSTALL.md', (t) => {
@@ -68,7 +70,8 @@ test('3 · la fase 7 trae el comando del hook, sin mandar a INSTALL.md', (t) => 
 test('4 y 5 · `--sin-ventana` en el paso 4 y la última línea del instalador entera', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: instalador ronda 5')) return;
   const s = seccion('Instalación');
-  contiene(s, ['Ese mensaje ya cuenta (salvo con `--sin-ventana`: ver paso 6)',
+  // ronda 7: «ya cuenta» dice como qué cuenta.
+  contiene(s, ['Ese mensaje ya cuenta como tu primer mensaje y arranca la fase 0 (salvo con `--sin-ventana`: ver paso 6)',
     '`Next: restart Claude Code, open the project, then invoke /ia-stack.`', '`/ia-stack` es opcional'], '## Instalación');
   assert.ok(leer('scripts/install.sh').includes('Next: restart Claude Code, open the project, then invoke /ia-stack.'), 'install.sh cambió su última línea');
 });

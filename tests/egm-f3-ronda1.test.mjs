@@ -84,6 +84,7 @@ test('H8: la fase 9 tiene paso de commit local de .ia-stack y define «sin respa
 test('H9: --modelo dice qué valor y el freno por keep-awake/Remote Control se resuelve y se reintenta', () => {
   const t = plano(leer('phases/00-arranque.md'));
   assert.match(t, /--modelo <modelo>` \(texto libre: el modelo de esta sesión, p\. ej\. `sonnet`\)/u);
-  assert.match(t, /el script se frena y avisa[^.]*Claude la prende con sus herramientas o te la pide, y vuelve a correr/u);
+  // ronda 7 de F4: Claude puede intentar prenderla, si la app lo permite (no hay código que lo respalde).
+  assert.match(t, /el script se frena y avisa[^.]*Claude puede intentar prenderla con sus herramientas, si la app lo permite; si no, te la pide, y vuelve a correr/u);
   assert.ok(lineas(leer('phases/00-arranque.md')) <= 60);
 });

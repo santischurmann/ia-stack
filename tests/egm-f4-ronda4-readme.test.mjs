@@ -45,8 +45,9 @@ const bloques = (texto) => texto.split(/\n\s*\n/u).map((b) => b.trim()).filter(B
 test('M1 · gate 1 al entrar a la fase 7, en los dos casos, con reinicio, y la fase 7 lo pide', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: gate 1 ronda 4')) return;
   const s = seccion('Instalación');
-  contiene(s, ['al entrar a la fase 7', 'se reinicia la sesión para que cargue', 'todavía no el `PreToolUse`',
-    'Claude te pide que lo sumes y que reinicies la sesión', 'en el mismo mensaje del paso 4'], '## Instalación');
+  // ronda 7: el hook lo suma Claude (con el permiso de la app) y la persona reinicia.
+  contiene(s, ['al entrar a la fase 7', 'después reiniciá vos la sesión para que cargue', 'todavía no el `PreToolUse`',
+    'Claude lo suma (aceptá el permiso para editar `.claude/settings.local.json`)', 'en el mismo mensaje del paso 4'], '## Instalación');
   assert.ok(!plano(s).includes('pedile también el del gate 1'), 'el paso de hooks todavía pide el del gate 1');
   const fase7 = leer('phases/07-build.md');
   assert.ok(fase7.includes('al entrar a la fase 7') && fase7.includes('reinicie la sesión'), 'phases/07 no le dice a Claude que proponga sumar el hook');
