@@ -44,8 +44,9 @@ test('hallazgo 3: el paso 7 dice qué pasos repetir, con la fórmula del paso 8'
   assert.doesNotMatch(paso(7), /repetí lo necesario/u);
 });
 
-test('hallazgo 4: la décima ronda sucia se registra con --decide-persona', () => {
-  assert.match(paso(5), /\(si la ronda 10 sigue sucia y decide la persona: `--decide-persona`\)/u);
+test('hallazgo 4: las rondas de EGM no tienen máximo ni forma de aceptar una sucia', () => {
+  assert.match(paso(5), /5 o más, sin máximo, hasta una limpia/u);
+  assert.doesNotMatch(paso(5), /decide-persona/u);
 });
 
 const HISTORIA_VACIA = /con el árbol vacío, `--history` mira todos los commits/u;

@@ -34,7 +34,7 @@ test('MAJOR: docs/spec.md coincide con el ruteo, las rondas de EGM y la versión
   assert.doesNotMatch(spec, /\blow\b/u);
   assert.doesNotMatch(spec, /Máximo 2 rondas/u);
   assert.match(spec, /Esfuerzo `medium` siempre/u);
-  assert.match(spec, /de 5 a 10 rondas/u);
+  assert.match(spec, /5 rondas o más, hasta una limpia/u);
 });
 
 test('minor: la plantilla arranca en la fase 0 y el hook de inicio la carga', () => {

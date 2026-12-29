@@ -117,8 +117,8 @@ test('metricas · uso incorrecto sale 2 y valores inválidos 1', () => {
   });
 });
 
-test('metricas · egm acepta --decide-persona y lo guarda como decide_persona: true', () => {
-  const r = construirRegistro('egm', { pieza: 'spec', lectores: '4', ronda: '3', altos: '1', medios: '0', bajos: '0', 'decide-persona': true }, AHORA);
-  assert.equal(r.registro.decide_persona, true);
-  assert.equal(construirRegistro('egm', { pieza: 'spec', lectores: '4', ronda: '3', altos: '0', medios: '0', bajos: '0' }, AHORA).registro.decide_persona, undefined);
+test('metricas · --decide-persona ya no existe: una ronda sucia no se acepta', () => {
+  conProyecto((root) => {
+    assert.equal(run(['egm', '--pieza', 'spec', '--lectores', '4', '--ronda', '3', '--altos', '1', '--medios', '0', '--bajos', '0', '--decide-persona', '--proyecto', root]).status, 2);
+  });
 });

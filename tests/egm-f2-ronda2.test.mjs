@@ -27,8 +27,8 @@ test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cad
   assert.doesNotMatch(t, /Gate 6/u);
 });
 
-test('fase 5 · el tope de 10 rondas explicado', () => {
-  assert.match(leer('phases/05-spec.md'), /después de 10 rondas de revisión \(el tope\)/u);
+test('fase 5 · las rondas de revisión siguen hasta una limpia', () => {
+  assert.match(leer('phases/05-spec.md'), /No hay máximo de rondas/u);
 });
 
 test('arranque y ventana · mandan a la ruta del runtime', () => {

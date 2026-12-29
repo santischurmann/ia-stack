@@ -3,7 +3,7 @@
 //
 // Usage:
 //   node scripts/metricas.mjs bloque --fase <n> --modelo <m> [--ventana <pct>] [--semana <pct>]
-//   node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n> --altos <n> --medios <n> --bajos <n> [--decide-persona]
+//   node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n> --altos <n> --medios <n> --bajos <n>
 //   node scripts/metricas.mjs cierre --retrabajos <n> --escaladas <n>
 //   node scripts/metricas.mjs resumen
 //   (todos aceptan [--proyecto <dir>])
@@ -45,7 +45,7 @@ export function construirRegistro(tipo, v, ahora = new Date()) {
       if (campos[campo] === null) return falla(campo);
     }
     const slug = typeof v.slug === 'string' && v.slug !== '' ? { slug: v.slug } : {};
-    return { ok: true, registro: { tipo, ts, pieza: v.pieza.trim(), ...slug, ...campos, ...(v['decide-persona'] ? { decide_persona: true } : {}) } };
+    return { ok: true, registro: { tipo, ts, pieza: v.pieza.trim(), ...slug, ...campos } };
   }
   if (tipo === 'cierre') {
     const retrabajos = entero(v.retrabajos);
@@ -86,7 +86,7 @@ export function resumir(registros) {
 const lista = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ') || 'ninguno';
 
 function usage() {
-  console.error('usage: metricas.mjs bloque --fase <n> --modelo <m> [--ventana <pct>] [--semana <pct>] | egm --pieza <nombre> --lectores <n> --ronda <n> --altos <n> --medios <n> --bajos <n> [--decide-persona] | cierre --retrabajos <n> --escaladas <n> | resumen  (con [--proyecto <dir>])');
+  console.error('usage: metricas.mjs bloque --fase <n> --modelo <m> [--ventana <pct>] [--semana <pct>] | egm --pieza <nombre> --lectores <n> --ronda <n> --altos <n> --medios <n> --bajos <n> | cierre --retrabajos <n> --escaladas <n> | resumen  (con [--proyecto <dir>])');
   process.exit(2);
 }
 
@@ -99,7 +99,7 @@ function main() {
       args: resto,
       options: {
         fase: { type: 'string' }, modelo: { type: 'string' }, ventana: { type: 'string' }, semana: { type: 'string' },
-        pieza: { type: 'string' }, lectores: { type: 'string' }, 'decide-persona': { type: 'boolean' }, ronda: { type: 'string' }, altos: { type: 'string' }, medios: { type: 'string' }, bajos: { type: 'string' },
+        pieza: { type: 'string' }, lectores: { type: 'string' }, ronda: { type: 'string' }, altos: { type: 'string' }, medios: { type: 'string' }, bajos: { type: 'string' },
         retrabajos: { type: 'string' }, escaladas: { type: 'string' }, proyecto: { type: 'string' },
       },
       strict: true,

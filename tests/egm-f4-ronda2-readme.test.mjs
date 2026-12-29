@@ -118,10 +118,10 @@ test('glosario: términos nuevos y sin los topes sobre mensajes en Token', (t) =
   assert.ok(/test rojo es una prueba que falla/u.test(seccion('Qué es').replace(/\s+/gu, ' ')), 'el principio 5 no aclara qué es un test rojo');
 });
 
-test('rondas: preview (hasta 3), EGM (5 a 10), EGM del preview (hasta 2) y la fase 4 en medio', (t) => {
+test('rondas: preview (hasta 3), EGM (5 o más, sin máximo), EGM del preview (sin mínimo) y la fase 4 en medio', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: rondas ronda 2')) return;
   const s = seccion('Rondas de brainstorming y EGM');
-  contiene(s, ['5 a 10', 'hasta 2', 'hasta 3 rondas de preview', 'excepción al mínimo de 5', 'pedido medio que pasa por la fase 4'], '## Rondas');
+  contiene(s, ['5 rondas o más', 'sin máximo', 'hasta 3 rondas de preview', 'excepción al mínimo de 5', 'pedido medio que pasa por la fase 4'], '## Rondas');
 });
 
 test('fases, ventana, aprobación, verificador, archivos y estructura', (t) => {

@@ -1,9 +1,8 @@
 // verify-egm-convergencia — la revisión EGM de una pieza convergió antes de seguir (gate 3).
 // Dos regímenes según la pieza (listas en contracts/model-routing.json, `rondas.egm`):
-// - simple (`preview`): chico pasa sin registro; medio 2 lectores, grande 4; converge con 0 altos;
-//   más de 2 rondas falla salvo decide_persona.
-// - ronda (`spec`, `plan-<id>`, `publicar`, `protocolo`): 5 a 10 rondas contiguas, la última limpia
-//   (0 hallazgos aplicados), o la décima con decide_persona.
+// - simple (`preview`): chico pasa sin registro; medio 2 lectores, grande 4; sin mínimo de rondas.
+// - ronda (`spec`, `plan-<id>`, `publicar`, `protocolo`): 5 rondas contiguas o más.
+// En los dos se sigue hasta una ronda con 0 altos, 0 medios y 0 bajos: no hay máximo ni forma de saltearlo.
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,8 +23,8 @@ function run(args) {
   return { status: r.status, output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
 
-// ---- Régimen simple (pieza `preview`): el comportamiento de 3.4.4 ----
-const L = (ronda, altos, extra = {}) => ({ tipo: 'egm', ts: '2026-11-10T14:35:00.000Z', pieza: 'preview', lectores: 4, ronda, altos, medios: 1, bajos: 0, ...extra });
+// ---- Régimen simple (pieza `preview`): sin mínimo de rondas ----
+const L = (ronda, altos, extra = {}) => ({ tipo: 'egm', ts: '2026-11-10T14:35:00.000Z', pieza: 'preview', lectores: 4, ronda, altos, medios: 0, bajos: 0, ...extra });
 
 test('lectores mínimos · chico 0, medio 2, grande 4', () => {
   assert.deepEqual(LECTORES_MINIMOS, { chico: 0, medio: 2, grande: 4 });
@@ -40,10 +39,13 @@ test('medio y grande · sin registro de la pieza no pasan', () => {
   assert.match(checkConvergencia([L(1, 0, { pieza: 'otra' })], 'preview', 'grande').reason, /sin rondas/);
 });
 
-test('converge cuando la última ronda tiene 0 altos', () => {
+test('simple · converge sólo cuando la última ronda no deja ningún hallazgo', () => {
   assert.equal(checkConvergencia([L(1, 2), L(2, 0)], 'preview', 'grande').ok, true);
   assert.equal(checkConvergencia([L(1, 0)], 'preview', 'grande').ok, true);
-  assert.match(checkConvergencia([L(1, 2), L(2, 1)], 'preview', 'grande').reason, /altos/);
+  assert.match(checkConvergencia([L(1, 2), L(2, 1)], 'preview', 'grande').reason, /la ronda 2 no es limpia \(1 altos, 0 medios, 0 bajos\)/);
+  assert.match(checkConvergencia([L(1, 0, { medios: 1 })], 'preview', 'grande').reason, /no es limpia/);
+  assert.match(checkConvergencia([L(1, 0, { bajos: 1 })], 'preview', 'grande').reason, /no es limpia/);
+  for (const campo of ['altos', 'medios', 'bajos']) assert.match(checkConvergencia([L(1, 0, { [campo]: undefined })], 'preview', 'grande').reason, new RegExp(`registro inválido: ${campo}`));
 });
 
 test('lectores · medio exige 2 y grande 4 en cada ronda', () => {
@@ -52,12 +54,9 @@ test('lectores · medio exige 2 y grande 4 en cada ronda', () => {
   assert.match(checkConvergencia([L(1, 1, { lectores: 4 }), L(2, 0, { lectores: 3 })], 'preview', 'grande').reason, /lectores/);
 });
 
-test('más de 2 rondas falla salvo que la última traiga decide_persona: true', () => {
-  const tres = [L(1, 2), L(2, 1), L(3, 0)];
-  assert.match(checkConvergencia(tres, 'preview', 'grande').reason, /tope/);
-  const decide = [L(1, 2), L(2, 1), L(3, 1, { decide_persona: true })];
-  assert.equal(checkConvergencia(decide, 'preview', 'grande').ok, true);
-  assert.match(checkConvergencia([L(1, 2, { decide_persona: true }), L(2, 1), L(3, 0)], 'preview', 'grande').reason, /tope/);
+test('simple · no hay máximo de rondas, y decide_persona ya no aprueba una ronda sucia', () => {
+  assert.equal(checkConvergencia([L(1, 2), L(2, 1), L(3, 0)], 'preview', 'grande').ok, true);
+  assert.match(checkConvergencia([L(1, 2), L(2, 1), L(3, 1, { decide_persona: true })], 'preview', 'grande').reason, /no es limpia/);
 });
 
 test('sólo cuentan las líneas egm de la pieza pedida', () => {
@@ -96,7 +95,7 @@ test('CLI · converge sale 0, no converge sale 1, sin archivo sale 1 salvo chico
 });
 
 // ---- Régimen ronda ----
-const EGM = { minimo: 5, maximo: 10, piezas: ['spec', 'plan-*', 'publicar', 'protocolo'], piezas_simples: ['preview'] };
+const EGM = { minimo: 5, piezas: ['spec', 'plan-*', 'publicar', 'protocolo'], piezas_simples: ['preview'] };
 const R = (ronda, h = [0, 0, 0], extra = {}) => ({ tipo: 'egm', pieza: 'spec', lectores: 4, ronda, altos: h[0], medios: h[1], bajos: h[2], ...extra });
 const serie = (n, ultima = [0, 0, 0], extra = {}) => Array.from({ length: n }, (_, i) => (i === n - 1 ? R(i + 1, ultima, extra) : R(i + 1, [1, 2, 3])));
 const de = (pieza, filas) => filas.map((f) => ({ ...f, pieza }));
@@ -119,12 +118,8 @@ test('contrato sin listas falla nombrando lo que falta, para cualquier pieza', (
   assert.equal(checkConvergencia([], 'spec', 'grande', { ...EGM, piezas_simples: [null] }).reason, 'contrato sin rondas.egm.piezas_simples');
 });
 
-test('contrato sin minimo o maximo enteros (1 <= minimo <= maximo) falla nombrando el campo', () => {
-  assert.equal(checkConvergencia([], 'spec', 'grande', { ...EGM, minimo: undefined }).reason, 'contrato sin rondas.egm.minimo');
-  assert.equal(checkConvergencia([], 'spec', 'grande', { ...EGM, minimo: 0 }).reason, 'contrato sin rondas.egm.minimo');
-  assert.equal(checkConvergencia([], 'preview', 'grande', { ...EGM, maximo: '10' }).reason, 'contrato sin rondas.egm.maximo');
-  assert.equal(checkConvergencia([], 'spec', 'grande', { ...EGM, minimo: 6, maximo: 5 }).reason, 'contrato sin rondas.egm.maximo');
-  assert.equal(checkConvergencia([R(1)], 'spec', 'grande', { ...EGM, minimo: undefined, maximo: undefined }).reason, 'contrato sin rondas.egm.minimo');
+test('contrato sin minimo entero (>= 1) falla nombrando el campo', () => {
+  for (const minimo of [undefined, 0, '5']) assert.equal(checkConvergencia([], 'spec', 'grande', { ...EGM, minimo }).reason, 'contrato sin rondas.egm.minimo');
 });
 
 test('ronda · un contador que no es entero >= 0 es registro inválido, en cualquier ronda de la serie', () => {
@@ -160,7 +155,7 @@ test('ronda · mínimo 5: 4 limpias falla, 5 con la quinta limpia pasa', () => {
 });
 
 test('ronda · limpia = 0 hallazgos aplicados de cualquier severidad', () => {
-  assert.match(checkConvergencia(serie(5, [0, 0, 1]), 'spec', 'grande').reason, /la ronda 5 no es limpia \(0 altos, 0 medios, 1 bajos\)$/);
+  assert.match(checkConvergencia(serie(5, [0, 0, 1]), 'spec', 'grande').reason, /la ronda 5 no es limpia \(0 altos, 0 medios, 1 bajos\): resolvelos y corré la 6$/);
   assert.equal(checkConvergencia([...serie(5, [0, 0, 1]), R(6)], 'spec', 'grande').ok, true);
 });
 
@@ -185,18 +180,11 @@ test('ronda · rondas contiguas desde 1 y campo ronda entero', () => {
   }
 });
 
-test('ronda · máximo 10: la décima no limpia pide a la persona; 11 falla siempre', () => {
-  assert.match(checkConvergencia(serie(10, [1, 0, 0]), 'spec', 'grande').reason, /la ronda 10 no es limpia \(1 altos, 0 medios, 0 bajos\): decide la persona/);
-  const decide = checkConvergencia(serie(10, [1, 0, 0], { decide_persona: true }), 'spec', 'grande');
-  assert.equal(decide.ok, true);
-  assert.equal(decide.decide, true);
-  assert.equal(checkConvergencia(serie(10, [0, 0, 0], { decide_persona: true }), 'spec', 'grande').ok, true);
-  assert.match(checkConvergencia(serie(11, [0, 0, 0], { decide_persona: true }), 'spec', 'grande').reason, /11 rondas superan el máximo de 10: decide la persona/);
-});
-
-test('ronda · decide_persona sólo vale en la ronda 10', () => {
-  assert.match(checkConvergencia(serie(6, [0, 1, 0], { decide_persona: true }), 'spec', 'grande').reason, /la ronda 6 no es limpia/);
-  assert.equal(checkConvergencia(serie(6, [0, 0, 0], { decide_persona: true }), 'spec', 'grande').ok, true);
+test('ronda · sin máximo: se sigue hasta una limpia, y decide_persona ya no aprueba una sucia', () => {
+  for (const n of [10, 11, 25]) assert.equal(checkConvergencia(serie(n), 'spec', 'grande').ok, true, String(n));
+  for (const h of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+    assert.match(checkConvergencia(serie(10, h, { decide_persona: true }), 'spec', 'grande').reason, /la ronda 10 no es limpia .*: resolvelos y corré la 11$/);
+  }
 });
 
 test('ronda · sólo cuenta la última serie (desde el último ronda: 1)', () => {
@@ -242,7 +230,7 @@ test('leerMetricas · ausente da [], saltea líneas vacías, línea rota lanza c
   }
 });
 
-test('CLI · régimen ronda: 5 con la quinta limpia sale 0; 4 sale 1; décima con decide sale 0; pieza desconocida sale 1', () => {
+test('CLI · régimen ronda: 5 con la quinta limpia sale 0; 4 sale 1; una sucia sale 1 aunque sea la décima; la 11 limpia sale 0; pieza desconocida sale 1', () => {
   const root = mkdtempSync(join(tmpdir(), 'ia-egm-'));
   try {
     mkdirSync(join(root, '.ia-stack'));
@@ -260,11 +248,9 @@ test('CLI · régimen ronda: 5 con la quinta limpia sale 0; 4 sale 1; décima co
     escribir(serie(10, [1, 0, 0]));
     assert.equal(check('spec', 'medio').status, 1);
     escribir(serie(10, [1, 0, 0], { decide_persona: true }));
-    r = check('spec', 'medio');
-    assert.equal(r.status, 0, r.output);
-    assert.match(r.output, /decide la persona/);
-    escribir(serie(11, [0, 0, 0], { decide_persona: true }));
     assert.equal(check('spec', 'medio').status, 1);
+    escribir(serie(11));
+    assert.equal(check('spec', 'medio').status, 0);
     r = check('Spec', 'medio');
     assert.equal(r.status, 1);
     assert.match(r.output, /pieza desconocida «Spec»/);

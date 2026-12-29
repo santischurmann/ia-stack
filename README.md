@@ -304,17 +304,17 @@ Protegido quiere decir que ninguna poda lo saca; lo son los gates 1, 3, 4, 5. <!
 
 - **Ronda de brainstormings:** 5 pasos fijos, en este orden: brainstorming, adversarial,
   brainstorming, adversarial y brainstorming final. <!-- respaldo: skills/brainstorm-egm.md "5 pasos fijos"; contracts/model-routing.json "brainstorming final" -->
-- **EGM:** lectores que reciben sólo el documento, sin el contexto del autor. De 5 a 10 rondas,
-  hasta una limpia; si la décima no converge, decide la persona. <!-- respaldo: skills/brainstorm-egm.md "sólo el documento"; skills/brainstorm-egm.md "5 a 10"; skills/brainstorm-egm.md "decide la persona" -->
+- **EGM:** lectores que reciben sólo el documento, sin el contexto del autor. Son
+  5 rondas o más, sin máximo, hasta una limpia: 0 altos, 0 medios y 0 bajos. <!-- respaldo: skills/brainstorm-egm.md "sólo el documento"; contracts/model-routing.json "sin máximo"; skills/brainstorm-egm.md "0 altos, 0 medios y 0 bajos" -->
 - **Fases 2 y 4:** ronda de brainstormings, sólo en tamaño grande; un pedido medio que pasa por la
   fase 4 (porque no tiene tokens de diseño) la hace sin ronda. <!-- respaldo: contracts/model-routing.json "tamaño grande" -->
 - **Fase 5:** ronda de brainstormings y rondas de EGM sobre la spec, en tamaño medio o grande. <!-- respaldo: contracts/model-routing.json "tamaño medio o grande" -->
 - **Fase 7:** ronda de brainstormings del diseño y EGM sobre su plan, por cada tarea de alto requisito o en área de riesgo, antes del rojo. <!-- respaldo: skills/brainstorm-egm.md "alto requisito o en área de riesgo"; contracts/model-routing.json "ronda de brainstormings del diseño y EGM sobre su plan" -->
 - **Fase 8:** rondas de EGM sobre el diff y la spec antes del push, en tamaño grande o área de riesgo. <!-- respaldo: contracts/model-routing.json "tamaño grande o área de riesgo" -->
 - **Pedido chico:** no corre, salvo el plan de una tarea de alto requisito. <!-- respaldo: contracts/model-routing.json "no corre, salvo el plan de una tarea de alto requisito" -->
-- **EGM del preview:** el preview es una pieza simple; su EGM corre sólo en grande y converge en
-  hasta 2 rondas, como excepción al mínimo de 5. No son las hasta 3 rondas de preview de la fase 6,
-  que son tus pedidos de cambio sobre la maqueta. <!-- respaldo: skills/brainstorm-egm.md "hasta 2"; skills/brainstorm-egm.md "sólo en grande"; phases/06-preview.md "3 rondas de preview" -->
+- **EGM del preview:** el preview es una pieza simple; su EGM corre sólo en grande y también
+  sigue hasta una ronda limpia, como excepción al mínimo de 5. No son las hasta 3 rondas de preview de la fase 6,
+  que son tus pedidos de cambio sobre la maqueta. <!-- respaldo: skills/brainstorm-egm.md "una ronda limpia"; skills/brainstorm-egm.md "sólo en grande"; phases/06-preview.md "3 rondas de preview" -->
 - **Con qué modelo:** siempre el nivel fuerte (ver Modelos), como excepción al modelo más barato. <!-- respaldo: skills/brainstorm-egm.md "excepción al modelo más barato" -->
 
 ## Tu cupo

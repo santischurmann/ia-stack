@@ -8,7 +8,8 @@ Ahorro de tokens, mejor elección de modelo y trabajo en paralelo con topes. Eti
 - Incorpora funciones de Token Architect, Caveman y Ponytail con código propio, sin llamarlos en uso. Qué quedó completo, parcial o afuera, y los créditos: `docs/ahorro-cobertura.md`.
 - Elección de modelo: `clasificar-tarea.mjs` reconoce mejor qué es sólo leer y qué es construir o diagnosticar, y ante la duda sube al nivel medio.
 - Ultracode (`skills/ultracode.md`): `enjambre.mjs` arma sin IA olas de hasta 4 agentes, más 1 de control al revisar, con cuatro agentes livianos (`agentes.mjs`). Los topes cuentan agentes, no tokens.
-- Límites: el ahorro no está medido en proyectos reales. El planificador está probado con repos de prueba, pero una ola real con la herramienta Workflow no. Las rondas de revisión llegaron al máximo de 10 sin una limpia: la última dio 0 hallazgos altos, 4 medios y 15 bajos, todos corregidos, y esos arreglos no pasaron por otra ronda.
+- EGM sin máximo de rondas: se sigue hasta una con 0 hallazgos altos, 0 medios y 0 bajos, también en el preview. Se fueron el tope de 10 y la opción `--decide-persona` de `metricas.mjs`: ya no se puede aceptar una ronda sucia.
+- Límites: el ahorro no está medido en proyectos reales. El planificador está probado con repos de prueba, pero una ola real con la herramienta Workflow no.
 
 ## [3.6.1] - 29-12-2026
 

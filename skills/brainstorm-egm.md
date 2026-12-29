@@ -65,15 +65,15 @@ y rol, todos contados en `--lectores`; la ronda es limpia sólo si lo son todos:
 
 | Pieza | Lectores | Rondas | Converge |
 |---|---|---|---|
-| `spec`, `plan-<id>`, `publicar`, `protocolo` | nivel fuerte | 5 a 10 | una ronda limpia: ningún hallazgo aplicado |
-| piezas simples (`preview`, sólo en grande) | nivel fuerte | hasta 2 | una ronda sin hallazgos altos |
+| `spec`, `plan-<id>`, `publicar`, `protocolo` | nivel fuerte | mínimo 5 | una ronda limpia: 0 altos, 0 medios y 0 bajos |
+| piezas simples (`preview`, sólo en grande) | nivel fuerte | 1 o más | igual: una ronda limpia |
 
-En las de 5 a 10, mínimo 5: si la quinta trae algo, se sigue hasta una limpia. Si la décima (o la segunda, en las piezas
-simples) no converge, decide la persona.
+Sin máximo: mientras una ronda traiga algo, se resuelve todo y va otra con lectores nuevos. Nadie acepta una ronda sucia.
+El cupo (`SKILL.md` § Cupo) sólo la pausa: al renovarse, se sigue con la ronda que tocaba.
 
 **Registro:** por ronda, `node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n>
---altos <n> --medios <n> --bajos <n>`, contando sólo los hallazgos aplicados. Si decide la persona,
-sumá `--decide-persona`. Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`.
+--altos <n> --medios <n> --bajos <n>`, contando sólo los hallazgos aplicados.
+Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`.
 
 **Comprobación:** `node scripts/verify-egm-convergencia.mjs check --pieza <nombre> --tamano
 <chico|medio|grande>` (el del cambio, también en `protocolo`) lee ese registro; no sabe si el

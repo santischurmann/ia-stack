@@ -90,10 +90,10 @@ test('la frase de aprobación va al principio, sin tildes, y el boceto es de la 
   assert.ok(items.some((l) => l.includes('apruebo boceto v1') && l.includes('fase 1')), 'falta el boceto en la fase 1');
 });
 
-test('las rondas dicen cuándo no corren y que el preview converge en hasta 2', (t) => {
+test('las rondas dicen cuándo no corren y que siguen hasta una limpia', (t) => {
   if (saltarSiEsRuntimeInstalado(t, repoRoot, 'README: rondas')) return;
   const s = seccion('Rondas de brainstorming y EGM');
-  for (const frase of ['tamaño grande', 'tamaño medio o grande', 'no corre', 'hasta 2']) {
+  for (const frase of ['tamaño grande', 'tamaño medio o grande', 'no corre', 'sin máximo']) {
     assert.ok(s.includes(frase), `## Rondas no dice «${frase}»`);
   }
 });

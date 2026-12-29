@@ -14,19 +14,17 @@
 // - Rondas 1, 2, …, n contiguas; cada una con el mínimo de lectores (chico 2, medio 2, grande 4)
 //   y con `lectores`, `altos`, `medios` y `bajos` enteros no negativos (si no, `registro inválido`).
 //   Primero se mira `ronda` en toda la serie; después esos cuatro campos, registro por registro.
-// - Entre `minimo` (5) y `maximo` (10) rondas; el contrato sin esos dos enteros falla.
-// - Converge si la última es limpia: 0 hallazgos aplicados de cualquier severidad.
-// - La décima no limpia pasa sólo con `decide_persona: true`; más de 10 falla siempre.
+// - `minimo` (5) rondas o más; el contrato sin ese entero falla.
 //
-// RÉGIMEN SIMPLE (`piezas_simples`: preview), como en 3.4.4.
-// - chico: pasa sin registro. Medio exige 2 lectores por ronda; grande, 4; `lectores` que no es
-//   un entero no negativo es `registro inválido` (único cambio frente a 3.4.4).
-// - Converge si la última ronda tiene 0 altos.
-// - Más de 2 rondas falla, salvo que la última línea traiga `decide_persona: true`.
+// RÉGIMEN SIMPLE (`piezas_simples`: preview).
+// - chico: pasa sin registro. Medio exige 2 lectores por ronda; grande, 4. Sin mínimo de rondas.
+//
+// EN LOS DOS: converge sólo si la última ronda es limpia: 0 altos, 0 medios y 0 bajos. No hay máximo de
+// rondas ni forma de aceptar una sucia (un `decide_persona` de un registro viejo se ignora).
 //
 // POR PEDIDO: si `.ia-stack/ESTADO.md` trae `**Feature slug:**`, sólo cuentan las rondas con ese `slug`
 // (`metricas.mjs egm` lo anota solo). Así la serie convergida de un pedido viejo no aprueba el `spec`, el
-// `plan-<id>` ni el `publicar` del nuevo, y sus rondas de `preview` no se suman al tope del simple.
+// `plan-<id>`, el `publicar` ni el `preview` del nuevo.
 // Dos líneas `**Feature slug:**` o un slug inválido (`Login-Google`, `login_google`): REJECTED, nunca «sin slug».
 // LÍMITE: sin slug cuenta todo, como antes; y dos pedidos con el mismo slug comparten rondas.
 // Sin `ESTADO.md` junto al metricas.jsonl (en `.ia-stack` del `--proyecto`) no hay slug: el filtro por pedido se apaga y cuenta todo.
@@ -46,7 +44,6 @@ const contrato = JSON.parse(readFileSync(join(dirname(dirname(fileURLToPath(impo
 
 export const LECTORES_MINIMOS = Object.freeze({ chico: 0, medio: 2, grande: 4 });
 const LECTORES_RONDA = Object.freeze({ chico: 2, medio: 2, grande: 4 });
-const TOPE_RONDAS = 2;
 
 /** Objetos de un `metricas.jsonl`. Ausente → []. Quita un BOM inicial y saltea líneas vacías; una línea rota lanza con su número. */
 export function leerMetricas(ruta) {
@@ -83,19 +80,32 @@ export function regimenDe(pieza, egm) {
   return null;
 }
 
+/** El motivo si algún contador de hallazgos o de lectores no es un entero >= 0, o null. */
+function invalido(rondas) {
+  for (const r of rondas) {
+    for (const campo of ['lectores', 'altos', 'medios', 'bajos']) {
+      if (!Number.isInteger(r[campo]) || r[campo] < 0) return { ok: false, reason: `registro inválido: ${campo} «${r[campo]}»` };
+    }
+  }
+  return null;
+}
+
+/** Converge sólo con la última ronda en cero: altos, medios y bajos. */
+function limpia(rondas) {
+  const { altos, medios, bajos } = rondas.at(-1);
+  if (altos + medios + bajos === 0) return { ok: true, rondas: rondas.length };
+  return { ok: false, reason: `la ronda ${rondas.length} no es limpia (${altos} altos, ${medios} medios, ${bajos} bajos): resolvelos y corré la ${rondas.length + 1}` };
+}
+
 function checkSimple(rondas, pieza, tamano) {
   if (tamano === 'chico') return { ok: true, rondas: 0 };
   if (rondas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
-  const malo = rondas.find((r) => !Number.isInteger(r.lectores) || r.lectores < 0);
-  if (malo) return { ok: false, reason: `registro inválido: lectores «${malo.lectores}»` };
+  const malo = invalido(rondas);
+  if (malo) return malo;
   const minimo = LECTORES_MINIMOS[tamano];
-  const pobre = rondas.find((r) => !(r.lectores >= minimo));
+  const pobre = rondas.find((r) => r.lectores < minimo);
   if (pobre) return { ok: false, reason: `ronda ${pobre.ronda}: ${pobre.lectores} lectores y tamaño ${tamano} exige ${minimo}` };
-  const ultima = rondas.at(-1);
-  if (ultima.decide_persona === true) return { ok: true, rondas: rondas.length, decide: true };
-  if (rondas.length > TOPE_RONDAS) return { ok: false, reason: `${rondas.length} rondas: el tope es ${TOPE_RONDAS} y la última no trae decide_persona` };
-  if (ultima.altos > 0) return { ok: false, reason: `la última ronda deja ${ultima.altos} altos` };
-  return { ok: true, rondas: rondas.length };
+  return limpia(rondas);
 }
 
 function checkRonda(todas, pieza, tamano, egm) {
@@ -107,21 +117,12 @@ function checkRonda(todas, pieza, tamano, egm) {
     if (!Number.isInteger(r.ronda) || r.ronda < 1) return { ok: false, reason: `registro inválido: ronda «${r.ronda}»` };
     if (r.ronda !== i + 1) return { ok: false, reason: `rondas no contiguas: se esperaba ${i + 1} y vino ${r.ronda}` };
   }
-  for (const r of serie) {
-    for (const campo of ['lectores', 'altos', 'medios', 'bajos']) {
-      if (!Number.isInteger(r[campo]) || r[campo] < 0) return { ok: false, reason: `registro inválido: ${campo} «${r[campo]}»` };
-    }
-  }
-  const pobre = serie.find((r) => !(r.lectores >= minimo));
+  const malo = invalido(serie);
+  if (malo) return malo;
+  const pobre = serie.find((r) => r.lectores < minimo);
   if (pobre) return { ok: false, reason: `ronda ${pobre.ronda}: ${pobre.lectores} lectores y se exigen ${minimo}` };
-  const n = serie.length;
-  if (n > egm.maximo) return { ok: false, reason: `${n} rondas superan el máximo de ${egm.maximo}: decide la persona` };
-  if (n < egm.minimo) return { ok: false, reason: `${n} rondas: el mínimo es ${egm.minimo}` };
-  const u = serie.at(-1);
-  const [a, m, b] = [u.altos, u.medios, u.bajos];
-  if (a + m + b === 0) return { ok: true, rondas: n };
-  if (n === egm.maximo && u.decide_persona === true) return { ok: true, rondas: n, decide: true };
-  return { ok: false, reason: `la ronda ${n} no es limpia (${a} altos, ${m} medios, ${b} bajos)${n === egm.maximo ? ': decide la persona' : ''}` };
+  if (serie.length < egm.minimo) return { ok: false, reason: `${serie.length} rondas: el mínimo es ${egm.minimo}` };
+  return limpia(serie);
 }
 
 /** `lineas`: objetos ya parseados de metricas.jsonl. `egm` existe para probar un contrato roto.
@@ -133,7 +134,6 @@ export function checkConvergencia(lineas, pieza, tamano, egm = contrato.rondas?.
     if (!Array.isArray(egm[lista]) || !egm[lista].every((p) => typeof p === 'string')) return { ok: false, reason: `contrato sin rondas.egm.${lista}` };
   }
   if (!Number.isInteger(egm.minimo) || egm.minimo < 1) return { ok: false, reason: 'contrato sin rondas.egm.minimo' };
-  if (!Number.isInteger(egm.maximo) || egm.maximo < egm.minimo) return { ok: false, reason: 'contrato sin rondas.egm.maximo' };
   const regimen = regimenDe(pieza, egm);
   if (regimen === null) return { ok: false, reason: `pieza desconocida «${pieza}»` };
   const rondas = lineas.filter((l) => l?.tipo === 'egm' && l.pieza === pieza && (!slug || l.slug === slug));
@@ -166,7 +166,7 @@ function main() {
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);
   }
-  console.log(r.rondas === 0 ? `OK: ${v.pieza} (chico) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas${r.decide ? ' (decide la persona)' : ''}`);
+  console.log(r.rondas === 0 ? `OK: ${v.pieza} (chico) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('verify-egm-convergencia.mjs')) main();

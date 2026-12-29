@@ -25,19 +25,19 @@ pueda implementarlo.
 6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
 7. Registrá cada ronda (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
-8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
+8. No hay máximo de rondas: si la última trajo algún hallazgo, resolvelo y corré otra, hasta una con 0 altos, 0 medios y 0 bajos.
 9. Actualizá `.ia-stack/ESTADO.md`.
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
-`docs/spec.md` en borrador, con la última ronda de EGM limpia, o con la décima aceptada por la persona.
+`docs/spec.md` en borrador, con la última ronda de EGM limpia.
 
 ## Gate
-`node scripts/verify-egm-convergencia.mjs check --pieza spec --tamano <medio|grande>`: pasa con 5 a
-10 rondas y la última limpia, o con la décima si la persona decidió.
+`node scripts/verify-egm-convergencia.mjs check --pieza spec --tamano <medio|grande>`: pasa con 5
+rondas o más y la última limpia.
 
 ## Modelo
 Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectores EGM.
 
 ## Preguntas
-- ¿Qué hacemos? Llegamos al tope de 10 rondas de revisión de la spec y siguen apareciendo problemas (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`) — aceptar con los hallazgos anotados (recomendada) | volver a escribir la spec
+- ¿Qué hacemos? Las rondas de revisión de la spec siguen encontrando problemas y no alcanza el cupo (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`) — seguir cuando se renueve (recomendada) | achicar el alcance y empezar la revisión de nuevo

@@ -1,5 +1,5 @@
 // Regla fija «ronda de brainstormings + EGM» (13-11-2026): siempre nivel fuerte (Opus),
-// 5 pasos en orden, EGM de 5 a 10 rondas, y enrutamiento por falla barato -> medio -> fuerte.
+// 5 pasos en orden, EGM de 5 rondas o más, y enrutamiento por falla barato -> medio -> fuerte.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,10 +25,10 @@ test('la ronda de brainstormings tiene 5 pasos en el orden fijado', () => {
   assert.deepEqual(r.brainstorming.pasos, ['brainstorming', 'adversarial', 'brainstorming', 'adversarial', 'brainstorming final']);
 });
 
-test('EGM: mínimo 5 rondas, máximo 10, sigue hasta una ronda limpia', () => {
+test('EGM: mínimo 5 rondas, sin máximo, sigue hasta una ronda limpia', () => {
   const e = contrato.rondas.egm;
   assert.equal(e.minimo, 5);
-  assert.equal(e.maximo, 10);
+  assert.equal(e.maximo, undefined);
   assert.match(e.hasta, /limpia/u);
   assert.equal(contrato.rondas.excepcion_a, 'el_modelo_mas_barato');
 });
@@ -88,7 +88,8 @@ test('fase 5 · la spec corre la ronda completa: sin tope de 2 rondas ni lectore
   assert.ok(!/ronda 2 quedan altos/u.test(t), 'sigue cerrando en la ronda 2');
   assert.ok(t.includes('--pieza spec'));
   assert.ok(!/Lectores EGM: barato/u.test(t), 'sigue nombrando lectores baratos');
-  assert.match(t, /decide la persona/u);
+  assert.match(t, /No hay máximo de rondas/u);
+  assert.doesNotMatch(t, /aceptar con los hallazgos/u);
 });
 
 test('fase 8 · EGM sobre lo que se publica con su pieza, sin reemplazar al revisor', () => {

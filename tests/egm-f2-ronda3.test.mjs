@@ -45,7 +45,7 @@ test('fases 1, 3, 5 y 6 · textos de la ronda 3', () => {
   const f1 = leer('phases/01-pedido.md');
   assert.match(f1, /ante la duda, sí: activa el piso por riesgo/u);
   assert.match(f1, /equilibrado, .+ \(recomendada\) \| mínimo, .+ \| ambicioso, .+ \| mezcla, /u);
-  assert.match(leer('phases/05-spec.md'), /Llegamos al tope de 10 rondas de revisión de la spec y siguen apareciendo problemas/u);
+  assert.match(leer('phases/05-spec.md'), /Las rondas de revisión de la spec siguen encontrando problemas/u);
   assert.match(leer('phases/06-preview.md'), /\(tope de 3\)/u);
 });
 

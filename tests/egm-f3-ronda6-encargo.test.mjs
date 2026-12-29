@@ -30,12 +30,12 @@ test('R6-2: la base es el merge-base con la rama de trabajo, que queda definida'
   assert.match(t, /rama de trabajo = la rama donde se integran las tareas, la del checkout principal/u);
 });
 
-test('R6-3: rondas de EGM, mínimo aunque haya una limpia antes y la del máximo sucia la decide la persona', () => {
+test('R6-3: rondas de EGM, mínimo aunque haya una limpia antes, y sin máximo', () => {
   const e = JSON.parse(leer('contracts/model-routing.json')).rondas.egm;
   assert.equal(e.minimo, 5);
-  assert.equal(e.maximo, 10);
+  assert.equal(e.maximo, undefined);
   assert.match(e.hasta, /nunca menos de `minimo` aunque una anterior salga limpia/u);
-  assert.match(e.hasta, /si la ronda `maximo` sigue sucia, decide la persona/u);
+  assert.match(e.hasta, /sin máximo/u);
 });
 
 test('R6-4: si difieren, la tabla de SKILL.md § Recorrido manda sobre la `## Modelo` de la fase', () => {
