@@ -165,7 +165,10 @@ function construir(o) {
   const afuera = plan.tasks.filter((x) => !['pending', 'done'].includes(x.status)).map((x) => ({ id: x.id, motivo: `está en ${x.status}: sólo van las pending` }));
   // Lo que ya se está tocando: tareas en curso y ramas viejas sin integrar que no se reintentan ahora.
   const ocupados = plan.tasks.filter((x) => x.status !== 'done' && !fallas.has(x.id) && (x.status !== 'pending' || ramas.some((r) => r.pendiente && r.nombre.slice('enjambre/'.length + 9) === x.id)))
-    .flatMap((t) => { try { return [{ t, planned: taskWriterSet(plan, t.id).planned }]; } catch { return []; } });
+    .flatMap((t) => { try { return [{ t, planned: taskWriterSet(plan, t.id).planned }]; } catch {
+      // Mal escrita: igual cuenta lo que declara, para no pisarla.
+      return [{ t, planned: new Set([t.files_to_create, t.files_to_modify, t.test_files].flat().filter(Boolean).map((x) => String(x).replaceAll('\\', '/').toLowerCase())) }];
+    } });
   for (const cruda of pendientes) {
     const t = { depends_on: [], files_to_create: [], files_to_modify: [], test_files: [], ...cruda };
     const motivo = elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug, o });

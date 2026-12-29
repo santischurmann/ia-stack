@@ -29,13 +29,14 @@ const CLAVES = [
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
+  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+(["']))(?![<[$])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
   [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
-// Clave con nombre: `clave = valor`, con tipo en el medio, `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
+// Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5,}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 // «Unexpected token: archivo.js»: habla de un token, salvo que lo que sigue tenga forma de clave.

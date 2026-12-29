@@ -393,3 +393,11 @@ test('una carpeta que pasa a archivo también se avisa, y la falla se repite con
   p.poner('.ia-stack/enjambre/.gitignore', '*\n'); p.poner('.ia-stack/enjambre/f.log', 'rompe');
   assert.match(p.plan('construir', ...PROBAR, '--falla', 'B:medio:.ia-stack/enjambre/f.log').siguiente, /--falla '?B:medio:(?:[A-Za-z]:|\/)/u);
 }));
+
+test('una tarea en curso mal escrita no libera los archivos que sí declara, ni frena a las demás', () => proyecto([
+  tarea('A', { files_to_modify: ['src/comun.js'] }), { ...tarea('B', { status: 'in_progress', files_to_modify: ['src/Comun.js'] }), test_files: undefined }, tarea('C'),
+], (p) => {
+  const r = p.plan('construir', ...PROBAR);
+  assert.match(motivo(r, 'A'), /archivos con B/u);
+  assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['C']);
+}));

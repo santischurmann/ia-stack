@@ -195,3 +195,11 @@ test('buscar un problema o una solución no es leer, ni mostrar algo en una pant
   for (const t of ['leé la spec', 'resumí el plan de trabajo']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
   for (const t of ['leé la spec y escribí el código', 'escribir el plan de trabajo']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
 });
+
+test('mostrar algo es lectura sólo si es del repo; un retoque de diseño no pide el nivel fuerte; «antes» no confunde una función con una búsqueda', () => {
+  for (const t of ['mostrar el stock disponible debajo del título', 'mostrar la fecha en formato argentino', 'ajustar el diseño del botón', 'cambiar el título del plan de entrenamiento']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['mostrar el diff', 'mostrá los últimos commits', 'mostrar src/a.js']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['diseñar el módulo de reportes', 'hacer el diseño técnico del módulo', 'escribir el plan de implementación']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+  assert.equal(clasificarTarea('agregar un campo para buscar clientes').antes, null);
+  for (const t of ['buscar totalizar()', 'decime dónde se usa totalizar']) assert.match(clasificarTarea(t).antes, /mapa\.mjs/u, t);
+});

@@ -263,3 +263,13 @@ test('un valor inocente no esconde la clave que viene pegada después', () => {
   for (const t of [`{"access_token":null,"password":"${v}"}`, `{token:getToken(),password:"${v} con espacio"}`, `{"tokenError":false,"password":"${v}"}`, `auth: { user: 'a', pass: '${v}' }`]) assert.ok(!tapar(t).includes(v) && !tapar(t).includes('con espacio'), t);
   assert.equal(tapar('pass: 120000 fail: 0'), 'pass: 120000 fail: 0');
 });
+
+test('la clave se tapa aunque la siga otro dato, traiga espacios o una comilla escapada', () => {
+  const v = `8f3a9c${'71d2e4b6'}`;
+  for (const t of [`token: ${v} expires=2026-12-29`, `password: ${v} host=localhost`, `--password "mi ${v} larga"`, `{"password":"ab\\"${v}"}`, `const token: string | null = "${v}"`, `token: ${v}= siguiente`]) {
+    const r = tapar(t);
+    assert.ok(!r.includes(v) && !r.includes('larga'), r);
+  }
+  assert.match(tapar(`token: ${v} expires=2026-12-29`), /expires=2026-12-29$/u);
+  for (const t of ['--password "$CLAVE_LOCAL"', 'const token: string = leer()']) assert.equal(tapar(t), t);
+});

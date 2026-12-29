@@ -19,9 +19,9 @@ const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.jso
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
 // Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas del contrato.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
-const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
+const ALTO = /adversari|arquitect|dise[nñ](?:ar|á|e|emos)(?!\p{L})|dise[nñ]o (?:profundo|t[eé]cnico|del? (?:(?:el|la|los|las) )?(?:sistema|datos|base|api|esquema|modelo|m[oó]dulo))|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de (?:implementaci|migraci|trabajo|prueba|acci|despliegue|refactor|fases)|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
-const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
+const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|(?:muestra|mostr(?:ar|á))(?= (?:(?:el|la|los|las|un|una|últim[oa]s?) )*(?:diff|logs?|contenido|archivos?|carpetas?|estado|historial|commits?|ramas?|líneas?|salida|versi[oó]n|readme|changelog|usos?|`|\S*[/\\]\S|\S+\.\w))|(?:busc|encontr|list|cont)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
 const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|soluci[oó]n|resolv|despleg|deploy|public(?:ar|á|al)|instal)/iu;
 // Lista cerrada: después de un enlace (y, una coma, `&&`…) sólo puede venir otra lectura o algo que se lee. Lo que no se reconoce no es mecánica.
 const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,.:]\s+)(?!`
@@ -44,7 +44,7 @@ const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de/giu;
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
   [/(?<!\p{L})(?:corr(?:er|é|e)|ejecut\p{L}*) .*(?<!\p{L})(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
-  [/dónde|donde (?:est[aá]|se )|qui[eé]n (?:llama|usa)|busc(?:ar|á|a)(?!\p{L})|encontr(?:ar|á)/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
+  [/dónde|donde (?:est[aá]|se )|qui[eé]n (?:llama|usa)|^\s*(?:busc(?:ar|á|a)|encontr(?:ar|á))(?!\p{L})/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
 ];
 
 export function clasificarTarea(texto) {
