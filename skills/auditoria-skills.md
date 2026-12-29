@@ -41,4 +41,9 @@ La persona no escribe otro comando. Sin esta revisión no se instala nada.
 - **Límites:** los que lista el informe y lo que no se llegó a leer. El impacto real (Tier 3) no se midió: nunca des una
   estimación como si fuera una medición.
 
+## Medir si mejora el resultado (Tier 3)
+Nunca es parte de esta revisión ni se ofrece de rutina. Sólo si la persona pide medir: `scripts/medir-skill.mjs`, que ejecuta la skill
+en un contenedor. Corrélo primero sin permisos: muestra el plan y lo que falta. Preguntá por separado, con opciones, por instalar,
+por usar una clave con costo y por ejecutar esa huella. La clave la define la persona; no la pidas ni la leas.
+
 Límite: las reglas y la lectura bajan el riesgo, no lo eliminan. Una skill nueva se actualiza con esta misma revisión.

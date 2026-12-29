@@ -1,46 +1,58 @@
-# Tier 3 real: diseño, sin implementar
+# Tier 3: medir si una skill mejora el resultado
 
-Tier 3 responde «¿la skill mejora el resultado?». Exige ejecutar un agente con y sin la skill, así que no
-puede ser parte de la revisión previa, que es de sólo lectura. Este documento propone una fase aparte.
-**Nada de esto está instalado, configurado ni probado.**
+Tier 3 responde «¿la skill mejora el resultado?». Exige ejecutar un agente con y sin la skill, así que no es
+parte de la revisión previa, que es de sólo lectura. Es otro programa, `scripts/medir-skill.mjs`, opcional.
 
-## Cuándo correría
-Sólo si la revisión previa terminó, la persona pide medir y acepta por separado tres cosas: instalar lo que
-falte, usar una credencial y ejecutar el candidato. Un «sí» a una no vale para las otras.
+**Estado:** escrito y probado sólo con dobles. Nunca se corrió contra un contenedor real, el servicio del
+modelo ni una skill ajena. La primera vez hay que usar una skill propia e inofensiva y revisar el aislamiento.
 
-## Cómo se mide
-1. Casos de prueba escritos y aprobados antes de correr, con un criterio comprobable por un programa.
-2. Cada caso se corre varias veces en dos grupos idénticos: con la skill y sin ella.
-3. Se informa la diferencia de aciertos, su dispersión, el costo y los casos que empeoran. Con pocos casos o
-   resultados mezclados, la conclusión es «no concluyente».
+## Permisos
+Son tres, y un «sí» a uno no vale para los otros. Sin ellos el programa muestra el plan y no ejecuta nada.
+
+| Permiso | Cómo se da |
+|---|---|
+| Instalar | El programa nunca instala ni descarga. La imagen de contenedor tiene que estar en el equipo |
+| Usar una credencial con costo | `--usar-credencial`, con la clave en `IA_STACK_TIER3_KEY`. No usa otras claves que encuentre |
+| Ejecutar el candidato | `--ejecutar <huella>`: vale para esa versión exacta. Si cambia un byte, se pide de nuevo |
+
+Antes de todo repite la revisión previa. Si da «no instalar sin revisar a fondo», se niega.
 
 ## Aislamiento
+El agente corre afuera y sólo sus comandos entran al contenedor. Así el contenedor no necesita red ni clave, y
+no hace falta el intermediario que proponía el primer diseño.
+
 | Riesgo | Medida |
 |---|---|
-| Lee archivos de la persona | Contenedor descartable, sin carpetas del equipo montadas; la skill entra como copia de sólo lectura |
-| Roba la credencial | La clave nunca entra al contenedor: la agrega un intermediario afuera, que sólo acepta el servicio del modelo |
-| Manda datos afuera | Red del contenedor cerrada, con salida única por ese intermediario |
-| Gasta de más | Clave exclusiva con tope de gasto, y topes de tiempo, pedidos y tokens |
-| Escapa del contenedor | Usuario sin privilegios, sin socket de Docker, sin capacidades, disco de sólo lectura y límites de memoria y procesos |
-| Deja restos | El contenedor se borra; sólo salen los resultados, tratados como dato |
+| Lee archivos de la persona | Contenedor descartable, sin carpetas del equipo; la skill entra copiada y el agente no puede modificarla |
+| Roba la credencial | La clave queda en el programa: no pasa al contenedor ni al comando que lo maneja |
+| Manda datos afuera | El contenedor no tiene red |
+| Gasta de más | Tope en dólares calculado antes de cada pedido, 20 turnos, 8.000 tokens por respuesta y 10 minutos por corrida |
+| Escapa del contenedor | Usuario sin privilegios ni capacidades, disco de sólo lectura, límites de memoria, procesador y procesos |
+| Engaña al control | El resultado se compara afuera, como texto; nada de lo que sale se ejecuta |
+| Deja restos | El contenedor se borra al terminar, y solo si el programa se corta |
 
-El intermediario protege la clave, no el contenido: lo que haya en el contenedor puede llegar al modelo. Por
-eso los casos usan datos inventados.
+## Casos de prueba
+Un archivo JSON que la persona aprueba antes de correr. `comprobar` admite `igual`, `contiene` o `patron`, sobre
+un archivo de `/trabajo` o, si no se nombra ninguno, sobre la respuesta. Usar siempre datos inventados.
 
-## Qué haría falta
-- Un sistema de contenedores con su servicio activo. NVIDIA usa Docker por defecto.
-- Un agente instalado en la imagen y una credencial de API exclusiva. Tiene costo.
-- El intermediario de red, que habría que escribir y probar.
-- Casos de prueba por skill: es el mayor trabajo y no se puede automatizar del todo.
+```json
+{ "casos": [{ "id": "ordena", "pedido": "Ordená datos.csv por fecha en salida.csv",
+  "archivos": { "datos.csv": "fecha,valor\n2,b\n1,a\n" },
+  "comprobar": [{ "archivo": "salida.csv", "igual": "fecha,valor\n1,a\n2,b" }] }] }
+```
 
-## Caminos posibles
-- **A. Propio y mínimo:** un script de IA Stack con el aislamiento de arriba. Más control; hay que escribirlo.
-- **B. SkillEvaluator de NVIDIA:** ya mide y compara, sobre Harbor y Docker. Pide Python y sus dependencias, y
-  habría que comprobar cómo entrega la credencial al agente antes de usarlo con código ajeno.
-- **C. Prueba manual:** la persona usa la skill en un proyecto de prueba. No es una medición Tier 3.
+## Resultado
+Cada caso se repite en los dos grupos, alternando cuál va primero. La conclusión compara casos, no repeticiones:
+con menos de 6 casos, con resultados mezclados o si se cortó por gasto, es «no concluyente».
 
-Recomendación: A, cuando haya una skill concreta que justifique el costo.
+## Límites
+- Mide esos casos, con ese modelo, ese día. Un rechazo del modelo cuenta como error y se informa.
+- Al servicio del modelo le llegan la skill, los pedidos, los archivos de los casos y la salida de los comandos.
+- El tope de gasto es una estimación prudente del programa. La clave tiene que llevar además su propio tope.
+- Sin red, una skill que necesita internet o paquetes que no están en la imagen va a fallar.
+- Un contenedor comparte núcleo con el equipo: para código sospechoso corresponde una máquina virtual
+  descartable, o no ejecutarlo.
+- La imagen necesita `sh`, `timeout`, `head`, `mkdir` y `cat`, más lo que use la skill.
 
-## Límites aun bien hecho
-Mide esos casos, con ese modelo, ese día. Un contenedor comparte núcleo con el equipo y no es una barrera
-absoluta: para código que se sospecha malicioso corresponde una máquina virtual descartable, o no ejecutarlo.
+La alternativa es SkillEvaluator de NVIDIA, sobre Harbor y Docker: pide Python y sus dependencias, y habría que
+comprobar cómo entrega la credencial al agente antes de usarlo con código ajeno.

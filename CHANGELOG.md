@@ -6,7 +6,8 @@ Vuelve el modo continuo y se suma la revisión previa de skills. Etiquetada como
 
 - Modo continuo: el protocolo encadena las fases hasta terminar, hace un commit local al cerrar cada una (`scripts/cerrar-fase.mjs`) y pregunta siempre con opciones (`skills/modo-continuo.md`). Existía hasta la 3.4.2 y se había perdido en la 3.4.4. La orden de producción se sigue escribiendo en el chat.
 - Revisión previa: antes de instalar una skill ajena, `scripts/auditar-skill.mjs` la lee sin ejecutarla y sin red. Incorpora el método de Cloudflare security-audit-skill, las reglas de Cisco skill-scanner y ATR, y los controles de NVIDIA SkillEvaluator, sin llamarlos en uso y con sus avisos de licencia (`contracts/auditoria/LEEME.md`).
-- Límites medidos y capacidades que no se pudieron portar: `docs/auditoria-cobertura.md`. El Tier 3 (medir ejecutando) queda sólo diseñado: `docs/tier3-diseno.md`.
+- Límites medidos y capacidades que no se pudieron portar: `docs/auditoria-cobertura.md`. De los formatos comprimidos, sólo quedan sin abrir RAR y los que usan filtros o contraseña.
+- Tier 3 aparte y opcional: `scripts/medir-skill.mjs` compara un agente con y sin la skill en un contenedor sin red ni clave. Sin permisos separados sólo muestra el plan. Está probado con dobles, no con un contenedor real: `docs/tier3-diseno.md`.
 
 ## [3.5.2] - 07-12-2026
 

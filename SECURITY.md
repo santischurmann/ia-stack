@@ -59,6 +59,10 @@ No prueba que una skill sea segura: un ataque nuevo o bien escrito puede no coin
 y nunca se mide qué hace al correr. Las reglas de `contracts/auditoria/*.json` contienen textos de ataque
 como patrones: el escáner del repositorio los marca, y son datos, no código.
 
+`scripts/medir-skill.mjs` es otra cosa: ejecuta la skill para medir si mejora el resultado (Tier 3). No corre
+sin permisos separados para la clave y para esa versión exacta, no instala nada y usa un contenedor sin red
+ni clave. Está probado con dobles, no con un contenedor real (`docs/tier3-diseno.md`).
+
 ## Información externa
 
 Una página web, un issue, un log, un PR, un adjunto o una salida generada puede traer

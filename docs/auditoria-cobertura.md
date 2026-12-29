@@ -26,7 +26,7 @@ llama en uso: las reglas están en `contracts/auditoria/` y los programas en `sc
 | Puntaje de calidad | no | no | sí | completa |
 | Duplicados | no | sí | con embeddings | amplia: parecido de texto y de vocabulario; no ve sinónimos |
 | Lectura semántica con un modelo | sí | con clave | con clave | la hace el agente, sin otra clave |
-| Impacto real (Tier 3) | no | no | sí | no incluida: ver `docs/tier3-diseno.md` |
+| Impacto real (Tier 3) | no | no | sí | aparte y opcional, sin probar en un contenedor real: `docs/tier3-diseno.md` |
 
 ## Mediciones
 

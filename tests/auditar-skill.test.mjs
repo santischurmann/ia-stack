@@ -130,11 +130,12 @@ test('las reglas de terceros viajan con sus avisos de licencia', () => {
 });
 
 test('ningún módulo del auditor ejecuta procesos ni importa al candidato; la red vive en un solo lugar', () => {
-  const modulos = ['auditar-skill.mjs', ...['calidad', 'candidato', 'comun', 'contenedores', 'datos', 'dependencias', 'flujo', 'manifiesto', 'reglas', 'unicode'].map((m) => `auditoria/${m}.mjs`)];
+  const modulos = ['auditar-skill.mjs', ...['calidad', 'candidato', 'comun', 'contenedores', 'datos', 'dependencias', 'descompresion', 'flujo', 'manifiesto', 'nombres', 'reglas', 'unicode'].map((m) => `auditoria/${m}.mjs`)];
   const importa = modulos.flatMap((m) => [...readFileSync(join(raiz, 'scripts', m), 'utf8').matchAll(/^import .* from '([^']+)'/gmu)].map((x) => x[1]));
   assert.deepEqual([...new Set(importa.filter((x) => x.startsWith('node:')))].sort(), ['node:crypto', 'node:fs', 'node:os', 'node:path', 'node:url', 'node:vm', 'node:zlib']);
   assert.ok(importa.every((x) => x.startsWith('node:') || x.startsWith('./')));
   assert.deepEqual(modulos.filter((m) => /= fetch\b|\bawait import\(/u.test(readFileSync(join(raiz, 'scripts', m), 'utf8'))), ['auditoria/dependencias.mjs']);
+  assert.deepEqual(modulos.filter((m) => readFileSync(join(raiz, 'scripts', m), 'utf8').includes('medir-skill')), [], 'la revisión previa no conoce al ejecutor de Tier 3');
 });
 
 test('el comando corre como proceso', (t) => {
