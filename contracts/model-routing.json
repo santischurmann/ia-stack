@@ -102,6 +102,18 @@
     "sesiones": "subagentes con contexto nuevo; hasta 4 en paralelo; un dueño por tarea",
     "suites_en_paralelo": "cada worktree con su puerto y su base de prueba; si el proyecto no lo permite, de a una. Nada se frena ni se mide por recursos de la máquina"
   },
+  "enjambre": {
+    "por_que": "Con ultracode el host lanza agentes sin mirar el costo. Estos topes valen también ahí (skills/ultracode.md): el planificador no usa IA y el flujo es fijo.",
+    "gate": "scripts/enjambre.mjs",
+    "flujo": "scripts/enjambre-flujo.js",
+    "por_ola": 4,
+    "control_por_ola": 1,
+    "hallazgos": 10,
+    "lote_caracteres": 60000,
+    "olas_sin_preguntar": 3,
+    "intentos_por_ola": 1,
+    "agentes": "los livianos de contracts/agentes.json; nunca uno general"
+  },
   "presupuesto": {
     "por_dia": 0.14,
     "por_hora_ventana_5h": 0.2,
