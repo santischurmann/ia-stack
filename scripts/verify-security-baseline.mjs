@@ -190,8 +190,11 @@ function extractAssignmentValue(content, start) {
   return value;
 }
 
+// Sin esto Node corta la salida de git en 1 MB y un push grande no se puede revisar.
+const MAX_GIT_OUTPUT_BYTES = 256 * 1024 * 1024;
+
 function git(args, cwd = '.') {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: MAX_GIT_OUTPUT_BYTES, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 function nulPaths(text) {

@@ -1170,3 +1170,18 @@ test('FALSIFICACIÓN · EGM F3 ronda 3: los detectores de manipulación (unsafe-
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('--history lee un delta de más de 1 MB: el límite por defecto de Node no deja sin revisar un push grande', () => {
+  const root = fixture();
+  try {
+    const linea = `${'dato '.repeat(20)}\n`;
+    for (const n of ['a', 'b', 'c']) write(root, `docs/${n}.md`, linea.repeat(6000));
+    write(root, 'src/z.js', `const ${'to' + 'ken'} = '${'super' + 'secretvalue'}';\n`);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'delta grande');
+    const r = check(root, '--base', 'HEAD~1', '--history', 'HEAD~1');
+    assert.equal(r.status, 1);
+    assert.doesNotMatch(r.output, /unable to collect/u);
+    assert.match(r.output, /src\/z\.js/u);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
