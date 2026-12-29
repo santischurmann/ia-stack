@@ -250,6 +250,9 @@ export function assertRuntime(project, target, runtime) {
   // llego a crear una carpeta vacia de mas en cada instalacion, y ninguna prueba lo veia:
   // miraban que estuviera lo esperado, no que no hubiera nada de mas.
   assertSkillDeClaude(project, target);
+  for (const dir of [join(project, '.claude', 'agents'), join(dirname(target), 'agents')]) {
+    assert.deepEqual(readdirSync(dir).sort(), ['ia-constructor.md', 'ia-investigador.md', 'ia-lector.md', 'ia-revisor.md'], `agentes livianos en ${dir}`);
+  }
   assert.equal(existsSync(join(runtime, 'scripts', 'verify-red-node.mjs')), true);
   assert.equal(existsSync(join(runtime, 'scripts', 'verify-scope-diff.mjs')), true, 'runtime needs the scope-vs-diff gate');
   assert.equal(existsSync(join(runtime, 'SECURITY.md')), true, 'runtime docs must carry the native security contract they reference');

@@ -13,7 +13,7 @@ import test from 'node:test';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const plano = (rel) => readFileSync(join(raiz, rel), 'utf8').replace(/\s+/gu, ' ');
-const RUTAS = '.gitignore AGENTS.md .agents/skills/ia-stack/SKILL.md .claude/skills/ia-stack/SKILL.md .ia-stack';
+const RUTAS = '.gitignore AGENTS.md .agents/skills/ia-stack/SKILL.md .claude/skills/ia-stack/SKILL.md .claude/agents/ia-*.md .ia-stack';
 
 test('R11-1: el commit del instalador lleva las mismas rutas del git add', () => {
   const t = plano('phases/00-arranque.md');

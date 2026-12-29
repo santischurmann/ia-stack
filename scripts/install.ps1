@@ -162,6 +162,17 @@ function Set-Sello([string]$Runtime) {
 
 Write-Host '=== IA Stack Installer ===' -ForegroundColor Cyan
 Write-Host "Source:  $PackageDir"
+# LOS SUBAGENTES LIVIANOS: ver el comentario equivalente en install.sh.
+function Install-Agentes([string]$Runtime, [string]$Destino) {
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Output 'aviso: agentes livianos no instalados (node no esta disponible)'; return }
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $salida = (& node "$Runtime\scripts\agentes.mjs" instalar $Destino 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  $codigo = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  if ($codigo -eq 0) { Write-Output $salida } else { Write-Output "aviso: agentes livianos no instalados ($salida)" }
+}
+
 if ($ProjectOnly) {
   Write-Host 'Skills:  (omitido: -ProjectOnly)'
   Write-Host 'Runtime: (omitido: -ProjectOnly)'
@@ -175,6 +186,7 @@ if ($ProjectOnly) {
   Copy-Item "$PackageDir\.agents\skills\ia-stack\SKILL.md" "$TargetDir\$SkillName\SKILL.md" -Force
   Copy-Runtime $RuntimeDir
   Set-Sello $RuntimeDir
+  Install-Agentes $RuntimeDir "$(Split-Path -Parent $TargetDir)\agents"
   Write-Host 'OK: skill, sub-skills, and self-contained runtime installed.' -ForegroundColor Green
 }
 
@@ -266,6 +278,7 @@ if ($ProjectDir) {
   # Despues de copiar y despues de ignorar el archivo: lo apartado cae donde git ya no mira.
   Move-Sobrantes "$StateDir\runtime" (Join-Path $archivoDir 'runtime')
   Set-Sello "$StateDir\runtime"
+  Install-Agentes "$StateDir\runtime" "$ProjectDir\.claude\agents"
   Write-Host "OK: project runtime -> $StateDir\runtime" -ForegroundColor Green
   # LA VENTANA DE CONTEXTO Y LOS TRES HOOKS: ver el comentario equivalente en install.sh.
   if (-not $SinVentana) {

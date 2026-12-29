@@ -116,6 +116,13 @@ apartar_sobrantes() {
   [ "$apartados" -eq 0 ] || echo "OK: $apartados archivo(s) de una instalacion anterior apartado(s), no borrados."
 }
 
+# LOS SUBAGENTES LIVIANOS (contracts/agentes.json): con pocas herramientas arrancan gastando una fraccion. El script
+# no pisa un archivo que escribio o edito una persona. Sin node se avisa y la instalacion sigue.
+instalar_agentes() {
+  if ! command -v node >/dev/null 2>&1; then echo "aviso: agentes livianos no instalados (node no esta disponible)"; return 0; fi
+  node "$1/scripts/agentes.mjs" instalar "$2" || echo "aviso: agentes livianos no instalados"
+}
+
 # EL SELLO: cuando y desde que se instalo este runtime. Sin el, un proyecto no tenia forma de saber
 # que su copia era vieja sin el checkout al lado -- y un proyecto real llevo dias con un runtime
 # anterior al  sin que nadie se enterara --. Un paquete sin git no tiene commit que nombrar,
@@ -151,6 +158,7 @@ else
   copy_runtime "$RUNTIME_DIR"
   sellar_runtime "$RUNTIME_DIR"
   chmod +x "$RUNTIME_DIR/scripts/"*.sh
+  instalar_agentes "$RUNTIME_DIR" "$(dirname "$TARGET_DIR")/agents"
   echo "OK: skill, sub-skills, and self-contained runtime installed."
 fi
 
@@ -261,6 +269,7 @@ if [ -n "$PROJECT_DIR" ]; then
   # asi que podar el runtime no ensucia el arbol del proyecto -- ni su `commit` con arbol limpio --.
   apartar_sobrantes "$STATE_DIR/runtime" "$ARCHIVO_DIR/runtime"
   sellar_runtime "$STATE_DIR/runtime"
+  instalar_agentes "$STATE_DIR/runtime" "$PROJECT_DIR/.claude/agents"
   echo "OK: project runtime -> $STATE_DIR/runtime"
   # LA VENTANA DE CONTEXTO Y LOS TRES HOOKS, con el ventana.mjs del runtime recien copiado. Va al final:
   # el runtime ya esta, asi que los hooks apuntan a archivos que existen. Si no se puede (sin node, o un
