@@ -349,3 +349,30 @@ test('Word: un cuadro de texto adentro de un párrafo no se come el resto', () =
   poner('cuadro.docx', zip({ 'word/document.xml': '<w:body><w:p><w:r><w:txbxContent><w:p><w:t>cuadro</w:t></w:p></w:txbxContent></w:r><mc:Fallback><w:p><w:t>cuadro</w:t></w:p></mc:Fallback><w:r><w:t>texto del párrafo</w:t></w:r></w:p></w:body>' }));
   assert.equal(correr('leer', 'cuadro.docx', '1-9').stdout, '1 texto del párrafo\n2 cuadro\n(termina ahí: tiene 2 párrafos)\n');
 });
+
+test('esquema: clases con sangría y métodos con parámetros en varias líneas o con paréntesis adentro', () => {
+  poner('src/largo.ts', ['namespace X {', '    public class Foo', '    {', '    }', '  interface Bar {', '}', 'class A {', '  constructor(', '    a,', '  ) {', '  }', '  on(cb: () => void) {', '  }', '  leer(a: number): Map<string, number> {', '  }',
+    '  llamar(', '    1,', '  );', '  otra(() => {', '  });', '  abierta(', ...Array(40).fill('    1,')].join('\n'));
+  assert.deepEqual(correr('esquema', 'src/largo.ts').stdout.trim().split('\n').slice(1).map((l) => Number(l.split(' ')[0])), [2, 5, 7, 8, 12, 14]);
+});
+
+test('un título de Word con « / » sale entero', () => {
+  poner('barra.docx', zip({ 'word/document.xml': '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:t>Costos / beneficios</w:t></w:p>' }));
+  assert.equal(correr('esquema', 'barra.docx').stdout, '1 párrafo\n1 Costos / beneficios\n');
+});
+
+test('un archivo que otro programa tiene tomado se cuenta y no frena la búsqueda', () => {
+  poner('src/tomado.txt', 'calcularTotal');
+  const traba = "import fs from 'node:fs'; import { syncBuiltinESMExports as s } from 'node:module'; const r = fs.readFileSync; fs.readFileSync = (p, ...a) => { if (String(p).endsWith('tomado.txt')) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); return r(p, ...a); }; s();";
+  const r = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(traba)}`, script, 'simbolo', 'calcularTotal'], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /carrito\.js/u);
+  assert.doesNotMatch(r.stdout, /tomado/u);
+});
+
+test('PDF: cuenta por el total declarado, y avisa si una parte no se pudo leer', () => {
+  poner('firmado.pdf', '%PDF-1.4\n<</Type /Pages /Kids [2 0 R] /Count 1>>\n<</Type /Page>>\n<</Count 1 /Type /Pages>>\n<</Type /Page>>');
+  assert.match(correr('esquema', 'firmado.pdf').stdout, /^1 página:/u);
+  poner('medio.pdf', '%PDF-1.5\n<</Type /Page>>\n<</Type /ObjStm>>\nstream\nroto\nendstream');
+  assert.match(correr('esquema', 'medio.pdf').stdout, /^al menos 1 página/u);
+});

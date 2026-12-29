@@ -14,7 +14,7 @@
 //
 // LIMITES HONESTOS. Reconoce definiciones por la forma de la línea (JS, TS, Python, Go, Rust, Java, C#, Kotlin y SQL), no compila: una
 // definición rara puede salir como uso o faltar en `esquema`. No
-// busca en lo que figura en «no abrir» ni en archivos de claves. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
+// busca en generados, de terceros, registros, binarios ni archivos de claves; en los de más de 100 KB sí. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,8 +31,22 @@ const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
 const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
 const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
+const TIPO_ADENTRO = new RegExp(`^\\s+${ANTES}(?:class|interface|enum|struct|trait|record)\\s+[\\p{L}_$][\\p{L}\\p{N}_$]*\\s*(?:[<({:]|extends\\b|implements\\b|$)`, 'u');
+const ABRE = /^\s+(?:(?:async|static|get|set)\s+)*(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*(?=\()/u;
 const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?`;
 const CON_TIPO = new RegExp(`^\\s+${MODIFICADO}[\\p{L}_$][\\p{L}\\p{N}_$]*(?:<[^>]*>)?\\s*\\(`, 'u');
+/** Un método cuyos parámetros traen paréntesis o siguen en otras líneas: `nombre(…) {`. */
+function metodoLargo(l, i) {
+  const m = ABRE.exec(l[i]);
+  if (!m) return false;
+  const t = l.slice(i, i + 30).join('\n').slice(m[0].length);
+  let abiertos = 0;
+  for (const x of t.matchAll(/[()]/gu)) {
+    abiertos += x[0] === '(' ? 1 : -1;
+    if (abiertos === 0) return /^\s*(?::[^{;\n]+)?\{/u.test(t.slice(x.index + 1));
+  }
+  return false;
+}
 const ENORME = 'más de 100 KB';
 const AVISO = Symbol('aviso');
 const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
@@ -77,7 +91,8 @@ function* lineas() {
   for (const { ruta, motivo, bytes } of archivos()) {
     if (motivo && motivo !== ENORME) continue; // enorme no se abre entero, pero buscar adentro no gasta
     if (bytes > 64 * 1024 * 1024) { ilegibles++; continue; }
-    const crudo = leerTexto(ruta);
+    let crudo;
+    try { crudo = leerTexto(ruta); } catch { ilegibles++; continue; } // tomado por otro programa o sin permiso
     if (crudo.includes('\0')) { ilegibles++; continue; }
     const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
     for (const [i, l] of t.split(/\r?\n/u).entries()) yield { ruta, n: i + 1, l };
@@ -186,12 +201,15 @@ function office(ruta, tipo) {
 function paginas(ruta) {
   const b = readFileSync(ruta);
   let t = b.toString('latin1');
+  let faltan = false;
   for (const x of t.matchAll(/\/ObjStm[\s\S]*?stream\r?\n([\s\S]*?)\r?\nendstream/gu)) {
-    try { t += inflateSync(Buffer.from(x[1], 'latin1')).toString('latin1'); } catch { /* cifrado o dañado: no suma páginas */ }
+    try { t += inflateSync(Buffer.from(x[1], 'latin1')).toString('latin1'); } catch { faltan = true; /* cifrado o dañado: no suma páginas */ }
   }
-  const n = (t.match(/\/Type\s*\/Page(?![a-z])/gu) ?? []).length;
+  // Un PDF firmado guarda también versiones viejas de cada página: vale el total que declara, si lo declara.
+  const total = Math.max(0, ...[...t.matchAll(/\/Type\s*\/Pages[^>]*?\/Count\s+(\d+)|\/Count\s+(\d+)[^<>]*?\/Type\s*\/Pages/gu)].map((x) => Number(x[1] ?? x[2])));
+  const n = total || (t.match(/\/Type\s*\/Page(?![a-z])/gu) ?? []).length;
   if (n === 0) throw falla(`${ruta}: no se pudo contar las páginas (cifrado o dañado)`);
-  return `${plural(n, 'página')}: pedí sólo las que necesites`;
+  return `${faltan && !total ? 'al menos ' : ''}${plural(n, 'página')}: pedí sólo las que necesites`;
 }
 
 function claves(v, ruta = '', nivel = 0) {
@@ -207,7 +225,7 @@ function esquema([ruta]) {
   if (tipo === 'pdf') return paginas(ruta);
   if (tipo && tipo !== 'json') {
     const { unidad, partes } = office(ruta, tipo);
-    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
+    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(tipo === 'pptx' ? p.t.split(' / ')[0] : p.t).slice(0, ANCHO)}`] : []))].join('\n');
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
@@ -216,10 +234,10 @@ function esquema([ruta]) {
   const l = t.trimEnd().split(/\r?\n/u);
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';
   const md = /\.(?:md|mdx|markdown)$/iu.test(ruta);
-  const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO];
+  const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO, TIPO_ADENTRO];
   let cerca = false;
-  const cuenta = (x) => { if (md && /^\s*(?:```|~~~)/u.test(x)) cerca = !cerca; return !cerca && es.some((re) => re.test(x)); };
-  const s = l.flatMap((x, i) => (cuenta(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []));
+  const cuenta = (x, i) => { if (md && /^\s*(?:```|~~~)/u.test(x)) cerca = !cerca; return !cerca && (es.some((re) => re.test(x)) || (!md && metodoLargo(l, i))); };
+  const s = l.flatMap((x, i) => (cuenta(x, i) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []));
   return [plural(l.length, 'línea'), ...(s.length > 0 ? s : [nada])].join('\n');
 }
 

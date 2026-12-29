@@ -356,3 +356,13 @@ test('chocar con una tarea en curso no promete otra ola; revisar explica qué ha
   assert.ok(r.ayuda.some((a) => /sin_revisar/u.test(a)));
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'control.md'), 'utf8'), /lote-<n>\.diff/u);
 }));
+
+test('una falla demasiado larga se explica como tal', () => proyecto([tarea('A')], (p) => {
+  p.poner('.ia-stack/enjambre/larga.md', 'x'.repeat(20000)); p.poner('.ia-stack/enjambre/.gitignore', '*\n');
+  const c = p.plan('construir', ...PROBAR, '--falla', 'A:medio:.ia-stack/enjambre/larga.md');
+  assert.match(motivo(c, 'A'), /el archivo de --falla es muy largo/u);
+}));
+
+test('dos migraciones no van juntas aunque una ya esté en curso', () => proyecto([
+  tarea('A', { status: 'in_progress', files_to_create: ['migrations/004_a.sql'] }), tarea('B', { files_to_create: ['migrations/004_b.sql'] }),
+], (p) => assert.match(motivo(p.plan('construir', ...PROBAR), 'B'), /dependencias o migraciones, como A.*cerrala primero/u)));

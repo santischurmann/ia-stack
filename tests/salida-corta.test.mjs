@@ -250,3 +250,10 @@ test('una prueba que pasa no es un error aunque su nombre lo diga', () => {
 test('hablar de tokens o leer una variable no es una clave', () => {
   for (const t of ['Ahorro de tokens: evitar releer', 'apiKey: env.OPENAI_API_KEY,', 'password: credentials.password,']) assert.equal(tapar(t), t);
 });
+
+test('tapa claves con espacio en el nombre, en español o con prefijo, y también después de «invalid token»', () => {
+  const v = `${'a8f3'}${'c9d2'}e1b4`;
+  for (const t of [`S3 Secret Key: ${v}`, `API key: ${v}`, `Private Key: ${v}`, `DB_PWD=${v}`, `MYSQL_PWD=${v}`, `ENCRYPTION_KEY=${v}`, `signing-key: ${v}`, `Contraseña: ${v}`, `contrasena=${v}`,
+    `Error: invalid token: ${v}`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['Unexpected token: src/archivo.js:10:5', 'Error: missing token: revisar', 'lista.map((token) => token.value);', 'const token = accessToken;', 'OLDPWD=/srv/app/web']) assert.equal(tapar(t), t);
+});

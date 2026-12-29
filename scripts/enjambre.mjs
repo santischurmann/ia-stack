@@ -112,15 +112,18 @@ function elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug,
   if (ocupado) return `comparte archivos con ${ocupado.t.id}, que está en curso o sin integrar: cerrala primero`;
   const choca = elegidas.find(comparte);
   if (choca) return `comparte archivos con ${choca.t.id}: próxima ola`;
-  const comun = [...planned].some((p) => COMPARTIDOS.test(p)) && elegidas.find((e) => [...e.planned].some((p) => COMPARTIDOS.test(p)));
-  if (comun) return `también toca dependencias o migraciones, como ${comun.t.id}: próxima ola`;
+  const comun = (lista) => [...planned].some((p) => COMPARTIDOS.test(p)) && lista.find((e) => e.t.id !== t.id && [...e.planned].some((p) => COMPARTIDOS.test(p)));
+  const abierta = comun(ocupados);
+  if (abierta) return `también toca dependencias o migraciones, como ${abierta.t.id}, que está en curso o sin integrar: cerrala primero`;
+  const junta = comun(elegidas);
+  if (junta) return `también toca dependencias o migraciones, como ${junta.t.id}: próxima ola`;
   if (elegidas.length >= Number(o.max)) return 'no entra en esta: próxima ola';
   const previa = fallas.get(t.id);
   const nivel = nivelDe(t, previa);
   const rama = `enjambre/${sello}-${t.id}`;
   const texto = encargoDe({ t, i: elegidas.length, nivel, rama, base, slug, o, previa });
   const cabe = checkBrief(texto);
-  if (!cabe.ok) return cabe.reason;
+  if (!cabe.ok) return previa && checkBrief(encargoDe({ t, i: 0, nivel, rama, base, slug, o })).ok ? `el archivo de --falla es muy largo (${cabe.reason}): dejá qué falló, archivo:línea y lo ya probado` : cabe.reason;
   elegidas.push({ t, planned, nivel, rama, texto });
   return null;
 }
@@ -179,7 +182,7 @@ function construir(o) {
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
     al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
-    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
+    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
 }
 
 /** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */
