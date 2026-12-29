@@ -6,7 +6,7 @@
 // dos funciones para otros scripts: si un esfuerzo está permitido y si el gasto va al ritmo.
 //
 // LIMITE HONESTO. Son palabras clave, no un modelo: una tarea de riesgo descrita sin ninguna de las
-// palabras del piso puede salir como patrón conocido, o como mecánica si empieza leyendo. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
+// palabras del piso puede salir como patrón conocido, nunca como mecánica salvo que sólo hable de leer. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
 // ante duda el orquestador decide hacia arriba. `antes` es el script que conviene probar sin IA, o null. Uso: node scripts/clasificar-tarea.mjs "<tarea>"
 
 import { readFileSync } from 'node:fs';
@@ -22,9 +22,12 @@ const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.
 const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columna|tabla)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
 const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
-const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
-// Un segundo verbo (infinitivo o imperativo, con o sin pronombre) que no sea de lectura: la tarea ya no es sólo mirar.
-const OTRO_VERBO = /(?:(?<!\p{L})(?:y|e|luego|después|para)\s+|[,;.:]\s+)(?!(?:le|resum|busc|encontr|list|cont|mostr|ver|dec|inform|report|explic|coment|orden)\p{L}*(?!\p{L}))\p{L}*(?:ar|er|ir|á|é|í|[aeií](?:r)?l[oae]s?)(?!\p{L})/iu;
+const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
+// Lista cerrada: después de un enlace (y, una coma, `&&`…) sólo puede venir otra lectura o algo que se lee. Lo que no se reconoce no es mecánica.
+const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,;.:]\s+|\s*(?:&&|\|)\s*)(?!`
+  + String.raw`(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|dime|ver|inform|report|explic|coment)(?:[aeiáéí]r?)?(?:me|nos)?(?:l[oae]s?)?(?!\p{L})`
+  + String.raw`|(?:y|e|o|luego|después|para|el|la|los|las|un|una|unos|unas|su|sus|de|del|en|con|sin|qué|que|cuál|cuáles|cuántos|cuántas|cómo|dónde|quién)(?!\p{L})`
+  + String.raw`|["'«\x60]|[^\s]*[\d/\\]|[^\s]+\.\w)\S`, 'iu');
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})bugs?(?!\p{L})/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
@@ -37,7 +40,7 @@ export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
   if (porRiesgo || ALTO.test(texto)) clase = 'alto_requisito';
-  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto) && !OTRO_VERBO.test(texto)) clase = 'mecanica';
+  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto) && !OTRA_COSA.test(texto)) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];
   const antes = ANTES.find(([re]) => re.test(texto))?.[1] ?? null;

@@ -233,7 +233,7 @@ test('construir: lo que no cabe no ocupa el lugar de otra, y dos ids iguales sal
   assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['B']);
   assert.match(motivo(r, 'A'), /tokens/u);
   assert.match(motivo(r, 'b'), /mismo nombre que B/u);
-  assert.ok(r.al_final.some((x) => /otra ola/u.test(x)));
+  assert.ok(r.siguiente !== null);
   assert.match(r.ayuda.join('\n'), /git worktree list[\s\S]*git merge --abort[\s\S]*git revert -m 1 --no-edit HEAD/u);
 }));
 
@@ -273,7 +273,7 @@ test('revisar: todo privado no se informa como «sin cambios», y --hasta no dej
 test('construir: avisa que sigue otra ola con el comando exacto, sin las fallas ya usadas', () => proyecto([tarea('T1'), tarea('T2', { depends_on: ['T1'] }), tarea('T3', { status: 'in_progress' })], (p) => {
   p.poner('.ia-stack/enjambre/.gitignore', '*\n'); p.poner('.ia-stack/enjambre/f.log', 'rompe');
   const r = p.plan('construir', ...PROBAR, '--falla', 'T1:medio:.ia-stack/enjambre/f.log', '--max', '2');
-  const sigue = r.al_final.at(-1);
+  const sigue = r.siguiente;
   assert.match(sigue, /enjambre\.mjs construir --probar 'node --test' --max 2/u);
   assert.doesNotMatch(sigue, /--falla/u);
   assert.match(motivo(r, 'T3'), /in_progress/u);
@@ -325,4 +325,21 @@ test('la ayuda dice qué integrar según el estado, y las líneas largas sólo d
   const r = p.plan('revisar', '--base', base);
   assert.ok(r.siguiente);
   assert.ok(!r.ayuda.some((a) => a.startsWith('z.txt')));
+}));
+
+test('cada tarea dice con qué nivel corrió, y la ola siguiente va en su propio campo', () => proyecto([tarea('A'), tarea('B', { depends_on: ['A'] })], (p) => {
+  const r = p.plan('construir', ...PROBAR);
+  assert.deepEqual(r.integrar.map((i) => i.nivel), ['medio']);
+  assert.match(r.siguiente, /enjambre\.mjs construir/u);
+  assert.ok(!r.al_final.some((x) => / construir /u.test(x)), 'al_final no replanifica');
+  assert.ok(r.ayuda.some((a) => /sin_respuesta.*la misma --falla/u.test(a)));
+}));
+
+test('revisar: un archivo que pasó a ser carpeta no mete lo privado de adentro', () => proyecto([tarea('A')], (p) => {
+  p.poner('config', 'viejo\n'); p.git('add', '-A'); p.git('commit', '-qm', 'uno');
+  const base = p.git('rev-parse', 'HEAD');
+  p.git('rm', '-q', 'config'); p.poner('config/.env', 'VALOR=zzPrivado\n'); p.poner('config/a.js', 'const a = 1;\n'); p.git('add', '-A', '-f'); p.git('commit', '-qm', 'dos');
+  const r = p.plan('revisar', '--base', base);
+  assert.match(motivo(r, 'config'), /pasó de archivo a carpeta/u);
+  assert.doesNotMatch(readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /zzPrivado/u);
 }));

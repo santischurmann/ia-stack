@@ -229,3 +229,12 @@ test('tapa contraseñas de variables cortas y de opciones, y deja el código nor
   for (const t of [`SMTP_PASS=${v}`, `DB_PASS=${v}`, `Server=x;Pwd=${v};`, `passphrase: ${v}`, `mysql --password ${v}`, `cli --token "${v}"`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['const token = session.accessToken;', 'password: body.password,', 'PWD=/srv/app/web', 'tests_passed: 200123', 'usá --token <tu-token>']) assert.equal(tapar(t), t);
 });
+
+test('el nombre de un error no es una clave, y una clave por defecto en el código sí', () => {
+  const v = `super${'secreto'}123`;
+  assert.equal(tapar('JsonWebTokenError: invalid signature'), 'JsonWebTokenError: invalid signature');
+  for (const t of [`const secret = process.env.JWT_SECRET || '${v}'`, `SECRET = os.environ.get("SECRET_KEY", "${v}")`, `clave = os.getenv('DB_PASS', '${v}')`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ["const modo = process.env.NODE_ENV || 'development'", 'const token = response.data.token;', 'maxTokens: options.maxTokens,', 'const tokens = texto.length / 4;', 'token: Promise<string>;']) assert.equal(tapar(t), t);
+});
+
+test('un comando que no imprime nada lo dice', () => enCarpeta((d) => assert.equal(correr(d, '--', process.execPath, '-e', '0').stdout, 'salida 0 · sin salida\n')));

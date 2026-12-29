@@ -1,7 +1,7 @@
 // mapa: encontrar sin leer. Consulta en vivo lo que git sigue o seguiría; ningún índice que envejezca.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -301,4 +301,31 @@ test('credentials.ts es código; credentials.json no se abre; lo que no existe s
   assert.match(correr('esquema', 'src').stderr, /no se pudo leer/u);
   const fuera = mkdtempSync(join(tmpdir(), 'mapa-fuera-'));
   try { assert.match(spawnSync(process.execPath, [script, 'esquema', 'nada.js'], { cwd: fuera, encoding: 'utf8' }).stderr, /no existe/u); } finally { rmSync(fuera, { recursive: true, force: true }); }
+});
+
+test('reconoce funciones flecha anidadas y clases con modificadores, y no toma un uso por definición', () => {
+  poner('src/Boton.jsx', 'export function Boton() {\n  const alTocar = async () => {\n  };\n  setTimeout(function () {\n  });\n}\n');
+  assert.match(correr('esquema', 'src/Boton.jsx').stdout, /2 {3}const alTocar/u);
+  assert.doesNotMatch(correr('esquema', 'src/Boton.jsx').stdout, /setTimeout/u);
+  poner('src/D.cs', 'public partial class Dueño\n{\n}\npublic record Ficha(int a);\n');
+  poner('src/k.kt', 'data class Usuaria(val a: Int)\n');
+  poner('src/v.go', 'if esValido(x) {\n}\nfunc esValido(x int) bool {\n}\n');
+  for (const [n, d1] of [['Dueño', 'src/D.cs:1'], ['Ficha', 'src/D.cs:4'], ['Usuaria', 'src/k.kt:1'], ['esValido', 'src/v.go:3']]) assert.ok(correr('simbolo', n).stdout.startsWith(`${d1} define`), n);
+});
+
+test('Word sin estilos de título lo dice, y un archivo enorme se cuenta en vez de cortar la búsqueda', () => {
+  poner('plano.docx', zip({ 'word/document.xml': '<w:p><w:t>hola</w:t></w:p>' }));
+  assert.match(correr('esquema', 'plano.docx').stdout, /sin títulos/u);
+  poner('gigante.csv', ''); truncateSync(join(d, 'gigante.csv'), 65 * 1024 * 1024);
+  const r = correr('texto', 'zzNoEstá');
+  assert.equal(r.status, 0, r.stderr);
+  rmSync(join(d, 'gigante.csv'));
+});
+
+test('si hay dos archivos con la misma ruta relativa, dice cuál abrió', () => {
+  poner('LEEME.md', '# Raíz\n'); poner('web/LEEME.md', '# Web\n');
+  const r = spawnSync(process.execPath, [script, 'esquema', 'LEEME.md'], { cwd: join(d, 'web'), encoding: 'utf8' });
+  assert.match(r.stdout, /# Web/u);
+  assert.match(r.stderr, /hay otro.*raíz/u);
+  assert.equal(correr('esquema', 'LEEME.md').stderr, '');
 });

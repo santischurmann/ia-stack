@@ -9,19 +9,19 @@
 //
 // LIMITE HONESTO. Que no falte ningún dato no prueba que el sentido sea el mismo: la persona mira el diff antes de aplicar.
 // Exit: 0 · 1 se perdió algo, no quedó más corto o no se pudo leer · 2 uso.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { PRIVADO } from './mapa.mjs';
+import { PRIVADO, leerTexto } from './mapa.mjs';
 import { tapar } from './salida-corta.mjs';
 
 const NEGACION = /(?<![\p{L}\p{N}])(?:no|nunca|jamás|ni|sin|ning[uú]n[ao]?s?|nadie|nada|tampoco|evit(?:ar|as|ás|a|á|es|en|e|ando)|salvo|excepto|sólo|solo|prohibido|not|never|only|except|without|avoid|cannot|\w+n['’]t)(?![\p{L}\p{N}])/giu;
 const CERCA = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gmu;
 const PROTEGIDO = /^.*simplify-ignore-start[\s\S]*?simplify-ignore-end.*$/gmu;
 const PARTES = [
-  ['título', /^#{1,6} .+$/gmu],
+  ['título', /^#{1,6} .+?(?=[ \t]*$)/gmu],
   ['código', /`[^`\n]+`/gu],
   ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:]/gu],
-  ['ruta', /(?<![\w/:.\\])(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\w.@~-]+[\\/])+(?:[\w.-]*\w)?/gu],
+  ['ruta', /(?<![\w/:.\\])(?!(?:y\/o|and\/or)(?![\w/]))(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\w.@~-]+[\\/])+(?:[\w.-]*\w)?/gu],
   ['archivo', /(?<![\w./\\@-])[\w-]+\.(?:mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
   ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,2}|[A-Z][a-z]\w+)(?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
@@ -69,7 +69,7 @@ export function main([orden, original, comprimido, ...resto]) {
   const privado = [original, comprimido].find((f) => PRIVADO.test(f.replaceAll('\\', '/')));
   if (privado) { console.error(`${privado} parece guardar claves: no se lee`); return 1; }
   let o; let c;
-  try { [o, c] = [original, comprimido].map((f) => readFileSync(f, 'utf8').replace(/^\uFEFF/u, '')); } catch (e) { console.error(`no se pudo leer: ${e.message}`); return 1; }
+  try { [o, c] = [original, comprimido].map((f) => leerTexto(f)); } catch (e) { console.error(`no se pudo leer: ${e.message}`); return 1; }
   const crlf = o.includes('\r\n');
   [o, c] = [o, c].map((t) => t.replaceAll('\r\n', '\n'));
   const faltan = perdidas(o, c);

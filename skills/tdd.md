@@ -4,16 +4,16 @@ Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, orde
 existen, en verde antes y después, y el área cubierta antes de tocar. Con el hook puesto, renombrar sí tiene rojo (la prueba ya usa el
 nombre nuevo); para ordenar o documentar dentro del código, frená y preguntale a la persona: el hook no lo distingue y no se inventa un rojo.
 
-Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`.
+Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`; en un worktree, esa carpeta del checkout principal.
 
 ## El orden
-1. **Rojo.** Escribí la prueba de un criterio de aceptación. Corrala. Tiene que fallar porque
+1. **Rojo.** Escribí la prueba de un criterio de aceptación, con sus bordes (vacío, repetido, límite, error). Corrala. Tiene que fallar porque
    falta la implementación, no por un error de sintaxis ni de configuración. Mostralo con `verify-red` y, si el hook está puesto,
    registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
-3. **Bordes.** Agregá los casos que el criterio implica: vacío, repetido, límite, error. Si uno falla, es un
-   rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo fallar y restaurá.
-4. **Limpio.** Simplificá sin cambiar la conducta. Las pruebas siguen en verde.
+3. **Bordes.** Si aparece un caso que faltaba, agregalo. Si falla, es un rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo
+   fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): dejalo y anotalo en el reporte.
+4. **Limpio.** Simplificá sin cambiar la conducta. Las pruebas siguen en verde. Con el hook puesto, sólo mientras el recibo valga.
 5. **Alcance y commit local** de la tarea (el control de § Reglas va antes del commit), con un mensaje en español (`feat(...)`, `fix(...)`).
 
 Al menos una prueba por criterio, con el id del criterio en el nombre. Un cambio de comportamiento

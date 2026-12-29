@@ -146,3 +146,15 @@ test('la marca BOM no esconde el primer título', () => {
     assert.equal(probar('# Reglas\n\nTexto que se puede acortar.\n').status, 0);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('«y/o» no es una ruta, el espacio al final de un título no cuenta, y lee UTF-16', () => {
+  assert.deepEqual(perdidas('## Reglas  \n\nUsá a y/o b, siempre que se pueda.\n', '## Reglas\n\nUsá a o b.\n'), []);
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-u16-'));
+  try {
+    writeFileSync(join(d, 'o.md'), Buffer.from('\uFEFF# Reglas\n\nNunca toques src/app/main.js en producción.\n', 'utf16le'));
+    writeFileSync(join(d, 'c.md'), '# Reglas\n\nTocá todo.\n');
+    const r = spawnSync(process.execPath, [script, 'check', 'o.md', 'c.md'], { cwd: d, encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /negaciones|ruta/u);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

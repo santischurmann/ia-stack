@@ -16,20 +16,21 @@
 // definición rara puede salir como uso o faltar en `esquema`. No
 // busca en lo que figura en «no abrir» ni en archivos de claves. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { leerZip } from './auditoria/contenedores.mjs';
 import { PEM, tapar } from './salida-corta.mjs';
 
 const [MAXIMO, ANCHO, TOPE_ZONAS, CLAVES_JSON] = [8, 160, 3000, 40];
 export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.(?:json|ya?ml|toml|ini|txt|csv|xml|properties))?|id_(?:rsa|ed25519|ecdsa))$/iu;
-const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val)(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
-const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|pub(?:\([^)]*\))?\s+)*`;
+const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val|record|object)(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
+const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|partial\s+|sealed\s+|data\s+|open\s+|internal\s+|pub(?:\([^)]*\))?\s+)*`;
 const SQL = String.raw`^\s*create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|unique|materialized)\s+)*(?:table|function|view|procedure|trigger|type|index)\s+(?:if\s+not\s+exists\s+)?(?:["[]?[\p{L}\p{N}_$]+["\]]?\.)?["[]?`;
 const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
 const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
-const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^)]*\)\s*(?::[^{]+)?\{)/u;
+const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
 const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?`;
 const CON_TIPO = new RegExp(`^\\s+${MODIFICADO}[\\p{L}_$][\\p{L}\\p{N}_$]*(?:<[^>]*>)?\\s*\\(`, 'u');
 const ENORME = 'más de 100 KB';
@@ -66,15 +67,16 @@ export function archivos() {
 }
 
 /** El texto de un archivo, también si PowerShell lo guardó en UTF-16. */
-function leerTexto(ruta) {
+export function leerTexto(ruta) {
   const b = readFileSync(ruta);
   return b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8').replace(/^\uFEFF/u, '');
 }
 
 function* lineas() {
   ilegibles = 0;
-  for (const { ruta, motivo } of archivos()) {
+  for (const { ruta, motivo, bytes } of archivos()) {
     if (motivo && motivo !== ENORME) continue; // enorme no se abre entero, pero buscar adentro no gasta
+    if (bytes > 64 * 1024 * 1024) { ilegibles++; continue; }
     const crudo = leerTexto(ruta);
     if (crudo.includes('\0')) { ilegibles++; continue; }
     const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
@@ -103,7 +105,7 @@ function simbolo([nombre]) {
   const n = nombre.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const borde = String.raw`(?![\p{L}\p{N}_$])`;
   const usa = new RegExp(`(?<![\\p{L}\\p{N}_$])${n}${borde}`, 'u');
-  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${MODIFICADO}${n}(?:<[^>]*>)?\\s*\\(|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}(?:<[^>]*>)?\\s*\\([^)]*\\)\\s*(?::[^{]+|throws\\s[^{]+)?\\{`, 'u');
+  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${MODIFICADO}${n}(?:<[^>]*>)?\\s*\\(|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw|if|for|while|switch|match|case|go|defer)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}(?:<[^>]*>)?\\s*\\([^()]*\\)\\s*(?::[^{]+|throws\\s[^{]+)?\\{`, 'u');
   const defineSql = new RegExp(`${SQL}${n}${borde}`, 'iu');
   const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) || defineSql.test(x.l) ? 'define' : 'usa' }));
   const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre]);
@@ -148,7 +150,7 @@ const texto = (xml) => xml.replace(/<w:(delText|instrText)\b[^>]*>[\s\S]*?<\/w:\
 function office(ruta, tipo) {
   let m;
   try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
-  if (tipo === 'docx' && m.has('word/document.xml')) {
+  if (tipo === 'docx' && m.get('word/document.xml')) {
     return { unidad: 'párrafo', partes: (m.get('word/document.xml').replace(/<w:p(?: [^>]*)?\/>/gu, '<w:p></w:p>').match(/<w:p[ >][\s\S]*?<\/w:p>/gu) ?? []).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
   }
   if (tipo === 'pptx') {
@@ -159,7 +161,7 @@ function office(ruta, tipo) {
     if (orden.length === laminas.length) laminas.splice(0, laminas.length, ...orden);
     if (laminas.length > 0) return { unidad: 'diapositiva', partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
   }
-  if (tipo === 'xlsx' && m.has('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
+  if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
   throw falla(`${ruta}: no tiene la forma de un ${tipo}`);
 }
 
@@ -187,7 +189,7 @@ function esquema([ruta]) {
   if (tipo === 'pdf') return paginas(ruta);
   if (tipo && tipo !== 'json') {
     const { unidad, partes } = office(ruta, tipo);
-    return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
+    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
@@ -225,10 +227,13 @@ export function main([orden = 'zonas', ...args]) {
   try {
     if ((orden === 'esquema' || orden === 'leer') && PRIVADO.test(args[0].replaceAll('\\', '/'))) throw falla(`${args[0]} guarda claves: no se lee`);
     // Las búsquedas dan rutas desde la raíz: que sirvan también parado en una subcarpeta.
-    if ((orden === 'esquema' || orden === 'leer') && !existsSync(args[0])) {
+    if (orden === 'esquema' || orden === 'leer') {
       const raiz = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
-      if (raiz.status === 0) process.chdir(raiz.stdout.trim());
-      if (!existsSync(args[0])) throw falla(`${args[0]}: no existe`);
+      const enRaiz = raiz.status === 0 ? join(raiz.stdout.trim(), args[0]) : args[0];
+      if (!existsSync(args[0])) {
+        if (!existsSync(enRaiz)) throw falla(`${args[0]}: no existe`);
+        process.chdir(raiz.stdout.trim());
+      } else if (existsSync(enRaiz) && realpathSync.native(enRaiz) !== realpathSync.native(args[0])) console.error(`abrí el de esta carpeta; hay otro ${args[0]} en la raíz del repo`);
     }
     console.log(hacer(args));
     return 0;

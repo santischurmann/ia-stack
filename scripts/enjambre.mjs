@@ -171,13 +171,12 @@ function construir(o) {
   const va = (id) => elegidas.some((e) => e.t.id === id);
   const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || plan.tasks.find((x) => x.id === a.id).depends_on?.some(va));
   const repetir = node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
-  const integrar = elegidas.map(({ t, rama }) => ({ id: t.id, rama, comandos: [`s=$(git -C '<wt>' status --porcelain) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
+  const integrar = elegidas.map(({ t, rama, nivel }) => ({ id: t.id, nivel, rama, comandos: [`s=$(git -C '<wt>' status --porcelain) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
     "cd '<wt>'", node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`),
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
-    al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas",
-      ...(otraOla ? [`quedaron tareas para otra ola; mirá el cupo y corré: ${repetir}`] : [])],
-    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea; sin_respuesta no: esa se repite sin --falla', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir`, 'si el merge choca: git merge --abort; es una falla de esa tarea', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: null };
+    al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
+    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
 }
 
 /** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */
@@ -204,6 +203,8 @@ function revisar(o) {
   for (const ruta of rutas) {
     const motivo = PRIVADO.test(ruta) ? 'guarda claves: no se lee' : noAbrir(ruta, 0);
     if (motivo) { afuera.push({ id: ruta, motivo }); continue; }
+    // Con la ruta vieja git traería también lo de adentro, que pasa por el filtro archivo por archivo.
+    if (rutas.some((r) => r.startsWith(`${ruta}/`))) { afuera.push({ id: ruta, motivo: 'pasó de archivo a carpeta: su borrado no se revisó' }); continue; }
     // Una ruta por vez: git puede dar dos bloques para un archivo que cambió de tipo, y emparejar por posición mezclaría nombres.
     const diff = tapar(git(raiz, '--literal-pathspecs', 'diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', base, hasta, '--', ruta));
     if (diff === '') { afuera.push({ id: ruta, motivo: 'git no devolvió su diff: no se revisó' }); continue; }
@@ -248,7 +249,7 @@ function leerOpciones([orden, ...resto]) {
 
 export function main(argv) {
   const pedido = leerOpciones(argv);
-  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]... | revisar --base <ref|todo> [--hasta <sha>] [--desde <lote>]'); return 2; }
+  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<barato|medio|fuerte>:<archivo>]... | revisar --base <ref|todo> [--hasta <sha>] [--desde <lote>]'); return 2; }
   try { imprimir(pedido[0](pedido[1])); return 0; } catch (e) { console.error(`FRENADO: ${e.message}`); return 1; }
 }
 

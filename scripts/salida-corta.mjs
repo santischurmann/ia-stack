@@ -30,15 +30,17 @@ const CLAVES = [
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
+  // El valor por defecto de una variable de entorno que guarda una clave.
+  [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio, `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
 const CON_NOMBRE = /((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|passphrase|_pass(?![a-z])|\bpwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|private[_-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
-const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$))/u;
+const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$))/u;
 const taparConNombre = (t) => t.replace(CON_NOMBRE, (todo, antes, cola, comilla, dentro, suelto, pos) => {
   const valor = dentro ?? suelto;
-  if (valor.length < 6 || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
+  if (valor.length < 6 || /(?:Error|Exception)$/u.test(cola) || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
   return `${antes}${comilla ?? ''}${T}`;
 });
 const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|exceptions?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
@@ -135,9 +137,9 @@ export function main(argv, { lanzar = spawnSync, escribir = (s) => process.stdou
   const texto = tapar(`${a}${a && !a.endsWith('\n') ? '\n' : ''}${b}`);
   const s = resumir(texto, tope, r.status !== 0);
   const donde = () => { try { return `${r.error?.code === 'ENOBUFS' ? 'incompleta, pasó los 256 MB,' : 'completa'} en ${guardar(texto, comando)}`; } catch (e) { return `no se pudo guardar la completa (${e.code})`; } };
-  const cabeza = `${r.status === null ? `cortado por ${r.signal}` : `salida ${r.status}`} · ${s.total} ${s.total === 1 ? 'línea' : 'líneas'}`;
+  const cabeza = `${r.status === null ? `cortado por ${r.signal}` : `salida ${r.status}`} · ${texto.trim() === '' ? 'sin salida' : `${s.total} ${s.total === 1 ? 'línea' : 'líneas'}`}`;
   const entera = s.total <= CORTA && texto.length <= tope;
-  escribir(`${cabeza}${entera ? '' : ` · ${donde()}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto}\n`);
+  escribir(`${cabeza}${entera ? '' : ` · ${donde()}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto && `${s.texto}\n`}`);
   return r.status ?? 1;
 }
 

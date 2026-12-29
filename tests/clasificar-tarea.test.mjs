@@ -166,3 +166,9 @@ test('un segundo verbo que no sea de lectura saca a la tarea de mecánica, sin d
     'renombrar la columna email de la tabla usuarios']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['Leer el README y resumirlo', 'Buscar los usos y listarlos', 'Contar los archivos y mostrarlos', 'Leer el contrato y el plan']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('mecánica es sólo leer: después de un enlace vale otra lectura o lo leído, y nada más', () => {
+  for (const t of ['leé los requisitos y armame la pantalla de inicio', 'leé la lista y borrame los archivos viejos', 'leé ESTADO.md y continuá con la fase 3', 'leé el issue 42 y haceme el fix', 'leé el plan, levantá el server',
+    'git commit --amend', 'git status && git checkout -- .', 'Leer el README; pulir la portada', 'leé el módulo para dejarlo más prolijo', 'leé la guía. Traducila']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['leé src/a.js y src/b.js, y decime qué hacen', 'Buscá los usos, contalos y mostrame la lista', 'leé `a.md` y `b.md`', 'Leer el README para ver los requisitos', 'leé la guía y explicame los pasos']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});
