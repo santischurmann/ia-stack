@@ -59,7 +59,7 @@ const abrirComo = (ruta, bytes) => abrir({ ruta, bytes }, reconocer(bytes));
 test('reconoce formatos por contenido y avisa cuando la extensión miente', () => {
   const pe = Buffer.alloc(80); pe.write('MZ'); pe.writeUInt32LE(70, 60); pe.write('PE', 70);
   assert.equal(reconocer(pe).clase, 'ejecutable');
-  for (const [hex, clase] of [['7f454c46', 'ejecutable'], ['feedface', 'ejecutable'], ['cafebabe', 'ejecutable'], ['0061736d', 'ejecutable'], ['504b0304', 'zip'], ['1f8b0800', 'gzip'], ['425a6839', 'cerrado'], ['fd377a58', 'cerrado'], ['377abcaf', 'cerrado'], ['52617221', 'cerrado'], ['28b52ffd', 'cerrado'], ['d0cf11e0', 'ole'], ['89504e47', 'imagen'], ['ffd8ffe0', 'imagen'], ['47494638', 'imagen']]) assert.equal(reconocer(Buffer.from(hex, 'hex')).clase, clase, hex);
+  for (const [hex, clase] of [['7f454c46', 'ejecutable'], ['feedface', 'ejecutable'], ['cafebabe', 'ejecutable'], ['0061736d', 'ejecutable'], ['504b0304', 'zip'], ['1f8b0800', 'gzip'], ['425a6839', 'bzip2'], ['fd377a58', 'xz'], ['377abcaf', '7z'], ['52617221', 'cerrado'], ['28b52ffd', 'zstd'], ['d0cf11e0', 'ole'], ['89504e47', 'imagen'], ['ffd8ffe0', 'imagen'], ['47494638', 'imagen']]) assert.equal(reconocer(Buffer.from(hex, 'hex')).clase, clase, hex);
   assert.equal(reconocer(Buffer.from('hola que tal')), null);
   assert.equal(reconocer(Buffer.from('a')), null);
   assert.equal(disfrazado('logo.png', { clase: 'ejecutable' }), true);
@@ -67,7 +67,7 @@ test('reconoce formatos por contenido y avisa cuando la extensión miente', () =
 });
 
 test('ZIP: lee, marca rutas que escapan, enlaces, cifrado, nombres dobles y compresión rara', () => {
-  const r = abrirComo('p.zip', zip([{ n: 'a.txt', d: 'hola' }, { n: 'b.txt', d: 'x', metodo: 0 }, { n: '../fuera.sh', d: 'x' }, { n: 'l', d: '/etc', enlace: true }, { n: 'c', d: 'x', cifrado: true }, { n: 'd.txt', local: 'otro.txt', d: 'x' }, { n: 'e', d: 'x', metodo: 12 }, { n: 'f', roto: true }, { n: 'dir/', d: '' }]));
+  const r = abrirComo('p.zip', zip([{ n: 'a.txt', d: 'hola' }, { n: 'b.txt', d: 'x', metodo: 0 }, { n: '../fuera.sh', d: 'x' }, { n: 'l', d: '/etc', enlace: true }, { n: 'c', d: 'x', cifrado: true }, { n: 'd.txt', local: 'otro.txt', d: 'x' }, { n: 'e', d: 'x', metodo: 98 }, { n: 'f', roto: true }, { n: 'dir/', d: '' }]));
   assert.equal(r.miembros.find((m) => m.nombre === 'a.txt').bytes.toString(), 'hola');
   for (const x of ['RUTA_ESCAPA', 'ENLACE_EN_CONTENEDOR', 'NO_INSPECCIONABLE', 'ZIP_AMBIGUO']) assert.ok(reglas(r.hallazgos).includes(x), x);
   assert.equal(reglas(r.hallazgos).filter((x) => x === 'NO_INSPECCIONABLE').length, 3);

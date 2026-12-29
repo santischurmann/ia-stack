@@ -79,20 +79,34 @@ const palabras = (t) => t.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]{3,
 function tejas(t) { const p = palabras(t); return new Set(p.length < 3 ? p : p.slice(2).map((_, i) => p.slice(i, i + 3).join(' '))); }
 function parecido(a, b) { let n = 0; for (const x of a) if (b.has(x)) n++; return a.size + b.size ? n / (a.size + b.size - n) : 0; }
 
+// Parecido por tema: coseno de palabras con más peso a las poco comunes entre las skills
+// comparadas. Es una medida de vocabulario, no de significado: no ve sinónimos.
+const raiz = (p) => (p.length > 5 ? p.replace(/(?:aciones|ación|mente|ando|iendo|ings?|ed|es|s)$/u, '') : p);
+function vector(t) { const v = new Map(); for (const p of palabras(t).map(raiz)) v.set(p, (v.get(p) ?? 0) + 1); return v; }
+export function temas(propio, otros) {
+  const todos = [propio, ...otros].map(vector);
+  const rareza = (p) => Math.log((1 + todos.length) / (1 + todos.filter((v) => v.has(p)).length)) + 1;
+  const pesos = todos.map((v) => new Map([...v].map(([p, n]) => [p, (1 + Math.log(n)) * rareza(p)])));
+  const norma = (v) => Math.hypot(...v.values()) || 1;
+  return pesos.slice(1).map((v) => [...v].reduce((n, [p, x]) => n + x * (pesos[0].get(p) ?? 0), 0) / norma(v) / norma(pesos[0]));
+}
+
 // Compara contra carpetas de skills instaladas: sólo lee cada SKILL.md.
 export function duplicados(principal, cabecera, carpetas) {
   const [cuerpo, desc] = [tejas(principal.texto), new Set(palabras(String(cabecera?.datos.description ?? '')))];
-  const out = [];
-  for (const raiz of carpetas) {
+  const leidas = [];
+  for (const base of carpetas) {
     let nombres = [];
-    try { nombres = readdirSync(raiz); } catch { continue; }
+    try { nombres = readdirSync(base); } catch { continue; }
     for (const n of nombres) {
       let t;
-      try { t = readFileSync(join(raiz, n, 'SKILL.md'), 'utf8'); } catch { continue; }
-      const d = leerCabecera(t)?.datos ?? {};
-      const x = { skill: n, mismoNombre: Boolean(d.name) && d.name === cabecera?.datos.name, texto: parecido(cuerpo, tejas(t)), descripcion: parecido(desc, new Set(palabras(String(d.description ?? '')))) };
-      if (x.mismoNombre || x.texto > 0.3 || x.descripcion > 0.5) out.push(x);
+      try { t = readFileSync(join(base, n, 'SKILL.md'), 'utf8'); } catch { continue; }
+      leidas.push({ n, t, d: leerCabecera(t)?.datos ?? {} });
     }
   }
-  return out.sort((a, b) => b.texto - a.texto);
+  const resumen = (t, d) => `${d?.name ?? ''} ${d?.description ?? ''} ${d?.description ?? ''} ${t}`;
+  const tema = temas(resumen(principal.texto, cabecera?.datos), leidas.map(({ t, d }) => resumen(t, d)));
+  return leidas.map(({ n, t, d }, i) => ({ skill: n, mismoNombre: Boolean(d.name) && d.name === cabecera?.datos.name, texto: parecido(cuerpo, tejas(t)), descripcion: parecido(desc, new Set(palabras(String(d.description ?? '')))), tema: tema[i] }))
+    .filter((x) => x.mismoNombre || x.texto > 0.3 || x.descripcion > 0.5 || x.tema > 0.45)
+    .sort((a, b) => b.texto - a.texto || b.tema - a.tema);
 }

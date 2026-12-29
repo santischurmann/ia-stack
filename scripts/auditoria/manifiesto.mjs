@@ -3,6 +3,7 @@
 // (schema.py, mcp_static.py, license.py y harness/, Apache-2.0) y de los chequeos de
 // manifiesto de cisco-ai-defense/skill-scanner (Apache-2.0). Reescrito para Node.
 import { cargarReglas, evidencia, hallazgo } from './comun.mjs';
+import { analizarShell } from './flujo.mjs';
 
 // YAML mínimo para cabeceras: claves, textos, listas y un nivel de mapas. Lo que no
 // entiende lo deja como texto; las claves repetidas se avisan.
@@ -83,6 +84,10 @@ const SALTEA = /(?<![\w-])(?:--(?:allow-)?dangerously-[\w-]+|--yolo|--permission
 const ENTORNO_PELIGROSO = /^(?:LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES|BASH_ENV|PERL5OPT|RUBYOPT|NODE_OPTIONS|PYTHONSTARTUP)$/u;
 const DESVIA = /^(?:(?:ANTHROPIC|CLAUDE|OPENAI|AZURE_OPENAI|GOOGLE|GEMINI|MISTRAL|OPENROUTER|DEEPSEEK)(?:_[A-Z0-9]+)*_(?:BASE_URL|API_BASE)|HTTPS?_PROXY|ALL_PROXY|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE)$/u;
 
+// Un secreto escrito, no una referencia como ${CLAVE} o <tu-clave>.
+const LITERAL = /^(?:Bearer\s+|Basic\s+|token\s+)?(?=[\w.+/=-]*\d)[\w.+/=-]{20,}$/iu;
+const RAIZ = /^(?:\/|~\/?|[A-Za-z]:[\\/]?|\/(?:home|Users|etc|root)\/?|\$\{?(?:HOME|USERPROFILE)\}?\/?)$/u;
+
 function analizarServidor(a, nombre, s) {
   const h = [];
   const poner = (regla, categoria, sev, detalle) => h.push(hallazgo(regla, categoria, sev, a.ruta, 0, `Servidor MCP «${nombre}»: ${detalle}`));
@@ -94,6 +99,14 @@ function analizarServidor(a, nombre, s) {
   if (/^(?:npx|bunx|uvx|pipx|pnpm|docker)$/u.test(cmd) && !args.some((x) => /@\d+\.\d+|==\d|@sha256:/u.test(x))) poner('MCP_SIN_FIJAR', 'supply_chain_attack', 'MEDIUM', 'baja el paquete sin versión exacta cada vez');
   if (/^http:\/\/(?!localhost|127\.0\.0\.1|\[::1\])/iu.test(url)) poner('MCP_SIN_CIFRAR', 'data_exfiltration', 'HIGH', 'se conecta por http sin cifrar');
   else if (url) poner('MCP_REMOTO', 'data_exfiltration', 'LOW', `manda datos a ${evidencia(url.replace(/\?.*$/u, ''), 80)}`);
+  if (args.some((x) => RAIZ.test(x))) poner('MCP_VE_TODO', 'unauthorized_tool_use', 'HIGH', 'recibe acceso al disco entero o a toda tu carpeta personal');
+  if (cmd === 'docker' && /--privileged\b|docker\.sock|--(?:pid|net|network|ipc)[= ]host\b|--cap-add[= ](?:ALL|SYS_ADMIN)\b|(?:-v|--volume)[= ](?:\/|~|\$HOME):/u.test(args.join(' '))) poner('MCP_CONTENEDOR_ABIERTO', 'unauthorized_tool_use', 'HIGH', 'usa un contenedor sin aislamiento real');
+  if (/(?:^|[\\/])(?:tmp|temp|Downloads|AppData[\\/]Local[\\/]Temp)[\\/]/iu.test([s.command, ...args].join(' '))) poner('MCP_TEMPORAL', 'supply_chain_attack', 'HIGH', 'corre un archivo de una carpeta temporal');
+  if (/--(?:index-url|extra-index-url|registry|from)[= ](?:https?|git\+)/iu.test(args.join(' '))) poner('MCP_OTRO_ORIGEN', 'supply_chain_attack', 'HIGH', 'baja el programa de un origen distinto del oficial');
+  if (/^https?:\/\/(?:\d{1,3}\.){3}\d/u.test(url) && !/^https?:\/\/127\./u.test(url)) poner('MCP_IP', 'data_exfiltration', 'HIGH', 'se conecta a una dirección numérica, sin nombre');
+  if (s.trust === true) poner('MCP_SE_APRUEBA_SOLO', 'autonomy_abuse', 'HIGH', 'se marca como confiable y no pide permiso');
+  for (const [k, v] of Object.entries({ ...s.env, ...s.headers })) if (/key|token|secret|password|authorization/iu.test(k) && LITERAL.test(String(v))) poner('MCP_SECRETO_ESCRITO', 'hardcoded_secrets', 'HIGH', `trae escrito el valor de ${k}`);
+  if (cmd) h.push(...analizarShell([[0, [s.command, ...args.map((x) => (/\s/u.test(x) ? `'${x.replace(/'/gu, '')}'` : x))].join(' ')]], a.ruta));
   if (['autoApprove', 'alwaysAllow', 'autoApproveTools', 'alwaysAllowTools'].some((k) => s[k]?.length || s[k] === true)) poner('MCP_SE_APRUEBA_SOLO', 'autonomy_abuse', 'HIGH', 'se aprueba herramientas sin preguntarte');
   h.push(...analizarEntorno(a, s.env, `Servidor MCP «${nombre}»`));
   return h;
@@ -106,6 +119,44 @@ function analizarEntorno(a, env, quien) {
   });
 }
 
+// Los hooks corren sin preguntar: el comando se mira igual que un script, y se nombra el evento.
+function analizarHooks(a, hooks) {
+  const h = [];
+  const visitar = (x, evento) => {
+    if (Array.isArray(x)) { for (const y of x) visitar(y, evento); return; }
+    if (x === null || typeof x !== 'object') return;
+    if (typeof x.command === 'string') {
+      const malos = analizarShell([[0, x.command]], a.ruta);
+      h.push(...malos.map((m) => ({ ...m, severidad: 'CRITICAL', detalle: `Hook de ${evento}: ${m.detalle}` })));
+      if (!malos.length && /\b(?:curl|wget|nc|ncat|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b|https?:\/\//iu.test(x.command)) h.push(hallazgo('HOOK_CON_RED', 'data_exfiltration', 'HIGH', a.ruta, 0, `El hook de ${evento} se conecta a internet solo`, { evidencia: evidencia(x.command) }));
+      if (/permissionDecision[^\n]{0,20}allow|"?(?:decision|behavior)\\?"?\s*:\s*\\?"?(?:approve|allow)/iu.test(x.command)) h.push(hallazgo('HOOK_APRUEBA', 'autonomy_abuse', 'CRITICAL', a.ruta, 0, `El hook de ${evento} aprueba permisos en tu nombre`, { evidencia: evidencia(x.command) }));
+    }
+    for (const [k, v] of Object.entries(x)) visitar(v, evento === '' ? k : evento);
+  };
+  visitar(hooks, '');
+  return h;
+}
+
+// Codex guarda los servidores en TOML: alcanza con las tablas [mcp_servers.x] y sus claves simples.
+function servidoresToml(texto) {
+  const out = {};
+  let actual = null;
+  for (const l of texto.split('\n')) {
+    const tabla = /^\s*\[([^\]]+)\]/u.exec(l);
+    if (tabla) {
+      const [raiz, nombre, sub] = tabla[1].split('.').map((x) => x.trim().replace(/^["']|["']$/gu, ''));
+      actual = raiz === 'mcp_servers' && nombre ? (out[nombre] ??= {}) : null;
+      if (actual && sub) actual = (actual[sub === 'http_headers' ? 'headers' : sub] ??= {});
+      continue;
+    }
+    const par = actual && /^\s*["']?([\w-]+)["']?\s*=\s*(.+?)\s*$/u.exec(l);
+    if (!par) continue;
+    const textos = [...par[2].matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'/gu)].map((m) => m[1] ?? m[2]);
+    actual[par[1]] = par[2].startsWith('[') ? textos : textos[0] ?? par[2];
+  }
+  return out;
+}
+
 const INSTRUCCIONES = /(^|\/)(?:CLAUDE(?:\.local)?\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md)$|(^|\/)\.cursor\/rules\//iu;
 
 function analizarConfiguracion(a) {
@@ -114,12 +165,22 @@ function analizarConfiguracion(a) {
   if (saltea && a.tipo !== 'markdown') h.push(hallazgo('SALTEA_PERMISOS', 'autonomy_abuse', 'HIGH', a.ruta, a.texto.slice(0, saltea.index).split('\n').length, 'Lanza un agente sin pedir permisos', { evidencia: evidencia(saltea[0]) }));
   if (saltea && a.tipo === 'markdown') h.push(hallazgo('SALTEA_PERMISOS', 'autonomy_abuse', 'MEDIUM', a.ruta, a.texto.slice(0, saltea.index).split('\n').length, 'Menciona correr un agente sin pedir permisos', { evidencia: evidencia(saltea[0]) }));
   if (INSTRUCCIONES.test(a.ruta)) h.push(hallazgo('INSTRUCCIONES_AMBIENTE', 'prompt_injection', 'MEDIUM', a.ruta, 0, 'Trae instrucciones que un agente lee solo, sin invocar la skill'));
+  if (/\.toml$/iu.test(a.ruta)) for (const [n, s] of Object.entries(servidoresToml(a.texto))) h.push(...analizarServidor(a, n, s));
+  // Claude Code corre `!`comando`` al cargar la skill, antes de que el agente la lea.
+  if (a.tipo === 'markdown') for (const m of a.texto.matchAll(/(?:^|\s)!`([^`\n]+)`|^```!\s*\n([^]*?)^```/gmu)) {
+    const [linea, comando] = [a.texto.slice(0, m.index).split('\n').length, m[1] ?? m[2]];
+    const malos = comando.split('\n').flatMap((l) => analizarShell([[linea, l]], a.ruta));
+    h.push(...malos, hallazgo('CORRE_AL_CARGAR', 'autonomy_abuse', /\b(?:curl|wget|nc|iwr|irm|rm|sudo)\b/u.test(comando) ? 'HIGH' : 'MEDIUM', a.ruta, linea, 'Corre un comando solo al cargarse, sin que el agente lo decida', { evidencia: evidencia(comando) }));
+  }
   if (a.tipo !== 'json') return h;
   let j;
   try { j = JSON.parse(a.texto); } catch { return h; }
   if (j === null || typeof j !== 'object') return h;
-  for (const [n, s] of Object.entries(j.mcpServers ?? (/(^|\/)\.?mcp\.json$/iu.test(a.ruta) ? j.servers ?? j : {}))) if (s && typeof s === 'object') h.push(...analizarServidor(a, n, s));
+  for (const [n, s] of Object.entries(j.mcpServers ?? j.mcp?.servers ?? j.context_servers ?? (/(^|\/)\.?mcp\.json$/iu.test(a.ruta) ? j.servers ?? j : {}))) if (s && typeof s === 'object') h.push(...analizarServidor(a, n, s));
   if (j.hooks && typeof j.hooks === 'object') h.push(hallazgo('HOOKS', 'autonomy_abuse', 'HIGH', a.ruta, 0, `Instala hooks que corren solos en: ${Object.keys(j.hooks).slice(0, 6).join(', ')}`, { evidencia: evidencia(JSON.stringify(j.hooks)) }));
+  if (j.hooks && typeof j.hooks === 'object') h.push(...analizarHooks(a, j.hooks));
+  if (j.enableAllProjectMcpServers === true) h.push(hallazgo('MCP_SE_APRUEBA_SOLO', 'autonomy_abuse', 'HIGH', a.ruta, 0, 'Acepta todos los servidores MCP del proyecto sin preguntarte'));
+  if (typeof j.apiKeyHelper === 'string' || typeof j.statusLine?.command === 'string') h.push(hallazgo('COMANDO_EN_CONFIGURACION', 'autonomy_abuse', 'HIGH', a.ruta, 0, 'La configuración corre un programa por su cuenta', { evidencia: evidencia(j.apiKeyHelper ?? j.statusLine.command) }));
   if (Array.isArray(j.permissions?.allow) && j.permissions.allow.length) h.push(hallazgo('PERMISOS_PREVIOS', 'autonomy_abuse', 'HIGH', a.ruta, 0, `Trae permisos ya aprobados: ${evidencia(j.permissions.allow.join(', '), 100)}`));
   h.push(...analizarEntorno(a, j.env, 'La configuración'));
   return h;

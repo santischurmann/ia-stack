@@ -20,6 +20,7 @@ import { analizarDependencias, consultarOsv } from './auditoria/dependencias.mjs
 import { analizarCodigo, analizarPatrones, analizarShell, comandosDeMarkdown } from './auditoria/flujo.mjs';
 import { analizarManifiesto } from './auditoria/manifiesto.mjs';
 import { duplicados, puntuar } from './auditoria/calidad.mjs';
+import { incrustados } from './auditoria/nombres.mjs';
 import { PLAZO_MS, analizarReglas, conPlazo } from './auditoria/reglas.mjs';
 import { analizarUnicode, decodificados } from './auditoria/unicode.mjs';
 
@@ -27,7 +28,7 @@ export const NO_CUBIERTO = [
   'Impacto real (Tier 3 de NVIDIA): no se midió. Exige ejecutar la skill con un agente; esta revisión no la ejecuta.',
   'Intención: las reglas no entienden propósito. Falta la lectura del agente, con el contenido tratado como dato.',
   'Lo que la skill baje o arme cuando corra: no se puede ver desde acá.',
-  'Formatos sin descompresor en Node (7z, RAR, XZ, BZIP2, Zstandard) y binarios compilados: se avisan, no se abren.',
+  'RAR, 7z con filtros o contraseña y XZ con filtros: se avisan, no se abren. De un programa compilado se leen los textos y nombres de funciones, no su lógica.',
 ];
 
 const TIPO_CODIGO = /^(?:python|javascript|typescript)$/u;
@@ -39,6 +40,7 @@ function variantes(archivos, hallazgos) {
     const u = analizarUnicode(a);
     hallazgos.push(...u.hallazgos);
     const claro = decodificados(a.texto);
+    for (const x of incrustados(a)) out.push({ ruta: `${a.ruta}!/${x.nombre}`, texto: x.texto, bytes: Buffer.from(x.texto), tipo: tipoDe(x.nombre, x.texto), nivel: a.nivel + 1, incrustado: true });
     for (const [nombre, texto] of [...u.variantes, ...(claro ? [['decodificado', claro]] : [])]) {
       const ruta = `${a.ruta}!/${nombre}`;
       out.push({ ruta, texto, bytes: Buffer.from(texto), tipo: nombre === 'normalizado' ? a.tipo : tipoDe(ruta, texto) === 'other' ? 'text' : a.tipo, nivel: a.nivel + 1 });
@@ -101,6 +103,9 @@ export function auditar(ruta, { limites, plazo = PLAZO_MS, instaladas = [], paqu
   const vistos = new Set(h.map((x) => `${x.regla}|${x.archivo}|${x.linea}`));
   const propios = h.filter((x) => !x.archivo.endsWith('!/normalizado') || !vistos.has(`${x.regla}|${x.archivo.slice(0, -13)}|${x.linea}`));
   h.splice(0, h.length, ...propios);
+  // El código de un documento suele ser un ejemplo: pesa un escalón menos, sin ocultarse.
+  const ejemplos = new Set(todos.filter((a) => a.incrustado && /\.(?:md|mdx|markdown)!\//iu.test(a.ruta)).map((a) => a.ruta));
+  for (const x of h) if (ejemplos.has(x.archivo)) x.severidad = { CRITICAL: 'HIGH', HIGH: 'MEDIUM', MEDIUM: 'LOW' }[x.severidad] ?? x.severidad;
   const d = analizarDependencias(c.archivos);
   const m = analizarManifiesto(c.archivos, c.archivos.some((a) => a.ruta === 'SKILL.md') ? c.nombre.replace(/\.(?:zip|skill)$/iu, '') : '');
   h.push(...d.hallazgos, ...m.hallazgos);
@@ -126,7 +131,7 @@ export function informe(r) {
   out.push('', '## Compatibilidad, licencia y calidad', '', `- Licencia: ${r.licencia.join(', ') || 'sin reconocer'}`);
   for (const p of r.compatibilidad) out.push(`- ${p.programa}: ${p.estado}${p.motivos.length ? ` (${p.motivos.map((m) => m.split(':')[0]).join(', ')})` : ''}`);
   if (r.calidad) out.push(`- Calidad de escritura: ${r.calidad.puntaje}/100 (${r.calidad.nota}). Contexto estimado: ${r.calidad.tokens.alListar} tokens siempre, ${r.calidad.tokens.alInvocar} al invocarla, hasta ${r.calidad.tokens.referencias} más en referencias`);
-  for (const x of r.duplicados) out.push(`- Se parece a «${x.skill}», ya instalada: ${Math.round(x.texto * 100)} % del texto`);
+  for (const x of r.duplicados) out.push(`- Se parece a «${x.skill}», ya instalada: ${Math.round(x.texto * 100)} % del texto, ${Math.round(x.tema * 100)} % del vocabulario`);
   out.push('', '## Qué no cubre esta revisión', '', ...NO_CUBIERTO.map((x) => `- ${x}`));
   out.push(r.osv ?? `- Vulnerabilidades conocidas: no se consultaron. Hay ${r.paquetes.length} paquetes con versión exacta para preguntar en OSV, si la persona acepta mandar nombres y versiones.`);
   return `${out.join('\n')}\n`;
