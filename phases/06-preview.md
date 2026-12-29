@@ -27,7 +27,7 @@ aprobación.
    El hook `node scripts/aprobar.mjs hook` la registra como `<slug>-preview`. Sin hook: `node scripts/aprobar.mjs registrar
    --tipo preview --pieza <slug>-preview --ref v<N> --texto "<lo que escribió>"` (v<N> = la versión que aprobó).
 8. Congelá la spec: marcala como aprobada y anotá la versión del preview en `ESTADO.md`.
-9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 6 --rutas <archivos del preview>`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 Preview aprobado y spec congelada. Si más tarde cambia el tamaño, la spec sube de versión y se
@@ -44,3 +44,4 @@ Nivel medio, salvo el área diseño, que va en fuerte.
 
 ## Preguntas
 - ¿Tercera ronda de preview (tope de 3) (la IA las cuenta con los retrabajos del paso 6 en `LECCIONES.md`): cómo seguimos? — aprobar con pendientes anotados (recomendada) | volver a la especificación (5) o al pedido (1) | cortar el proyecto
+- ¿Aprobás el preview? (la frase lleva la versión mostrada: v1, v2, v3) — apruebo preview v1 (recomendada) | cambios puntuales que te digo

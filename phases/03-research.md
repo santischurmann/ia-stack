@@ -31,7 +31,7 @@ Rutas: `scripts/...` en el repo (en un proyecto instalado: `.ia-stack/runtime/sc
 7. Pedí la aprobación 2: que la persona escriba **«apruebo research v1»**. En grande cubre
    diagnóstico, research y stack; en medio, «stack y versiones». Sin hook:
    `node scripts/aprobar.mjs registrar --tipo research --pieza <slug>-research --ref v1 --texto "<lo que escribió>"`.
-8. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+8. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 3`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 `docs/research.md`: competidores, prácticas, stack con versiones fijadas y fecha del radar
@@ -46,3 +46,4 @@ Script para el radar. Nivel barato para leer y resumir fuentes.
 
 ## Preguntas
 - ¿Qué tipo de producto y stack usamos? (sólo en proyecto nuevo, sin código previo; stack = lenguajes y servicios con que se construye) — el recomendado de `skills/stack.md` (recomendada) | una de las alternativas
+- ¿Aprobás el research? — apruebo research v1 (recomendada) | cambios puntuales que te digo

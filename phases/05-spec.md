@@ -27,7 +27,7 @@ pueda implementarlo.
    --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
 8. Si después de 10 rondas de revisión (el tope) la última no sale limpia, decide la persona: se registra con `--decide-persona`.
 9. Actualizá `.ia-stack/ESTADO.md`.
-10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 `docs/spec.md` en borrador, con la última ronda de EGM limpia, o con la décima aceptada por la persona.

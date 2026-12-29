@@ -35,7 +35,7 @@ Convertir la spec en código que funciona, de a una tarea, siempre con la prueba
    Si el tamaño nuevo suma fases o rondas, se hacen antes de seguir.
 7. Si una prueba falla, ver Escalada en `SKILL.md`.
 8. Al terminar un grupo, archivá la subsesión y actualizá `ESTADO.md`.
-9. Al terminar todos los grupos, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+9. Al terminar todos los grupos, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 7`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 Código y pruebas en commits locales. Nada se publica todavía.

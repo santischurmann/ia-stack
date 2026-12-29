@@ -9,16 +9,16 @@ description: "Método de trabajo para construir software con un agente LLM gasta
 
 Un método en 10 fases para construir software con un agente. Este archivo es el núcleo: se lee
 siempre; de las fases, **sólo la que está en curso**. En un proyecto instalado, `scripts/`, `skills/`,
-`templates/`, `contracts/` y `phases/` cuelgan de `.ia-stack/runtime/`: `node scripts/<script>.mjs`
-se corre como `node .ia-stack/runtime/scripts/<script>.mjs` desde la raíz del proyecto.
+`templates/`, `contracts/` y `phases/` cuelgan de `.ia-stack/runtime/`: `node scripts/<script>.mjs` se corre como `node .ia-stack/runtime/scripts/<script>.mjs` desde la raíz del proyecto.
 
 ## Principios
 1. **Menos IA.** Primero un script. Si no alcanza, el modelo más barato que resuelva.
-2. **Preguntar antes que suponer.** Una tanda de preguntas por fase, con opciones y la recomendada primero.
+2. **Preguntar antes que suponer.** Una tanda de preguntas por fase, siempre con opciones (`AskUserQuestion`) y la recomendada primero.
 3. **El cupo de la persona manda.** Se lee al arrancar y el trabajo se acomoda a lo que queda.
 4. **El contexto no se pierde.** Una sesión nueva retoma leyendo `.ia-stack/ESTADO.md`.
 5. **Nada visible se construye sin preview o boceto aprobado. Sin test rojo no hay código.**
 6. **Sin residuos.** Al cerrar no quedan temporales ni sesiones abiertas.
+7. **Seguir hasta terminar.** Las fases se encadenan sin preguntar «¿sigo?», con un commit local al cerrar cada fase; sólo frena una decisión de la persona (`skills/modo-continuo.md`).
 
 ## Glosario
 - **CAIO:** diagnóstico de procesos para decidir qué automatizar con código.

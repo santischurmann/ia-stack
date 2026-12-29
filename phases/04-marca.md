@@ -24,7 +24,7 @@ Definir cómo se ve y cómo suena el producto antes de dibujar pantallas, para n
    mostrala y aceptá una sola ronda de cambios.
 8. Pedí la aprobación 3: que la persona escriba **«apruebo marca v1»** (sin hook: `node scripts/aprobar.mjs
    registrar --tipo marca --pieza <slug>-marca --ref v1 --texto "<lo que escribió>"`).
-9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido.
+9. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 4 --rutas <hoja de marca>`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 `docs/marca.md` y la hoja de marca, con los tokens listos para usar en el preview.
@@ -39,3 +39,4 @@ Nivel fuerte. La marca se decide una vez y condiciona todo lo que sigue.
 - ¿Tenés un logo, una imagen o una referencia que te guste? — sí, te la paso (recomendada) | no, elijo entre tres referencias del research
 - ¿Qué cambiás de la hoja de marca (una sola ronda)? — nada, así está bien (recomendada) | cambios puntuales que te digo
 - ¿Qué identidad elegís del brainstorming? (sólo en tamaño grande) — la mejor puntuada (recomendada) | otra de las propuestas | una mezcla
+- ¿Aprobás la marca? — apruebo marca v1 (recomendada) | cambios puntuales que te digo
