@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+// mapa.mjs — encontrar algo en el proyecto sin abrir archivos: contesta con `archivo:línea` y nada más.
+//
+// Usage: node scripts/mapa.mjs [zonas]                 # carpetas, lo más tocado en 90 días y qué no abrir (≤3.000 caracteres)
+//        node scripts/mapa.mjs donde <términos...>     # por nombre, definición y texto; lo mejor arriba
+//        node scripts/mapa.mjs simbolo <nombre>        # dónde se define y quién lo usa
+//        node scripts/mapa.mjs texto <literal>         # texto exacto, sin expresiones regulares
+//        node scripts/mapa.mjs esquema <archivo>       # funciones, títulos o claves; Word, PowerPoint, Excel y PDF
+//        node scripts/mapa.mjs leer <docx|pptx> <a-b>  # sólo esos párrafos o diapositivas
+//
+// POR QUE EXISTE. Lo más caro de una sesión es lo que se lee y se vuelve a pagar en cada turno. Las búsquedas dan 8
+// resultados de 160 caracteres como máximo y dicen cuántos quedaron afuera. Todo se calcula en el momento sobre lo que
+// git sigue o seguiría: no hay índice que mantener ni que pueda quedar viejo.
+//
+// LIMITES HONESTOS. Reconoce definiciones por la forma de la línea, no compila: una definición rara puede salir como uso. No
+// busca en lo que figura en «no abrir» ni en archivos de claves. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { leerZip } from './auditoria/contenedores.mjs';
+import { tapar } from './salida-corta.mjs';
+
+const [MAXIMO, ANCHO, TOPE_ZONAS] = [8, 160, 3000];
+export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx)|credentials?(?:\.\w+)?|id_(?:rsa|ed25519|ecdsa))$/iu;
+const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|struct|trait|module|const|let|var|val|CREATE TABLE)`;
+const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|pub(?:\([^)]*\))?\s+)*`;
+const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'iu');
+const AVISO = Symbol('aviso');
+const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
+const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Por qué no conviene abrir un archivo, o null. */
+export function noAbrir(ruta, bytes) {
+  if (/(?:^|\/)(?:node_modules|vendor|third_party|\.venv)\//u.test(ruta)) return 'de terceros';
+  if (/(?:^|\/)(?:dist|build|out|coverage|\.next|graphify-out)\/|\.min\.\w+$|\.map$|(?:^|\/)(?:package-lock\.json|[\w-]+-lock\.yaml|\w+\.lock)$/u.test(ruta)) return 'generado';
+  if (/\.log$/iu.test(ruta)) return 'registro';
+  if (/\.(?:png|jpe?g|gif|webp|ico|mp[34]|mov|zip|gz|7z|pdf|docx|pptx|xlsx|exe|dll|woff2?|ttf|sqlite|db)$/iu.test(ruta)) return bytes > 1024 * 1024 ? 'binario' : 'binario chico';
+  return bytes > 100 * 1024 ? 'más de 100 KB' : null;
+}
+
+function git(...args) {
+  const r = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (r.status !== 0) throw falla('no es un repo git: no hay lista de archivos para consultar');
+  return r.stdout;
+}
+
+/** Lo que git sigue o seguiría, con su motivo para no abrirlo. Un archivo borrado sin commitear se salta. */
+export function archivos() {
+  return [...new Set(git('ls-files', '-coz', '--exclude-standard').split('\0'))].filter((r) => r && !PRIVADO.test(r)).flatMap((ruta) => {
+    const e = statSync(ruta, { throwIfNoEntry: false });
+    return e?.isFile() ? [{ ruta, bytes: e.size, motivo: noAbrir(ruta, e.size) }] : [];
+  });
+}
+
+function* lineas() {
+  for (const { ruta, motivo } of archivos()) {
+    if (motivo) continue;
+    const t = readFileSync(ruta, 'utf8');
+    if (t.includes('\0')) continue;
+    for (const [i, l] of t.split(/\r?\n/u).entries()) yield { ruta, n: i + 1, l };
+  }
+}
+
+function mostrar(lista) {
+  if (lista.length === 0) return 'Sin resultados. No prueba que no exista: probá otro nombre, o `texto` con una parte.';
+  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}:${x.n}${x.que ? ` ${x.que}` : ''} · ${tapar(x.l.trim()).slice(0, ANCHO)}`);
+  if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: afiná la búsqueda`);
+  return s.join('\n');
+}
+
+function simbolo([nombre]) {
+  const n = nombre.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const borde = String.raw`(?![\p{L}\p{N}_$])`;
+  const usa = new RegExp(`(?<![\\p{L}\\p{N}_$])${n}${borde}`, 'u');
+  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}${n}\\s*\\([^)]*\\)\\s*\\{`, 'iu');
+  const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) ? 'define' : 'usa' }));
+  return mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)));
+}
+
+function donde(terminos) {
+  const buscados = terminos.map((t) => t.toLowerCase());
+  const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
+  const mejor = new Map();
+  for (const x of lineas()) {
+    const enLinea = cuantos(x.l);
+    const enRuta = cuantos(x.ruta);
+    if (enLinea + enRuta === 0) continue;
+    const puntos = enRuta * 4 + enLinea * (DEFINICION.test(x.l) || /^#+ /u.test(x.l) ? 3 : 1);
+    if (puntos > (mejor.get(x.ruta)?.puntos ?? 0)) mejor.set(x.ruta, { ...x, puntos });
+  }
+  return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos));
+}
+
+function zonas() {
+  const todos = archivos();
+  const carpetas = new Map();
+  for (const { ruta } of todos) { const c = ruta.includes('/') ? `${ruta.split('/')[0]}/` : './'; carpetas.set(c, (carpetas.get(c) ?? 0) + 1); }
+  const toques = new Map();
+  const vivos = new Set(todos.filter((a) => !a.motivo).map((a) => a.ruta));
+  const log = spawnSync('git', ['log', '--since=90.days', '--name-only', '--format=', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).stdout;
+  for (const r of log.split(/[\0\n]/u)) if (vivos.has(r)) toques.set(r, (toques.get(r) ?? 0) + 1);
+  const mayores = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const cerrados = todos.filter((a) => a.motivo && a.motivo !== 'binario chico').sort((a, b) => b.bytes - a.bytes);
+  const s = ['CARPETAS', ...mayores(carpetas, 20).map(([c, n]) => `${c}  ${plural(n, 'archivo')}`), ...(carpetas.size > 20 ? [`… ${carpetas.size - 20} carpetas más`] : []),
+    'MÁS TOCADO EN 90 DÍAS', ...mayores(toques, 12).map(([r, n]) => `${r} (${n})`),
+    'NO ABRIR ENTERO', ...cerrados.slice(0, 12).map((a) => `${a.ruta} · ${a.motivo}`), ...(cerrados.length > 12 ? [`… ${cerrados.length - 12} más`] : [])];
+  return s.join('\n').slice(0, TOPE_ZONAS - 1);
+}
+
+const texto = (xml) => xml.replace(/<[^>]+>/gu, '').replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
+
+function office(ruta, tipo) {
+  let m;
+  try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
+  if (tipo === 'docx' && m.has('word/document.xml')) {
+    return { unidad: 'párrafo', partes: (m.get('word/document.xml').match(/<w:p[ >][\s\S]*?<\/w:p>/gu) ?? []).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
+  }
+  if (tipo === 'pptx') {
+    const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
+    if (laminas.length > 0) return { unidad: 'diapositiva', partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
+  }
+  if (tipo === 'xlsx' && m.has('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
+  throw falla(`${ruta}: no tiene la forma de un ${tipo}`);
+}
+
+function paginas(ruta) {
+  const b = readFileSync(ruta);
+  let t = b.toString('latin1');
+  for (const x of t.matchAll(/\/ObjStm[\s\S]*?stream\r?\n([\s\S]*?)\r?\nendstream/gu)) {
+    try { t += inflateSync(Buffer.from(x[1], 'latin1')).toString('latin1'); } catch { /* cifrado o dañado: no suma páginas */ }
+  }
+  const n = (t.match(/\/Type\s*\/Page(?![a-z])/gu) ?? []).length;
+  if (n === 0) throw falla(`${ruta}: no se pudo contar las páginas (cifrado o dañado)`);
+  return `${plural(n, 'página')}: pedí sólo las que necesites`;
+}
+
+function claves(v, ruta = '', nivel = 0) {
+  const que = (x) => (x === null ? 'null' : Array.isArray(x) ? `lista (${x.length})` : typeof x === 'object' ? `objeto (${Object.keys(x).length})` : typeof x);
+  if (v === null || typeof v !== 'object' || nivel === 2) return [];
+  return Object.entries(v).slice(0, Array.isArray(v) ? 1 : 40).flatMap(([k, x]) => [`${ruta}${k}: ${que(x)}`, ...(Array.isArray(x) ? [] : claves(x, `${ruta}${k}.`, nivel + 1))]);
+}
+
+function esquema([ruta]) {
+  const tipo = /\.(docx|pptx|xlsx|pdf|json)$/iu.exec(ruta)?.[1].toLowerCase();
+  if (tipo === 'pdf') return paginas(ruta);
+  if (tipo && tipo !== 'json') {
+    const { unidad, partes } = office(ruta, tipo);
+    return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${p.t.split(' / ')[0].slice(0, ANCHO)}`] : []))].join('\n');
+  }
+  const t = readFileSync(ruta, 'utf8');
+  if (tipo === 'json') {
+    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n'); } catch { /* no es JSON válido: se trata como texto */ }
+  }
+  const l = t.trimEnd().split(/\r?\n/u);
+  const es = /\.(?:md|mdx|markdown)$/iu.test(ruta) ? /^#{1,6} / : DEFINICION;
+  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (es.test(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
+}
+
+function leer([ruta, rango]) {
+  const [desde, hasta] = rango.split('-').map(Number);
+  return office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase()).partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`).join('\n');
+}
+
+const ORDENES = {
+  zonas: [(a) => a.length === 0, zonas],
+  donde: [(a) => a.length > 0, donde],
+  simbolo: [(a) => a.length === 1, simbolo],
+  texto: [(a) => a.length > 0, (a) => mostrar([...lineas()].filter((x) => x.l.includes(a.join(' '))))],
+  esquema: [(a) => a.length === 1, esquema],
+  leer: [(a) => a.length === 2 && /\.(?:docx|pptx)$/iu.test(a[0]) && /^[1-9]\d*-[1-9]\d*$/u.test(a[1]), leer],
+};
+
+export function main([orden = 'zonas', ...args]) {
+  const [vale, hacer] = Object.hasOwn(ORDENES, orden) ? ORDENES[orden] : [() => false];
+  if (!vale(args)) { console.error('uso: mapa.mjs [zonas | donde <términos> | simbolo <nombre> | texto <literal> | esquema <archivo> | leer <docx|pptx> <a-b>]'); return 2; }
+  try {
+    if ((orden === 'esquema' || orden === 'leer') && PRIVADO.test(args[0].replaceAll('\\', '/'))) throw falla(`${args[0]} guarda claves: no se lee`);
+    console.log(hacer(args));
+    return 0;
+  } catch (e) {
+    console.error(e[AVISO] ? e.message : `no se pudo leer: ${e.message}`);
+    return 1;
+  }
+}
+
+if (process.argv[1]?.endsWith('mapa.mjs')) process.exitCode = main(process.argv.slice(2));

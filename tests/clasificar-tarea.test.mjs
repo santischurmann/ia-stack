@@ -70,6 +70,21 @@ test('clasificarTarea: mecánico va a haiku y patrón conocido a sonnet', () => 
   assert.equal(clasificarTarea('algo sin señales claras').nivel, 'medio', 'sin señal: patrón conocido');
 });
 
+test('clasificarTarea: construir nunca es mecánico, aunque nombre algo mecánico', () => {
+  for (const t of ['implementar formato de fecha', 'arreglar el estado del carrito', 'que el carrito muestre el estado del envío',
+    'agregar logs al worker', 'crear pantalla para buscar clientes', 'leer el csv y guardar cada fila', 'buscar y corregir el error del carrito',
+    'integrar git en la app', 'el buscador no encuentra acentos']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['Listar los archivos sin uso', 'renombrar foo a bar', 'corregir un typo del README', 'contar líneas por carpeta',
+    'resumir los logs de ayer', 'encontrar quién llama a total()', 'git status', 'mostrar el diff', 'actualizar el changelog']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});
+
+test('clasificarTarea: dice qué script probar antes de gastar IA', () => {
+  assert.match(clasificarTarea('buscar dónde se define foo').antes, /mapa\.mjs simbolo/u);
+  assert.match(clasificarTarea('correr los tests').antes, /salida-corta\.mjs/u);
+  assert.match(clasificarTarea('por qué gastamos tantos tokens').antes, /rastro\.mjs/u);
+  assert.equal(clasificarTarea('escribir la pantalla de perfil').antes, null);
+});
+
 test('ritmoPresupuesto: dentro, encima del ritmo y freno', () => {
   assert.equal(ritmoPresupuesto({ semanal: 0.10, dias: 1, ventana: 0.1, horas: 1 }).estado, 'ok');
   assert.equal(ritmoPresupuesto({ semanal: 0.30, dias: 1, ventana: 0.1, horas: 1 }).estado, 'encima');

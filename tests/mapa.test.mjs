@@ -1,0 +1,172 @@
+// mapa: encontrar sin leer. Consulta en vivo lo que git sigue o seguiría; ningún índice que envejezca.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import test, { after, before } from 'node:test';
+import { noAbrir } from '../scripts/mapa.mjs';
+
+const script = fileURLToPath(new URL('../scripts/mapa.mjs', import.meta.url));
+let d;
+const poner = (ruta, texto) => { mkdirSync(dirname(join(d, ruta)), { recursive: true }); writeFileSync(join(d, ruta), texto); };
+const git = (...a) => spawnSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', ...a], { cwd: d });
+const correr = (...a) => spawnSync(process.execPath, [script, ...a], { cwd: d, encoding: 'utf8' });
+
+/** Un zip sin comprimir: alcanza para probar Office. */
+function zip(miembros) {
+  const [locales, central] = [[], []];
+  let pos = 0;
+  for (const [nombre, texto] of Object.entries(miembros)) {
+    const [n, b] = [Buffer.from(nombre), Buffer.from(texto)];
+    const l = Buffer.alloc(30); l.writeUInt32LE(0x04034b50); l.writeUInt32LE(b.length, 18); l.writeUInt32LE(b.length, 22); l.writeUInt16LE(n.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50); c.writeUInt32LE(b.length, 20); c.writeUInt32LE(b.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(pos, 42);
+    locales.push(l, n, b); central.push(c, n); pos += 30 + n.length + b.length;
+  }
+  const dir = Buffer.concat(central);
+  const fin = Buffer.alloc(22); fin.writeUInt32LE(0x06054b50); fin.writeUInt16LE(Object.keys(miembros).length, 10); fin.writeUInt32LE(dir.length, 12); fin.writeUInt32LE(pos, 16);
+  return Buffer.concat([...locales, dir, fin]);
+}
+
+before(() => {
+  d = mkdtempSync(join(tmpdir(), 'mapa-'));
+  git('init', '-q');
+  poner('src/carrito.js', "import x from 'y';\nexport function calcularTotal(items) {\n  return items.length;\n}\nconst IVA = 21;\n  const interno = 1;\nclass Carrito {}\n");
+  poner('src/pantalla.js', "import { calcularTotal } from './carrito.js';\nconsole.log(calcularTotal([]));\n");
+  poner('src/calcularTotales.py', 'def otra_cosa():\n    pass\n');
+  poner('docs/guia.md', '# Guía\n\ntexto del carrito\n\n## Uso\n');
+  poner('package-lock.json', '{"calcularTotal": 1}');
+  poner('.env', 'calcularTotal=1\n');
+  poner('datos.json', JSON.stringify({ tienda: { nombre: 'x', items: [1, 2, 3] }, activo: true, nada: null }));
+  git('add', '-A', '-f'); git('commit', '-qm', 'uno');
+  poner('src/carrito.js', "import x from 'y';\nexport function calcularTotal(items) {\n  return items.length;\n}\nconst IVA = 21;\n  const interno = 1;\nclass Carrito {}\n// fin\n");
+  git('commit', '-qam', 'dos');
+});
+after(() => rmSync(d, { recursive: true, force: true }));
+
+test('simbolo: la definición primero, después los usos, con archivo y línea', () => {
+  const l = correr('simbolo', 'calcularTotal').stdout.trim().split('\n');
+  assert.equal(l[0], 'src/carrito.js:2 define · export function calcularTotal(items) {');
+  assert.match(l[1], /^src\/pantalla\.js:1 usa · /u);
+  assert.equal(l.length, 3);
+  assert.doesNotMatch(l.join('\n'), /package-lock|\.env/u);
+});
+
+test('donde: junta nombre de archivo, definiciones y texto; lo mejor arriba', () => {
+  const s = correr('donde', 'carrito', 'total').stdout;
+  assert.match(s.split('\n')[0], /^src\/carrito\.js:2 · /u);
+  assert.match(s, /docs\/guia\.md:3 · texto del carrito/u);
+  assert.match(correr('donde', 'zzz').stdout, /^Sin resultados/u);
+});
+
+test('texto: literal, sin expresiones regulares; máximo 8 y dice cuántos faltan', () => {
+  assert.match(correr('texto', 'calcularTotal([])').stdout, /^src\/pantalla\.js:2 · /u);
+  assert.match(correr('texto', 'a.*b').stdout, /^Sin resultados/u);
+  poner('src/muchos.js', Array.from({ length: 30 }, () => `marca ${'x'.repeat(300)}`).join('\n'));
+  const l = correr('texto', 'marca').stdout.trim().split('\n');
+  assert.equal(l.length, 9);
+  assert.equal(l[8], '… 22 más: afiná la búsqueda');
+  assert.ok(l.every((x) => x.length <= 200));
+  rmSync(join(d, 'src/muchos.js'));
+});
+
+test('no muestra claves aunque estén en el código', () => {
+  const clave = `ghp_${'a1B2c3D4e5'.repeat(4)}`;
+  poner('src/mal.js', `const llave = '${clave}';\n`);
+  const s = correr('texto', 'llave').stdout;
+  assert.match(s, /clave tapada/u);
+  assert.doesNotMatch(s, /ghp_/u);
+  rmSync(join(d, 'src/mal.js'));
+});
+
+test('zonas: carpetas, lo más tocado y qué no abrir, en poco espacio', () => {
+  const s = correr().stdout;
+  assert.equal(s, correr('zonas').stdout);
+  assert.match(s, /src\/ +3 archivos/u);
+  assert.match(s, /src\/carrito\.js \(2\)/u);
+  assert.match(s, /package-lock\.json · generado/u);
+  assert.ok(s.length <= 3000);
+});
+
+test('zonas recorta en 3.000 caracteres y lo dice', () => {
+  for (let i = 0; i < 200; i++) poner(`carpeta-con-nombre-largo-${i}/a.js`, '');
+  const s = correr('zonas').stdout;
+  assert.ok(s.length <= 3000);
+  assert.match(s, /carpetas más/u);
+  for (let i = 0; i < 200; i++) rmSync(join(d, `carpeta-con-nombre-largo-${i}`), { recursive: true });
+});
+
+test('esquema: código, títulos y JSON con su línea o su tamaño', () => {
+  assert.equal(correr('esquema', 'src/carrito.js').stdout, '8 líneas\n2 export function calcularTotal(items) {\n5 const IVA = 21;\n7 class Carrito {}\n');
+  assert.equal(correr('esquema', 'docs/guia.md').stdout, '5 líneas\n1 # Guía\n5 ## Uso\n');
+  assert.equal(correr('esquema', 'datos.json').stdout, 'tienda: objeto (2)\ntienda.nombre: string\ntienda.items: lista (3)\nactivo: boolean\nnada: null\n');
+  poner('roto.json', '{');
+  assert.match(correr('esquema', 'roto.json').stdout, /^1 línea\n$/u);
+  poner('lista.json', '[{"a":1},{"a":2}]');
+  assert.equal(correr('esquema', 'lista.json').stdout, 'lista (2)\n0: objeto (1)\n0.a: number\n');
+});
+
+test('esquema y leer: Word, PowerPoint, Excel y páginas de PDF', () => {
+  const p = (t, estilo = '') => `<w:p>${estilo && `<w:pPr><w:pStyle w:val="${estilo}"/></w:pPr>`}<w:r><w:t>${t}</w:t></w:r></w:p>`;
+  poner('a.docx', zip({ 'word/document.xml': `<w:body>${p('Informe &amp; más', 'Heading1')}${p('uno')}${p('Cierre', 'Ttulo2')}</w:body>` }));
+  assert.equal(correr('esquema', 'a.docx').stdout, '3 párrafos\n1 Informe & más\n3 Cierre\n');
+  assert.equal(correr('leer', 'a.docx', '2-3').stdout, '2 uno\n3 Cierre\n');
+  poner('a.pptx', zip({ 'ppt/slides/slide2.xml': '<a:p><a:r><a:t>Dos</a:t></a:r></a:p>', 'ppt/slides/slide1.xml': '<a:p><a:r><a:t>Uno</a:t></a:r></a:p><a:p><a:r><a:t>detalle</a:t></a:r></a:p>' }));
+  assert.equal(correr('esquema', 'a.pptx').stdout, '2 diapositivas\n1 Uno\n2 Dos\n');
+  assert.equal(correr('leer', 'a.pptx', '1-1').stdout, '1 Uno / detalle\n');
+  poner('a.xlsx', zip({ 'xl/workbook.xml': '<sheets><sheet name="Ventas" sheetId="1"/><sheet name="Costos" sheetId="2"/></sheets>' }));
+  assert.equal(correr('esquema', 'a.xlsx').stdout, '2 hojas\n1 Ventas\n2 Costos\n');
+  poner('a.pdf', '%PDF-1.4\n1 0 obj <</Type /Pages /Count 2>>\n2 0 obj <</Type /Page>>\n3 0 obj <</Type/Page>>');
+  assert.match(correr('esquema', 'a.pdf').stdout, /^2 páginas/u);
+  poner('b.pdf', Buffer.concat([Buffer.from('%PDF-1.5\n1 0 obj <</Type /ObjStm /Filter /FlateDecode>>\nstream\n'), deflateSync('<</Type /Page>> <</Type /Page>> <</Type /Page>>'), Buffer.from('\nendstream')]));
+  assert.match(correr('esquema', 'b.pdf').stdout, /^3 páginas/u);
+  poner('c.pdf', '%PDF-1.5\n<</Type /ObjStm>>\nstream\nroto\nendstream');
+  assert.match(correr('esquema', 'c.pdf').stderr, /no se pudo contar/u);
+  poner('d.docx', 'no es zip');
+  assert.equal(correr('esquema', 'd.docx').status, 1);
+  poner('e.docx', zip({ 'otro.xml': '' }));
+  assert.equal(correr('esquema', 'e.docx').status, 1);
+  assert.equal(correr('leer', 'a.xlsx', '1-2').status, 2);
+});
+
+test('noAbrir: lo generado, lo ajeno, los registros y lo enorme', () => {
+  for (const [ruta, bytes, motivo] of [['pnpm-lock.yaml', 1, 'generado'], ['a/app.min.js', 1, 'generado'], ['dist/x.js', 1, 'generado'], ['vendor/x.js', 1, 'de terceros'],
+    ['salida.log', 1, 'registro'], ['datos.csv', 200000, 'más de 100 KB'], ['foto.png', 2000000, 'binario']]) assert.equal(noAbrir(ruta, bytes), motivo, ruta);
+  assert.equal(noAbrir('src/a.js', 5000), null);
+});
+
+test('uso incorrecto sale 2; archivo inexistente, privado o fuera de git sale 1', () => {
+  for (const a of [['otra'], ['simbolo'], ['texto'], ['donde'], ['esquema'], ['leer', 'a.docx'], ['leer', 'a.docx', 'x']]) assert.equal(correr(...a).status, 2, a.join(' '));
+  assert.equal(correr('esquema', 'falta.js').status, 1);
+  assert.match(correr('esquema', '.env').stderr, /claves/u);
+  const fuera = mkdtempSync(join(tmpdir(), 'mapa-fuera-'));
+  try { assert.match(spawnSync(process.execPath, [script, 'zonas'], { cwd: fuera, encoding: 'utf8' }).stderr, /no es un repo git/u); } finally { rmSync(fuera, { recursive: true, force: true }); }
+});
+
+test('casos raros: binario sin extensión, archivo borrado, varias definiciones, Office incompleto y muchos cerrados', () => {
+  poner('crudo', Buffer.from('raro\0raro'));
+  poner('src/dos.js', 'usa(raro);\nfunction raro() {}\nraro();\nclass raro {}\n');
+  const l = correr('simbolo', 'raro').stdout.trim().split('\n').map((x) => x.split(' ')[1]);
+  assert.deepEqual(l, ['define', 'define', 'usa', 'usa']);
+  poner('src/borrado.js', 'raro');
+  git('add', 'src/borrado.js');
+  rmSync(join(d, 'src/borrado.js'));
+  assert.doesNotMatch(correr('texto', 'raro').stdout, /borrado|crudo/u);
+  poner('v.docx', zip({ 'word/document.xml': '<w:body/>' }));
+  assert.equal(correr('esquema', 'v.docx').stdout, '0 párrafos\n');
+  poner('v.pptx', zip({ 'ppt/slides/slide1.xml': '<p:sld/>', 'ppt/presentation.xml': '' }));
+  assert.equal(correr('esquema', 'v.pptx').stdout, '1 diapositiva\n1 \n');
+  poner('w.pptx', zip({ 'ppt/presentation.xml': '' }));
+  assert.equal(correr('esquema', 'w.pptx').status, 1);
+  for (let i = 0; i < 14; i++) poner(`logs/${i}.log`, '');
+  assert.match(correr('zonas').stdout, /… 3 más/u);
+});
+
+test('un miembro cifrado de un Office no rompe la lectura', () => {
+  const z = zip({ 'word/document.xml': '<w:p >x</w:p>', 'otro.xml': 'y' });
+  z.writeUInt16LE(1, z.lastIndexOf(Buffer.from('PK\x01\x02', 'latin1')) + 8);
+  poner('cifrado.docx', z);
+  assert.equal(correr('leer', 'cifrado.docx', '1-1').stdout, '1 x\n');
+});

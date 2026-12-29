@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// salida-corta.mjs — corre un comando ruidoso y le devuelve al agente sólo lo que decide.
+//
+// Usage: node scripts/salida-corta.mjs [--tope <500-20000>] -- <comando> [args...]
+//
+// POR QUE EXISTE. Todo lo que imprime un comando entra al contexto y se vuelve a pagar en cada turno. La
+// salida completa va a `.ia-stack/salidas/` (git la ignora; quedan las últimas 20) y se imprimen los errores con
+// su traza, las últimas 6 líneas y la ruta. Si la salida ya era corta, va entera y no se guarda nada.
+//
+// Sin shell: no hay tuberías, `&&`, comodines ni variables. `npm` y `npx` corren por node, porque en Windows
+// son `.cmd`; otro `.cmd` da 127. Exit: el del comando · 1 si lo cortó una señal · 2 uso · 127 no se pudo correr.
+//
+// LIMITES HONESTOS. Decide por la forma de la línea: un error que no diga «error», «fail» ni parecido, y no esté
+// al final, sólo queda en el archivo; por eso siempre dice cuántas líneas omitió. Tapa claves con forma
+// conocida, no cualquier secreto. La salida se ve al terminar: no sirve para procesos que no terminan.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+
+const USAGE = 'uso: salida-corta.mjs [--tope <500-20000>] -- <comando> [args...]';
+const DIR = '.ia-stack/salidas';
+const [FINAL, TRAZA, ANCHO, CORTA, QUEDAN] = [6, 30, 300, 30, 20];
+const T = '[clave tapada]';
+const CLAVES = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/gu, T],
+  [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|rk_live_|xox[abprs]-|glpat-|npm_|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
+  [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
+  [/(:\/\/[^\s:/@]+:)[^\s@/]+(?=@)/gu, `$1${T}`],
+  [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
+  [/((?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)["']?\s*[:=]\s*["']?)(?!\[clave)[^\s"',;]{8,}/giu, `$1${T}`],
+];
+const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|\b\w*(?:Error|Exception)\b|\b(?:error|fatal|panic|traceback|failed|failing|failures?|segmentation fault|falla|falló)\b/iu;
+const EN_CERO = /\b(?:0|no) (?:errors?|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0\b/iu;
+const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
+
+export const tapar = (texto) => CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, ''));
+
+/** Lo que hay que mostrar de una salida. `recortado`: algo con forma de error no entró en el tope. */
+export function resumir(texto, tope = 2000, fallo = false) {
+  const lineas = texto.replace(/\r\n?/gu, '\n').trimEnd().split('\n');
+  if (lineas.length <= CORTA && texto.length <= tope) return { texto: lineas.join('\n'), total: lineas.length, recortado: false };
+  const corta = (i) => (lineas[i].length > ANCHO ? `${lineas[i].slice(0, ANCHO)}…` : lineas[i]);
+  const elegidas = new Map();
+  let usado = 0;
+  // Falló y nada dice «error»: la causa suele estar en la cola, así que se muestra más.
+  const final = fallo && !lineas.some((l) => ERROR.test(l) && !EN_CERO.test(l)) ? TRAZA : FINAL;
+  const inicioFinal = Math.max(0, lineas.length - final);
+  for (let i = lineas.length - 1; i >= inicioFinal; i--) {
+    const l = corta(i).slice(0, Math.floor(tope / 2 / final));
+    elegidas.set(i, l);
+    usado += l.length + 1;
+  }
+  const vistas = new Map();
+  let recortado = false;
+  for (let i = 0; i < inicioFinal; i++) {
+    if (!ERROR.test(lineas[i]) || EN_CERO.test(lineas[i])) continue;
+    const clave = lineas[i].trim();
+    if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }
+    vistas.set(clave, { i, n: 1 });
+    const bloque = [i];
+    while (bloque.length < TRAZA && i + 1 < inicioFinal && SIGUE.test(lineas[i + 1])) bloque.push(++i);
+    const largo = bloque.reduce((s, j) => s + corta(j).length + 1, 0);
+    if (usado + largo > tope) { recortado = true; continue; }
+    usado += largo;
+    for (const j of bloque) elegidas.set(j, corta(j));
+  }
+  for (const { i, n } of vistas.values()) if (n > 1 && elegidas.has(i)) elegidas.set(i, `${elegidas.get(i)}  ×${n}`);
+  const partes = [];
+  let previa = -1;
+  for (const i of [...elegidas.keys()].sort((a, b) => a - b)) {
+    if (i > previa + 1) partes.push(`… ${i - previa - 1} líneas`);
+    partes.push(elegidas.get(i));
+    previa = i;
+  }
+  return { texto: partes.join('\n'), total: lineas.length, recortado };
+}
+
+/** npm y npx son `.cmd` en Windows y sin shell no arrancan: se corre su script con node. */
+export function ejecutable(comando, args, { existe = existsSync, node = process.execPath } = {}) {
+  if (comando !== 'npm' && comando !== 'npx') return [comando, args];
+  const base = dirname(node);
+  const cli = [join(base, 'node_modules'), join(base, '..', 'lib', 'node_modules')].map((d) => join(d, 'npm', 'bin', `${comando}-cli.js`)).find(existe);
+  return cli ? [node, [cli, ...args]] : [comando, args];
+}
+
+function guardar(texto, comando) {
+  mkdirSync(DIR, { recursive: true });
+  writeFileSync(join(DIR, '.gitignore'), '*\n');
+  const nombre = `${new Date().toISOString().replace(/[:.]/gu, '-').slice(0, 23)}-${process.pid}-${basename(comando).replace(/[^\w-]+/gu, '_')}.txt`;
+  writeFileSync(join(DIR, nombre), texto);
+  const propias = readdirSync(DIR).filter((f) => /^\d{4}-\d\d-\d\dT[\d-]+-[\w-]+\.txt$/u.test(f)).sort();
+  for (const f of propias.slice(0, -QUEDAN)) rmSync(join(DIR, f), { force: true });
+  return `${DIR}/${nombre}`;
+}
+
+export function main(argv, { lanzar = spawnSync, escribir = (s) => process.stdout.write(s), avisar = (s) => process.stderr.write(s) } = {}) {
+  const corte = argv.indexOf('--');
+  const antes = argv.slice(0, Math.max(corte, 0));
+  const [comando, ...args] = corte < 0 ? [] : argv.slice(corte + 1);
+  const tope = antes.length === 0 ? 2000 : Number(antes[1]);
+  if (!comando || (antes.length > 0 && (antes.length !== 2 || antes[0] !== '--tope')) || !(tope >= 500 && tope <= 20000)) { avisar(`${USAGE}\n`); return 2; }
+  const r = lanzar(...ejecutable(comando, args), { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true });
+  if (r.error && r.status === null && !r.stdout) { avisar(`no se pudo correr ${comando}: ${r.error.code}. Sin shell sólo arranca un programa real; npm y npx sí andan\n`); return 127; }
+  const texto = tapar(`${r.stdout}${r.stdout && !r.stdout.endsWith('\n') ? '\n' : ''}${r.stderr}`);
+  const s = resumir(texto, tope, r.status !== 0);
+  const cabeza = `${r.status === null ? `cortado por ${r.signal}` : `salida ${r.status}`} · ${s.total} ${s.total === 1 ? 'línea' : 'líneas'}`;
+  const entera = s.total <= CORTA && texto.length <= tope;
+  escribir(`${cabeza}${entera ? '' : ` · completa en ${guardar(texto, comando)}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto}\n`);
+  return r.status ?? 1;
+}
+
+if (process.argv[1]?.endsWith('salida-corta.mjs')) process.exitCode = main(process.argv.slice(2));
