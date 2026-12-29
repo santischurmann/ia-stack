@@ -273,3 +273,9 @@ test('la clave se tapa aunque la siga otro dato, traiga espacios o una comilla e
   assert.match(tapar(`token: ${v} expires=2026-12-29`), /expires=2026-12-29$/u);
   for (const t of ['--password "$CLAVE_LOCAL"', 'const token: string = leer()']) assert.equal(tapar(t), t);
 });
+
+test('se tapan --pass=valor, la clave de un aviso y la que parece una llamada entre comillas', () => {
+  const v = `Verano${'2024'}`;
+  for (const t of [`--pass=${v}`, `--password="mi ${v} larga"`, `Invalid password: ${v}!`, `PASSWORD="Verano(${v})"`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['Unexpected token: src/archivo.js:10:5', 'const password = leer(entrada)', '--pass=$CLAVE_LOCAL']) assert.equal(tapar(t), t);
+});

@@ -401,3 +401,13 @@ test('una tarea en curso mal escrita no libera los archivos que sí declara, ni 
   assert.match(motivo(r, 'A'), /archivos con B/u);
   assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['C']);
 }));
+
+test('una tarea que sólo agrega pruebas no pide un rojo imposible, y se avisa que otras copias pueden ensuciar la suite', () => proyecto([tarea('A', { files_to_create: [], files_to_modify: [] })], (p) => {
+  const r = p.plan('construir', ...PROBAR);
+  const encargo = readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8');
+  assert.doesNotMatch(encargo, /pretooluse-red|verify-red/u);
+  assert.match(encargo, /sólo agrega pruebas/u);
+  assert.ok(r.ayuda.some((a) => /\.claude\/worktrees/u.test(a) && /Vitest y Jest/u.test(a)));
+  p.poner('suelto.js', 'x\n');
+  assert.match(p.correr('revisar', '--base', 'HEAD').stderr, /no está en el diff/u);
+}));

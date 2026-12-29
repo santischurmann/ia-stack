@@ -29,8 +29,8 @@ const CLAVES = [
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
-  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+(["']))(?![<[$])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
-  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
+  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)(?:\s+|=)(["']))(?![<[$])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
+  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)(?:\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
   [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
@@ -39,13 +39,15 @@ const CLAVES = [
 const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5,}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
+/** Entre comillas no es una llamada: es texto, y puede ser la clave. */
+const LLAMADA = /^[A-Za-z_$][\w$.]*\([^\n]*\)/u;
 // «Unexpected token: archivo.js»: habla de un token, salvo que lo que sigue tenga forma de clave.
 const HABLA = /(?:unexpected|invalid|missing) $/iu;
 const FORMA = /^(?=\D*\d)[\w+/=-]{10,}$/u;
 /** Si es una clave con nombre, lo que va en su lugar; si es inocente, null. */
 function reemplazo(t, { 1: antes, 2: cola, 3: comilla, 4: dentro, 5: suelto, index: pos }) {
   const valor = dentro ?? suelto;
-  if (valor.length < 6 || (HABLA.test(t.slice(Math.max(0, pos - 12), pos)) && !FORMA.test(valor)) || /(?:Error|Exception)$/u.test(cola) || (/tokens\W*$/iu.test(antes) && /^[\p{L}.,;]+$/u.test(valor)) || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return null;
+  if (valor.length < 6 || (/^token/iu.test(antes) && HABLA.test(t.slice(Math.max(0, pos - 12), pos)) && !FORMA.test(valor)) || /(?:Error|Exception)$/u.test(cola) || (/tokens\W*$/iu.test(antes) && /^[\p{L}.,;]+$/u.test(valor)) || (INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) && !LLAMADA.test(dentro ?? '')) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return null;
   return `${antes}${comilla ?? ''}${T}`;
 }
 function taparConNombre(t) {

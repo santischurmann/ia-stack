@@ -32,7 +32,7 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    ninguna es una falla, salvo que la tarea no tenga `test_files` (alcanza con la suite en verde): anotala para el paso 6 y seguí con la próxima. Después sus `comandos`, en orden. Si uno falla, esa tarea se frena y se sigue con las otras, que no comparten archivos:
    - el merge choca: `git merge --abort`; · la suite da rojo después del merge: `git revert -m 1 --no-edit HEAD`.
 5. Corré lo de `al_final`, una vez por ola; incluye marcar `done` sólo lo integrado y commitear `docs/tasks.json`. Se quitan sólo los worktrees de lo integrado: los otros pueden tener trabajo sin commitear.
-6. Lo que falló: escribí el bloque FALLA (`skills/encargo.md`) en `<carpeta de la ola>/<id>.falla.md` (git no la ve) y replanificá con
+6. Lo que falló: escribí el bloque FALLA (`skills/encargo.md`) en `<carpeta>/<id>.falla.md`, con la `carpeta` de los `args`, (git no la ve) y replanificá con
    `--falla <id>:<nivel que falló>:<ese archivo>`; sube un nivel, en rama nueva. Un
    merge que choca no es culpa del modelo: se trata como `sin_respuesta`. Anotá la escalada (`SKILL.md` § Modelos) y
    commiteala antes de replanificar.
@@ -40,7 +40,8 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    `sin_respuesta` no es una falla: si dejó algo útil sin commitear, commitealo en su worktree; después apartá la rama sin borrarla (si no llegó a crearla, nada que apartar),
    `git branch -m enjambre/<ola>-<id> guardado/<ola>-<id>`, y repetila con la misma `--falla` con la que se lanzó, si tenía. Si le pasa dos veces a
    la misma tarea, o si falló el nivel fuerte, decide la persona. Mientras espera, ponela en `status: "blocked"` en `docs/tasks.json` y commiteá:
-   el planificador sólo toma las `pending`. Cuando haya respuesta, volvela a `pending`.
+   el planificador sólo toma las `pending`. Cuando haya respuesta, sumala a la tarea, volvela a `pending`, commiteá,
+   apartá su rama con ese `git branch -m` si todavía existe y repetila con la misma `--falla` con la que se lanzó, si tenía.
 7. Una sola replanificación por ola, después de mirar el cupo (§ Topes): el comando de `siguiente` (si no hay, el del paso 1) más un `--falla` por
    tarea que falló; las cortadas y los choques repiten el que ya llevaban, si tenían. Es una ola nueva y sigue estos mismos pasos. Cuando el reemplazo quedó integrado, quitá el worktree viejo; las ramas viejas se borran sólo con el sí de la persona.
 

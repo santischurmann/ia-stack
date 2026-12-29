@@ -181,7 +181,7 @@ test('una variable no es la definición de su clase; un método sí aparece en e
 
 test('donde también encuentra por nombre lo que no se abre, y avisa lo que no leyó', () => {
   poner('docs/contrato.docx', zip({ x: 'y' }));
-  assert.match(correr('donde', 'contrato').stdout, /docs\/contrato\.docx · no se lee: binario chico/u);
+  assert.match(correr('donde', 'contrato').stdout, /docs\/contrato\.docx · no busco adentro: usá .esquema./u);
   assert.match(correr('texto', 'cosaquenoexiste').stdout, /\d+ archivos? sin leer/u);
 });
 
@@ -389,4 +389,29 @@ test('un tipo con espacios (Java, C#) no esconde el método', () => {
   assert.match(r, /^2 .*getDatos/mu);
   assert.match(r, /^4 .*listarTodo/mu);
   assert.doesNotMatch(r, /private x/u);
+});
+
+test('donde dice cuántas líneas más hay en el archivo, y esquema marca lo que corta', () => {
+  poner('src/repetido.js', `function zorzalUno() {}\n// zorzal\n// zorzal otra vez\nfunction larga(${'parametro, '.repeat(30)}x) {}\n`);
+  assert.match(correr('donde', 'zorzal').stdout, /repetido\.js:1 .*\(\+2 en este archivo\)$/mu);
+  assert.match(correr('esquema', 'src/repetido.js').stdout, /^4 function larga.*…$/mu);
+  for (let i = 0; i < 10; i++) poner(`hornero/n${i}.js`, 'const hornero = 1;\n');
+  assert.match(correr('donde', 'hornero').stdout, /… 2 archivos más: afiná la búsqueda/u);
+  poner('img/calandria.png', 'x'); poner('img/calandria.log', 'x');
+  const r = correr('donde', 'calandria').stdout;
+  assert.match(r, /calandria\.png · no se lee: binario/u);
+  assert.match(r, /calandria\.log · no se lee: registro/u);
+});
+
+test('esquema y simbolo: tablas de MySQL, métodos privados y genéricos, y suspend de Kotlin', () => {
+  poner('db/mysql.sql', `CREATE TABLE ${'`'}clientela${'`'} (\n  id INT\n);\n`);
+  poner('src/formas.ts', 'class Formas {\n  #cargarTodo(x) {\n  }\n  mapearTodo<T>(x: T) {\n  }\n}\n');
+  poner('src/Corrutina.kt', 'class Corrutina {\n    suspend fun cargarLento() {\n    }\n}\n');
+  assert.match(correr('esquema', 'db/mysql.sql').stdout, /^1 CREATE TABLE/mu);
+  assert.match(correr('simbolo', 'clientela').stdout, /mysql\.sql:1 define/u);
+  const ts = correr('esquema', 'src/formas.ts').stdout;
+  assert.match(ts, /^2 .*#cargarTodo/mu);
+  assert.match(ts, /^4 .*mapearTodo/mu);
+  assert.match(correr('esquema', 'src/Corrutina.kt').stdout, /^2 .*cargarLento/mu);
+  assert.match(correr('simbolo', 'cargarLento').stdout, /Corrutina\.kt:2 define/u);
 });

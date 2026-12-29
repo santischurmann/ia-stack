@@ -203,3 +203,8 @@ test('mostrar algo es lectura sólo si es del repo; un retoque de diseño no pid
   assert.equal(clasificarTarea('agregar un campo para buscar clientes').antes, null);
   for (const t of ['buscar totalizar()', 'decime dónde se usa totalizar']) assert.match(clasificarTarea(t).antes, /mapa\.mjs/u, t);
 });
+
+test('«ver que pase algo» es lograrlo, no leer', () => {
+  for (const t of ['ver que el formulario mande el mail', 'ver de sumar un filtro']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  assert.equal(clasificarTarea('ver qué archivos hay').clase, 'mecanica');
+});

@@ -51,7 +51,7 @@ function preparar(nombreAgente) {
   if (r.status !== 0) throw falla('no es un repo git');
   const raiz = r.stdout.trim();
   if (git(raiz, 'branch', '--show-current').startsWith('enjambre/')) throw falla('esta carpeta está en la rama de una ola, no en la de trabajo: volvé a la carpeta principal');
-  if (git(raiz, 'status', '--porcelain', '--', '.', ':(exclude).claude/worktrees') !== '') throw falla('el árbol tiene cambios sin commitear: los agentes parten del último commit y no los verían');
+  if (git(raiz, 'status', '--porcelain', '--', '.', ':(exclude).claude/worktrees') !== '') throw falla(`el árbol tiene cambios sin commitear: ${nombreAgente === 'ia-revisor' ? 'los revisores leerían código que no está en el diff' : 'los agentes parten del último commit y no los verían'}`);
   const agente = AGENTES.find((a) => a.nombre === nombreAgente);
   const carpetas = [join(raiz, '.claude', 'agents'), join(homedir(), '.claude', 'agents')];
   // La del proyecto gana sobre la global, como en Claude Code.
@@ -132,6 +132,7 @@ function elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug,
 function encargoDe({ t, i, nivel, rama, base, slug, o, previa }) {
   const codigo = [...t.files_to_create, ...t.files_to_modify];
   const rojo = t.test_files.length === 0 ? 'La tarea no lleva prueba propia: que la suite siga en verde.'
+    : codigo.length === 0 ? 'La tarea sólo agrega pruebas a código que ya existe: tienen que pasar. Para mostrar que sirven, rompé a propósito esa conducta, mirá la prueba fallar y restaurá; si el hook no te deja, anotalo en el reporte.'
     : /^node --test(?: [^-\s]\S*)*$/u.test(o.probar) ? `Escribí la prueba, miralá fallar y registrala: ${node('pretooluse-red.mjs', 'emit', '--feature', slug, '--task', t.id, '--tests', t.test_files.join(','), '--files', codigo.join(','), '--command', 'node --test')}`
       : `Escribí la prueba y mostrá que falla: ${t.test_files.map((f) => node('verify-red.mjs', 'check', '--test', f, '--command', o.probar)).join(' ; ')}`;
   const pasos = [`git switch -c ${rama} ${base}`, ...(o.preparar ? [o.preparar] : []), `Usá PORT=${4100 + i} y una base de prueba propia (sufijo _${i}).`, rojo,
@@ -186,7 +187,7 @@ function construir(o) {
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
     al_final: [`cd ${q(raiz)} && ${node('enjambre.mjs', 'revisar', '--base', base)}`, 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
-    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
+    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'Vitest y Jest también corren las pruebas de las copias: hacé que ignoren <raíz>/.claude/worktrees; un rojo cuya ruta está ahí no es de la tarea integrada ni motivo para revertirla', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
 }
 
 /** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */

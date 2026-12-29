@@ -9,7 +9,7 @@
 //        node scripts/mapa.mjs leer <docx|pptx> <a-b>  # sólo esos párrafos o diapositivas
 //
 // POR QUE EXISTE. Lo más caro de una sesión es lo que se lee y se vuelve a pagar en cada turno. Las búsquedas dan 8
-// resultados de 160 caracteres como máximo y dicen cuántos quedaron afuera. Todo se calcula en el momento sobre lo que
+// resultados de 160 caracteres como máximo y dicen cuántos quedaron afuera (`donde`: la mejor línea de cada archivo). Todo se calcula en el momento sobre lo que
 // git sigue o seguiría: no hay índice que mantener ni que pueda quedar viejo.
 //
 // LIMITES HONESTOS. Reconoce definiciones por la forma de la línea (JS, TS, Python, Go, Rust, Java, C#, Kotlin y SQL), no compila: una
@@ -25,14 +25,14 @@ import { PEM, tapar } from './salida-corta.mjs';
 const [MAXIMO, ANCHO, TOPE_ZONAS, CLAVES_JSON] = [8, 160, 3000, 40];
 export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.(?:json|ya?ml|toml|ini|txt|csv|xml|properties))?|id_(?:rsa|ed25519|ecdsa))$/iu;
 const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val|record|object)(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
-const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|partial\s+|sealed\s+|data\s+|open\s+|internal\s+|pub(?:\([^)]*\))?\s+)*`;
-const SQL = String.raw`^\s*create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|unique|materialized)\s+)*(?:table|function|view|procedure|trigger|type|index)\s+(?:if\s+not\s+exists\s+)?(?:["[]?[\p{L}\p{N}_$]+["\]]?\.)?["[]?`;
+const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|partial\s+|sealed\s+|data\s+|open\s+|internal\s+|suspend\s+|pub(?:\([^)]*\))?\s+)*`;
+const SQL = String.raw`^\s*create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|unique|materialized)\s+)*(?:table|function|view|procedure|trigger|type|index)\s+(?:if\s+not\s+exists\s+)?(?:["[\x60]?[\p{L}\p{N}_$]+["\]\x60]?\.)?["[\x60]?`;
 const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
 const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
-const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
+const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set|suspend)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)#?[\p{L}_$][\p{L}\p{N}_$]*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
 const TIPO_ADENTRO = new RegExp(`^\\s+${ANTES}(?:class|interface|enum|struct|trait|record)\\s+[\\p{L}_$][\\p{L}\\p{N}_$]*\\s*(?:[<({:]|extends\\b|implements\\b|$)`, 'u');
-const ABRE = /^\s+(?:(?:async|static|get|set)\s+)*(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*(?=\()/u;
+const ABRE = /^\s+(?:(?:async|static|get|set)\s+)*(?!(?:if|for|while|switch|catch|function|return|with)\b)#?[\p{L}_$][\p{L}\p{N}_$]*(?:<[^>]*>)?(?=\()/u;
 const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+){0,4}`;
 const CON_TIPO = new RegExp(`^\\s+${MODIFICADO}[\\p{L}_$][\\p{L}\\p{N}_$]*(?:<[^>]*>)?\\s*\\(`, 'u');
 /** Un método cuyos parámetros traen paréntesis o siguen en otras líneas: `nombre(…) {`. */
@@ -109,6 +109,8 @@ function recorte(l, buscados) {
   return `${desde > 0 ? '…' : ''}${t.slice(desde, desde + ANCHO)}${desde + ANCHO < t.length ? '…' : ''}`;
 }
 
+const cortar = (t) => (t.length > ANCHO ? `${t.slice(0, ANCHO)}…` : t);
+
 /** Los archivos de lo que no entró, con cuántas veces. */
 function restantes(lista) {
   const m = new Map();
@@ -117,10 +119,11 @@ function restantes(lista) {
   return `${s.slice(0, 10).join(', ')}${s.length > 10 ? ` y ${plural(s.length - 10, 'archivo')} más` : ''}`;
 }
 
+/** porArchivo: true reparte lo que falta por archivo; null dice que cada resultado ya es un archivo. */
 function mostrar(lista, buscados, porArchivo = false) {
   if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${sinLeer()}.`;
-  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${recorte(x.l, buscados)}`);
-  if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: ${porArchivo ? restantes(lista.slice(MAXIMO)) : 'afiná la búsqueda'}`);
+  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${recorte(x.l, buscados)}${x.otras > 0 ? ` (+${x.otras} en este archivo)` : ''}`);
+  if (lista.length > MAXIMO) s.push(`… ${porArchivo === null ? plural(lista.length - MAXIMO, 'archivo') : lista.length - MAXIMO} más: ${porArchivo ? restantes(lista.slice(MAXIMO)) : 'afiná la búsqueda'}`);
   return s.join('\n');
 }
 
@@ -139,15 +142,18 @@ function donde(args) {
   const terminos = args.flatMap((a) => a.split(/\s+/u)).filter(Boolean);
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
-  const mejor = new Map(archivos().filter((a) => cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: a.motivo && a.motivo !== ENORME ? `no se lee: ${a.motivo}` : 'coincide el nombre', puntos: cuantos(a.ruta) * 4 }]));
+  const mejor = new Map(archivos().filter((a) => cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: a.motivo === 'binario chico' && /\.(?:docx|pptx|xlsx|pdf)$/iu.test(a.ruta) ? 'no busco adentro: usá `esquema`' : a.motivo && a.motivo !== ENORME ? `no se lee: ${a.motivo}` : 'coincide el nombre', puntos: cuantos(a.ruta) * 4 }]));
+  const veces = new Map();
   for (const x of lineas()) {
     const enLinea = cuantos(x.l);
+    if (enLinea > 0) veces.set(x.ruta, (veces.get(x.ruta) ?? 0) + 1);
     const enRuta = cuantos(x.ruta);
     if (enLinea + enRuta === 0) continue;
     const puntos = enRuta * 4 + enLinea * (DEFINICION.test(x.l) || DEFINE_SQL.test(x.l) || /^#+ /u.test(x.l) ? 3 : 1);
     if (puntos > (mejor.get(x.ruta)?.puntos ?? 0)) mejor.set(x.ruta, { ...x, puntos });
   }
-  return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos), terminos);
+  for (const m of mejor.values()) m.otras = (veces.get(m.ruta) ?? 0) - (m.n && cuantos(m.l) > 0 ? 1 : 0);
+  return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos), terminos, null);
 }
 
 function zonas() {
@@ -225,7 +231,7 @@ function esquema([ruta]) {
   if (tipo === 'pdf') return paginas(ruta);
   if (tipo && tipo !== 'json') {
     const { unidad, partes } = office(ruta, tipo);
-    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(tipo === 'pptx' ? p.t.split(' / ')[0] : p.t).slice(0, ANCHO)}`] : []))].join('\n');
+    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${cortar(tapar(tipo === 'pptx' ? p.t.split(' / ')[0] : p.t))}`] : []))].join('\n');
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
@@ -240,7 +246,7 @@ function esquema([ruta]) {
     const marca = md && (cerca ? /^\s*(`{3,}|~{3,})\s*$/u : /^\s*(`{3,}(?=[^`]*$)|~{3,})/u).exec(x)?.[1];
     if (marca && !cerca) cerca = marca; else if (marca && marca.startsWith(cerca)) cerca = null;
     return !cerca && (es.some((re) => re.test(x)) || (!md && metodoLargo(l, i))); };
-  const s = l.flatMap((x, i) => (cuenta(x, i) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []));
+  const s = l.flatMap((x, i) => (cuenta(x, i) ? [`${i + 1} ${cortar(tapar(x))}`] : []));
   return [plural(l.length, 'línea'), ...(s.length > 0 ? s : [nada])].join('\n');
 }
 

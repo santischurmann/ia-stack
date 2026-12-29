@@ -39,6 +39,8 @@ const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
 // «Mostrar X en la tarjeta» es construir interfaz, no leer.
 const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz)s?(?!\p{L})/iu;
+// «Ver que mande el mail» es lograrlo; «ver qué manda», leer.
+const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})/iu;
 const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
@@ -50,7 +52,7 @@ const ANTES = [
 export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
-  const mecanica = MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA, EN_PANTALLA].every((re) => !re.test(texto)) && (LEE.test(texto) || !Y_ARTICULO.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '));
+  const mecanica = MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA, EN_PANTALLA, VER_QUE].every((re) => !re.test(texto)) && (LEE.test(texto) || !Y_ARTICULO.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '));
   if (porRiesgo || ALTO.test(mecanica ? texto.replace(PLAN_O_SPEC, ' ') : texto)) clase = 'alto_requisito';
   // Leer una spec o un plan no pide el nivel fuerte, pero tampoco el barato.
   else if (mecanica && !ALTO.test(texto)) clase = 'mecanica';
