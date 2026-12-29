@@ -76,7 +76,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
 - Al 85 % de la ventana de 5 horas se frena lo que no sea la tarea en curso y se avisa la hora de reinicio.
 - Ritmo (`ritmoPresupuesto`): va encima si lo gastado de la semana pasa de 14 % por día desde el
   reinicio semanal, o lo de la ventana de 5 h, de 20 % por hora. Encima, medio baja a barato o espera,
-  barato espera y fuerte se pausa (la tarea en curso termina). Ejemplo: día 3, 45 % gastado (más de 42 %): encima.
+  barato espera y fuerte se pausa (la tarea en curso termina). El día y la hora empezados cuentan enteros. Ejemplo: día 3, 45 % gastado (más de 42 %): encima.
 
 ## Estado y sesiones (todo en `.ia-stack/`)
 
@@ -88,9 +88,9 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
 | `LECCIONES.md` | `scripts/leccion.mjs` | cada escalada y cada retrabajo |
 | `REGLAS.md` | `scripts/leccion.mjs promover` | cada regla R-NNN y, si lo declara el proyecto, `Tope de la doc viva: <N> líneas` |
 
-- **Relevo** al 70 % del tope de contexto (orquestador 120K, subsesión 60K, sobre mensajes) y al
+- **Relevo** al 70 % del tope de contexto (orquestador o sesión única 120K, subsesión 60K, sobre mensajes) y al
   cambiar de etapa: estado guardado, sesión nueva; pasado el tope no se sigue. **Respaldo** si la sesión
-  siguió igual: handoff en `.ia-stack/handoffs/ULTIMO.md` a los 180K y ventana de 300K, que llena compacta.
+  siguió igual: handoff en `.ia-stack/handoffs/ULTIMO.md` a los 180K y ventana de 300K; si se llena, el host compacta.
 - **Subsesión:** nace con un grupo de tareas, reporta en modo breve y se archiva. **Encargo**
   a un subagente: hasta 4.000 tokens y 3 archivos (`skills/encargo.md`). Con ultracode, workflows o varios a la vez: `skills/ultracode.md`.
 - **Huérfana:** su tarea está hecha o ya no está en la cola. Se archiva, nunca se borra; lo pendiente vuelve a
@@ -109,7 +109,7 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 ## Reglas fijas
 - **Evidencia.** Nada se declara terminado sin la salida real de un comando. «Debería andar» no es evidencia.
 - **Reproducir antes de diagnosticar.** Sin reproducción, un diagnóstico es una hipótesis.
-- **Publicar una vez.** Commits locales, los que hagan falta. Push, merge o tag: uno, al terminar, con
+- **Publicar una vez.** Commits locales, los que hagan falta. Push, tag o merge a la rama principal: uno, al terminar, con
   todo verde, más uno de corrección si falla el CI (fase 8). Suites en local; nunca CI «para probar».
 - **Producción sólo con orden explícita** de la persona, atada al sha, usada una vez.
 - **Skill ajena:** antes de instalarla, `skills/auditoria-skills.md` (sólo lectura; hallazgos, límites y la persona decide). **Respaldo verificado antes de borrar.** Nada se frena ni se mide por recursos de la máquina.

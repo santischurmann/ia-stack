@@ -1,7 +1,7 @@
 # Cobertura del ahorro de tokens
 
-Qué función de cada proyecto quedó dentro de IA Stack, revisada el 29-12-2026 leyendo su código. Nada se
-llama en uso: los programas están en `scripts/` y las reglas en `skills/`. El texto y el código son propios.
+Qué función de cada proyecto quedó dentro de IA Stack, revisada el 29-12-2026 leyendo su código. IA
+Stack no descarga ni ejecuta esos proyectos: los programas están en `scripts/` y las reglas en `skills/`. El texto y el código son propios.
 
 ## Créditos
 - **Token Architect**, obra original de Enrique Rocha (@soyenriquerocha), licencia MIT: https://github.com/soyenriquerocha/token-architect
@@ -25,7 +25,7 @@ IA Stack no está afiliado a ellos ni lo respaldan.
 | arranque-ligero | `scripts/medir-contexto.mjs` y `scripts/comprimir.mjs` | completa |
 | radiografia | `mapa.mjs zonas` y los avisos de `medir-contexto.mjs` | parcial: no busca datos personales |
 | rastro-de-lecturas | `scripts/rastro.mjs sesiones` | completa para Claude Code |
-| antes-y-despues | `scripts/rastro.mjs comparar` | completa; las corridas las hace la persona |
+| antes-y-despues | `scripts/rastro.mjs comparar` | completa; pesa cada modelo por su precio relativo; las corridas las hace la persona |
 | evolucionar | `rastro.mjs` y `leccion.mjs` | completa por otro camino |
 | cerrar-sesion | `.ia-stack/ESTADO.md` y los handoffs | ya estaba |
 | exportar | el instalador deja todo dentro del proyecto | ya estaba |
@@ -61,7 +61,7 @@ IA Stack no está afiliado a ellos ni lo respaldan.
 | ponytail-debt | `scripts/atajos.mjs` | completa; también lee sus comentarios |
 | ponytail-gain | `scripts/rastro.mjs comparar` | mide lo tuyo en vez de mostrar cifras ajenas |
 | ponytail-task-to-pr | las fases 7 y 8 | parcial: revisa hasta una ronda limpia, pero no abre el pull request |
-| paneles y barra de estado | no se incluyen | son adorno del programa, no ahorran |
+| paneles y barra de estado | no se incluyen | muestran información, no cambian lo que se gasta |
 
 ## Ultracode
 
@@ -73,7 +73,7 @@ IA Stack no está afiliado a ellos ni lo respaldan.
 | Qué manda cuando el programa pide gastar sin límite | `skills/ultracode.md` |
 
 ## Límites
-- Las instrucciones dependen de que el agente las siga; los scripts y los topes del flujo, no.
+- Las instrucciones dependen de que el agente las siga, y los scripts de que los corra; una vez corridos, su resultado no depende de él.
 - Los topes cuentan agentes, no tokens.
 - `rastro.mjs` sólo lee los registros de Claude Code.
 - Cuánto se ahorra depende del proyecto: se mide con `rastro.mjs comparar`, no se promete.

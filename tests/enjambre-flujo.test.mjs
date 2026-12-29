@@ -42,12 +42,14 @@ test('revisar: un solo control para todos los hallazgos; lo no juzgado queda sin
   assert.ok(llamadas.every((l) => l.opts.agentType === 'ia-revisor' && !l.opts.isolation));
   assert.deepEqual(r.hallazgos.map((h) => [h.id, h.veredicto]), [['T1#1', 'confirmado'], ['T2#1', 'sin_verificar']]);
   assert.equal(r.items[0].hallazgos, undefined);
+  assert.deepEqual(r.sin_revisar, []);
 });
 
 test('revisar: sin hallazgos no paga control; si el control muere, se dice', async () => {
   assert.equal((await correr({ ...A, modo: 'revisar' }, () => ({ estado: 'hecho', no_revisado: '', hallazgos: [] }))).llamadas.length, 2);
   const { r } = await correr({ ...A, modo: 'revisar' }, (id) => { if (id === 'control') throw new Error('cupo'); return { estado: 'hecho', hallazgos: [hallazgo] }; });
   assert.equal(r.hallazgos[0].motivo, 'cupo');
+  assert.deepEqual((await correr({ ...A, modo: 'revisar' }, () => null)).r.sin_revisar, ['T1', 'T2'], 'revisores muertos no son una revisión limpia');
 });
 
 test('args que no salieron del planificador se rechazan sin gastar un agente', async () => {

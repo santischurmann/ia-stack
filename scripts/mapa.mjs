@@ -18,13 +18,15 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { leerZip } from './auditoria/contenedores.mjs';
-import { tapar } from './salida-corta.mjs';
+import { PEM, tapar } from './salida-corta.mjs';
 
-const [MAXIMO, ANCHO, TOPE_ZONAS] = [8, 160, 3000];
-export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx)|credentials?(?:\.\w+)?|id_(?:rsa|ed25519|ecdsa))$/iu;
-const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|struct|trait|module|const|let|var|val|CREATE TABLE)`;
+const [MAXIMO, ANCHO, TOPE_ZONAS, CLAVES_JSON] = [8, 160, 3000, 40];
+export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.\w+)?|id_(?:rsa|ed25519|ecdsa))$/iu;
+const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|struct|trait|module|const|let|var|val|CREATE TABLE|create table)`;
 const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|pub(?:\([^)]*\))?\s+)*`;
-const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'iu');
+const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
+// Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
+const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^)]*\)\s*(?::[^{]+)?\{)/u;
 const AVISO = Symbol('aviso');
 const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
 const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
@@ -40,12 +42,13 @@ export function noAbrir(ruta, bytes) {
 
 function git(...args) {
   const r = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (r.status !== 0) throw falla('no es un repo git: no hay lista de archivos para consultar');
+  if (r.status !== 0) throw falla(`no es un repo git, o git no lo pudo leer: ${(r.error?.message ?? r.stderr).split('\n')[0]}`);
   return r.stdout;
 }
 
 /** Lo que git sigue o seguiría, con su motivo para no abrirlo. Un archivo borrado sin commitear se salta. */
 export function archivos() {
+  process.chdir(git('rev-parse', '--show-toplevel').trim()); // desde una subcarpeta también se busca en todo
   return [...new Set(git('ls-files', '-coz', '--exclude-standard').split('\0'))].filter((r) => r && !PRIVADO.test(r)).flatMap((ruta) => {
     const e = statSync(ruta, { throwIfNoEntry: false });
     return e?.isFile() ? [{ ruta, bytes: e.size, motivo: noAbrir(ruta, e.size) }] : [];
@@ -55,15 +58,16 @@ export function archivos() {
 function* lineas() {
   for (const { ruta, motivo } of archivos()) {
     if (motivo) continue;
-    const t = readFileSync(ruta, 'utf8');
-    if (t.includes('\0')) continue;
+    const crudo = readFileSync(ruta, 'utf8');
+    if (crudo.includes('\0')) continue;
+    const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
     for (const [i, l] of t.split(/\r?\n/u).entries()) yield { ruta, n: i + 1, l };
   }
 }
 
 function mostrar(lista) {
-  if (lista.length === 0) return 'Sin resultados. No prueba que no exista: probá otro nombre, o `texto` con una parte.';
-  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}:${x.n}${x.que ? ` ${x.que}` : ''} · ${tapar(x.l.trim()).slice(0, ANCHO)}`);
+  if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${plural(archivos().filter((a) => a.motivo).length, 'archivo')} sin leer (generados, binarios o enormes).`;
+  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${tapar(x.l.trim()).slice(0, ANCHO)}`);
   if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: afiná la búsqueda`);
   return s.join('\n');
 }
@@ -72,7 +76,7 @@ function simbolo([nombre]) {
   const n = nombre.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const borde = String.raw`(?![\p{L}\p{N}_$])`;
   const usa = new RegExp(`(?<![\\p{L}\\p{N}_$])${n}${borde}`, 'u');
-  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}${n}\\s*\\([^)]*\\)\\s*\\{`, 'iu');
+  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}${n}\\s*\\([^)]*\\)\\s*\\{`, 'u');
   const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) ? 'define' : 'usa' }));
   return mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)));
 }
@@ -80,7 +84,7 @@ function simbolo([nombre]) {
 function donde(terminos) {
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
-  const mejor = new Map();
+  const mejor = new Map(archivos().filter((a) => a.motivo && cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: `no se lee: ${a.motivo}`, puntos: cuantos(a.ruta) * 4 }]));
   for (const x of lineas()) {
     const enLinea = cuantos(x.l);
     const enRuta = cuantos(x.ruta);
@@ -104,7 +108,9 @@ function zonas() {
   const s = ['CARPETAS', ...mayores(carpetas, 20).map(([c, n]) => `${c}  ${plural(n, 'archivo')}`), ...(carpetas.size > 20 ? [`… ${carpetas.size - 20} carpetas más`] : []),
     'MÁS TOCADO EN 90 DÍAS', ...mayores(toques, 12).map(([r, n]) => `${r} (${n})`),
     'NO ABRIR ENTERO', ...cerrados.slice(0, 12).map((a) => `${a.ruta} · ${a.motivo}`), ...(cerrados.length > 12 ? [`… ${cerrados.length - 12} más`] : [])];
-  return s.join('\n').slice(0, TOPE_ZONAS - 1);
+  let [n, largo] = [0, 0];
+  while (n < s.length && largo + s[n].length + 1 < TOPE_ZONAS - 30) largo += s[n++].length + 1;
+  return [...s.slice(0, n), ...(n < s.length ? [`… ${s.length - n} líneas más`] : [])].join('\n');
 }
 
 const texto = (xml) => xml.replace(/<[^>]+>/gu, '').replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
@@ -113,7 +119,7 @@ function office(ruta, tipo) {
   let m;
   try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
   if (tipo === 'docx' && m.has('word/document.xml')) {
-    return { unidad: 'párrafo', partes: (m.get('word/document.xml').match(/<w:p[ >][\s\S]*?<\/w:p>/gu) ?? []).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
+    return { unidad: 'párrafo', partes: (m.get('word/document.xml').replace(/<w:p(?: [^>]*)?\/>/gu, '<w:p></w:p>').match(/<w:p[ >][\s\S]*?<\/w:p>/gu) ?? []).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
   }
   if (tipo === 'pptx') {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
@@ -137,7 +143,9 @@ function paginas(ruta) {
 function claves(v, ruta = '', nivel = 0) {
   const que = (x) => (x === null ? 'null' : Array.isArray(x) ? `lista (${x.length})` : typeof x === 'object' ? `objeto (${Object.keys(x).length})` : typeof x);
   if (v === null || typeof v !== 'object' || nivel === 2) return [];
-  return Object.entries(v).slice(0, Array.isArray(v) ? 1 : 40).flatMap(([k, x]) => [`${ruta}${k}: ${que(x)}`, ...(Array.isArray(x) ? [] : claves(x, `${ruta}${k}.`, nivel + 1))]);
+  const todas = Object.entries(v);
+  const s = todas.slice(0, Array.isArray(v) ? 1 : CLAVES_JSON).flatMap(([k, x]) => [`${ruta}${k}: ${que(x)}`, ...(Array.isArray(x) ? [] : claves(x, `${ruta}${k}.`, nivel + 1))]);
+  return Array.isArray(v) || todas.length <= CLAVES_JSON ? s : [...s, `${ruta}… ${todas.length - CLAVES_JSON} claves más`];
 }
 
 function esquema([ruta]) {
@@ -145,20 +153,22 @@ function esquema([ruta]) {
   if (tipo === 'pdf') return paginas(ruta);
   if (tipo && tipo !== 'json') {
     const { unidad, partes } = office(ruta, tipo);
-    return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${p.t.split(' / ')[0].slice(0, ANCHO)}`] : []))].join('\n');
+    return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
   }
   const t = readFileSync(ruta, 'utf8');
   if (tipo === 'json') {
     try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n'); } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
-  const es = /\.(?:md|mdx|markdown)$/iu.test(ruta) ? /^#{1,6} / : DEFINICION;
-  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (es.test(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
+  const es = /\.(?:md|mdx|markdown)$/iu.test(ruta) ? [/^#{1,6} /u] : [DEFINICION, METODO];
+  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (es.some((re) => re.test(x)) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
 }
 
 function leer([ruta, rango]) {
   const [desde, hasta] = rango.split('-').map(Number);
-  return office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase()).partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`).join('\n');
+  const { unidad, partes } = office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase());
+  if (desde > hasta || desde > partes.length) throw falla(`rango ${rango} imposible: tiene ${plural(partes.length, unidad)}`);
+  return partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`).join('\n');
 }
 
 const ORDENES = {

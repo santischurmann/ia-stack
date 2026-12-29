@@ -6,7 +6,7 @@
 // esfuerzo está permitido (sólo el `esfuerzo` del contrato) y si el gasto va al ritmo.
 //
 // LIMITE HONESTO. Son palabras clave, no un modelo: una tarea de riesgo descrita sin ninguna de las
-// palabras del piso sale como patrón conocido. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
+// palabras del piso puede salir como patrón conocido, o como mecánica si empieza leyendo. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
 // ante duda el orquestador decide hacia arriba. `antes` es el script que conviene probar sin IA, o null. Uso: node scripts/clasificar-tarea.mjs "<tarea>"
 
 import { readFileSync } from 'node:fs';
@@ -19,14 +19,14 @@ const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.jso
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
 // Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas del contrato.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
-const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|spec|plan de/iu;
+const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
-const MECANICO = /^\s*(?:leer|buscar|encontrar|listar|contar|resumir|mostrar|ver|renombrar|git|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|correr|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
-const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect)/iu;
+const MECANICO = /^\s*(?:le(?:er|é)|resum(?:ir|í)|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
+const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á)|mov(?:er|é|em)|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
-  [/(?:corr|ejecut)\p{L}* .*(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
+  [/(?:corr(?:er|é)|ejecut\p{L}*) .*(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
   [/d[oó]nde|qui[eé]n (?:llama|usa)|buscar|encontrar/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
 ];
 
@@ -59,7 +59,8 @@ export function esfuerzoPermitido({ esfuerzo }) {
 /** semanal/ventana: fracción gastada (0–1); dias: días de la semana transcurridos; horas: de la ventana de 5 h. */
 export function ritmoPresupuesto({ semanal, dias, ventana, horas }) {
   const p = contrato.presupuesto;
-  if (ventana >= p.freno_ventana_5h) return { estado: 'freno' };
+  for (const [k, v] of Object.entries({ semanal, dias, ventana, horas })) if (!Number.isFinite(v)) throw new Error(`falta ${k}: con el cupo desconocido no se calcula el ritmo`);
+  if (ventana >= p.freno_ventana_5h || semanal >= 1) return { estado: 'freno' };
   const encima = semanal > p.por_dia * dias || ventana > p.por_hora_ventana_5h * horas;
   return { estado: encima ? 'encima' : 'ok' };
 }

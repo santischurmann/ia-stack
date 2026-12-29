@@ -63,6 +63,39 @@ test('CLI: check informa; aplicar respalda antes de reemplazar y se niega si alg
     assert.equal(correr('check', 'A.md').status, 2);
     assert.equal(correr('check', 'A.md', 'falta.md').status, 1);
     writeFileSync(join(d, '.env'), 'X=1');
-    assert.match(correr('check', '.env', 'B.md').stderr, /no se comprime/u);
+    assert.match(correr('check', '.env', 'B.md').stderr, /no se lee/u);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('no acepta parecidos: compara cosas iguales, no pedazos', () => {
+  const casos = [
+    ['Usá `rm` acá, por favor y con cuidado.', 'La `norma` acá.', /código: rm/u],
+    ['# Uso\n\nalgo que se explica con detalle', '## Uso avanzado\n\nalgo', /título: # Uso/u],
+    ['Corré con --force siempre que puedas hacerlo', 'Corré con --force-with-lease', /opción: --force/u],
+    ['Está en src/a para quien lo necesite mirar', 'Está en src/ab', /ruta: src\/a/u],
+    ['Mirá /etc/nginx/nginx.conf cuando haga falta', 'Mirá nginx', /ruta: \/etc\/nginx/u],
+    ['1. Paso:\n   ```\n   git reset HEAD\n   ```\nlisto y terminado', '1. Paso listo', /bloque de código/u],
+    ['~~~\nnpm ci\n~~~\nlisto y terminado', 'listo', /bloque de código/u],
+    ['Ningún agente borra datos de la persona', 'Los agentes borran datos', /negaciones/u],
+    ['<!-- simplify-ignore-start -->\nno tocar esto\n', 'no tocar', /marcas/u],
+    ['Respondé en español.', '', /vacío/u],
+  ];
+  for (const [o, c, esperado] of casos) assert.match(perdidas(o, c).join('\n'), esperado, o);
+});
+
+test('CLI: muestra las líneas que casi desaparecieron, no lee claves y no las imprime', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-'));
+  const correr = (...a) => spawnSync(process.execPath, [script, ...a], { cwd: d, encoding: 'utf8' });
+  try {
+    writeFileSync(join(d, 'a.md'), 'Respondé siempre en español rioplatense.\nPreguntá antes de borrar cualquier carpeta.\n');
+    writeFileSync(join(d, 'b.md'), 'Respondé en español rioplatense.\n');
+    const r = correr('check', 'a.md', 'b.md');
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /mirá el diff[\s\S]*Preguntá antes de borrar/u);
+    assert.doesNotMatch(r.stdout, /- Respondé/u);
+    writeFileSync(join(d, '.env'), 'X=1');
+    assert.match(correr('check', 'a.md', '.env').stderr, /claves/u);
+    writeFileSync(join(d, 'c.md'), `Usá \`sk-${'a1B2'.repeat(6)}\` para probar esto\n`);
+    assert.doesNotMatch(correr('check', 'c.md', 'b.md').stderr, /a1B2/u);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

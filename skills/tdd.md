@@ -1,16 +1,21 @@
 # TDD: rojo, verde, limpio
 
-Sin test rojo visible no hay código. Sin excepciones.
+Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, ordenar, documentar) no tiene rojo posible: las pruebas que ya
+existen, en verde antes y después, y el área cubierta antes de tocar.
+
+Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`.
 
 ## El orden
 1. **Rojo.** Escribí la prueba de un criterio de aceptación. Corrala. Tiene que fallar porque
-   falta la implementación, no por un error de sintaxis ni de configuración.
+   falta la implementación, no por un error de sintaxis ni de configuración. Mostralo con `verify-red` y, si el hook está puesto,
+   registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
-3. **Bordes.** Agregá los casos que el criterio implica: vacío, repetido, límite, error.
+3. **Bordes.** Agregá los casos que el criterio implica: vacío, repetido, límite, error. Si uno falla, es un
+   rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo fallar y restaurá.
 4. **Limpio.** Simplificá sin cambiar la conducta. Las pruebas siguen en verde.
-5. **Commit local** de la tarea, con un mensaje en español (`feat(...)`, `fix(...)`).
+5. **Alcance y commit local** de la tarea (el control de § Reglas va antes del commit), con un mensaje en español (`feat(...)`, `fix(...)`).
 
-Una prueba por criterio, con el id del criterio en el nombre. Un cambio de comportamiento
+Al menos una prueba por criterio, con el id del criterio en el nombre. Un cambio de comportamiento
 siempre empieza por una prueba nueva o modificada.
 
 ## La escalera (antes de escribir código)
@@ -33,21 +38,21 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
 - El gate no acepta cualquier salida distinta de cero. Rechaza: prueba que pasa, runner roto o
   ausente, errores de sintaxis, «no se encontraron pruebas» y salidas sin evidencia de un fallo real.
 - Runners con adaptador: Node (`node --test`), Vitest y pytest. Los dos últimos dan una garantía
-  menor que el nativo y así está declarado.
+  menor que el nativo y así está declarado. Con otro runner, frená y proponé uno de estos o sumar el adaptador; el gate no se saltea.
 - El hook `scripts/pretooluse-red.mjs` bloquea escribir código de producción sin un rojo
   registrado para la tarea. Se emite con `node scripts/pretooluse-red.mjs emit --feature <slug>
-  --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`.
+  --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`; `<slug>` es el Feature slug de `.ia-stack/ESTADO.md`.
 
 ## Reglas
 - Después del rojo, la prueba no se toca. Si hay que cambiarla, se vuelve a mostrar el rojo.
-- Nunca aflojes una prueba, una compuerta ni la cobertura para que pase.
+- Nunca aflojes una prueba, una compuerta ni la cobertura para que pase: la cobertura de lo tocado no baja de lo que era.
 - Medí la cobertura de lo que el runner mida (líneas, ramas, funciones). Si no mide una, anotá la
   limitación real: no la declares cubierta.
-- Al terminar la tarea, comprobá el alcance:
+- Antes del commit, comprobá el alcance (después, `HEAD` ya lo contiene y no compara nada; en un worktree, `skills/encargo.md`):
   `node scripts/verify-scope-diff.mjs check --tasks docs/tasks.json --task <id> --base HEAD`.
 - Reproducir antes de diagnosticar: un bug empieza con una prueba roja que lo reproduce.
 
 ## Si falla
-- Ver Escalada en `SKILL.md`. El rojo buscado del paso 1 no cuenta como falla.
+- Ver Escalada en `SKILL.md`; si sos subagente, devolvé el bloque FALLA de `skills/encargo.md`. El rojo buscado del paso 1 no cuenta como falla.
 - Si la sesión se corta, retomá así: leé `.ia-stack/ESTADO.md`, corré las pruebas de la tarea
-  (fallan: falta el verde; pasan: falta el limpio) y revisá `git diff` de las pruebas.
+  (fallan: falta el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá `git diff` de las pruebas.

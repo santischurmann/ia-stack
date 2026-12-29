@@ -45,7 +45,7 @@ test('construir: arma la ola, un encargo válido por tarea y modelos explícitos
   assert.ok(existsSync(r.workflow.scriptPath));
   const e = readFileSync(join(r.workflow.args.carpeta, 'T2.md'), 'utf8');
   assert.equal(checkBrief(e).ok, true);
-  for (const parte of ['ARCHIVOS: src/T2.js, tests/T2.test.js', 'git switch -c enjambre/', 'npm ci', 'PORT=4101', 'pretooluse-red.mjs" emit --feature demo --task T2 --tests tests/T2.test.js --files src/T2.js --command "node --test"', 'NIVEL: medio']) assert.ok(e.includes(parte), `falta ${parte}\n${e}`);
+  for (const parte of ['ARCHIVOS: src/T2.js, tests/T2.test.js', 'git switch -c enjambre/', 'npm ci', 'PORT=4101', 'pretooluse-red.mjs emit --feature demo --task T2 --tests tests/T2.test.js --files src/T2.js --command \'node --test\'', 'NIVEL: medio']) assert.ok(e.includes(parte), `falta ${parte}\n${e}`);
   assert.equal(p.git('status', '--porcelain'), '', 'los encargos no ensucian el árbol');
   assert.deepEqual(JSON.parse(readFileSync(join(r.workflow.args.carpeta, 'plan.json'), 'utf8')), r);
 }));
@@ -86,15 +86,17 @@ test('construir: nivel por área, por escalada y sin escalada posible', () => pr
   tarea('A', { area: 'datos' }), tarea('B', { description: 'renombrar la clave', test_files: [], files_to_modify: ['z.js'] }), tarea('C'), tarea('D', { area: 'docs', description: 'actualizar el readme' }), tarea('E', { area: 'nada' }),
 ], (p) => {
   const f = join(p.d, '.ia-stack', 'falla.md');
-  writeFileSync(f, 'FALLA\ncomando: x');
+  writeFileSync(f, `FALLA\ncomando: x\nghp_${'a1B2c3D4e5'.repeat(4)}`);
   p.git('add', '-A'); p.git('commit', '-qm', 'falla');
   const r = p.plan('construir', ...PROBAR, '--falla', `B:barato:${f}`, '--falla', `C:fuerte:${f}`);
   assert.deepEqual(r.workflow.args.items, [{ id: 'A', modelo: 'opus' }, { id: 'B', modelo: 'sonnet' }, { id: 'D', modelo: 'sonnet' }, { id: 'E', modelo: 'sonnet' }]);
   assert.match(motivo(r, 'C'), /preguntale a la persona/u);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'B.md'), 'utf8'), /FALLA\ncomando: x/u);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'B.md'), 'utf8'), /no lleva prueba propia/u);
+  assert.doesNotMatch(readFileSync(join(r.workflow.args.carpeta, 'B.md'), 'utf8'), /ghp_/u);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /cada migración tiene vuelta atrás probada/u);
-  assert.match(p.correr('construir', ...PROBAR, '--falla', 'B:raro:x').stderr, /--falla/u);
+  assert.equal(p.correr('construir', ...PROBAR, '--falla', 'B:raro:x').status, 2);
+  assert.match(p.correr('construir', ...PROBAR, '--falla', `Z:medio:${f}`).stderr, /Z.*pendiente/u, 'un id mal escrito no se ignora');
   assert.match(p.correr('construir', ...PROBAR, '--falla', 'B:barato:no-existe').stderr, /no-existe/u);
 }));
 
@@ -105,16 +107,16 @@ test('construir: una tarea mecánica sin prueba va en el nivel barato', () => pr
 test('construir: --max, otro runner, encargo gigante y nada para hacer', () => proyecto([tarea('A'), tarea('B'), tarea('C', { goal: 'x'.repeat(20000) })], (p) => {
   const r = p.plan('construir', '--probar', 'pytest', '--max', '1');
   assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['A']);
-  assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /verify-red\.mjs" check --test tests\/A\.test\.js --command "pytest"/u);
+  assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /verify-red\.mjs check --test tests\/A\.test\.js --command pytest/u);
   assert.match(motivo(p.plan('construir', ...PROBAR), 'C'), /tokens/u);
   p.poner('docs/tasks.json', JSON.stringify({ feature: 'demo', tasks: [tarea('A', { status: 'done' })] }));
   p.git('commit', '-qam', 'todo hecho');
-  assert.deepEqual(p.plan('construir', ...PROBAR), { decision: 'nada', motivo: 'no hay tareas listas para una ola', base: p.git('rev-parse', 'HEAD'), agentes_max: 0, workflow: null, integrar: [], al_final: [], afuera: [], siguiente: null });
+  assert.deepEqual(p.plan('construir', ...PROBAR), { decision: 'nada', motivo: 'no hay tareas listas para una ola', base: p.git('rev-parse', 'HEAD'), agentes_max: 0, workflow: null, integrar: [], al_final: [], ayuda: [], afuera: [], siguiente: null });
 }));
 
 test('construir: una rama anterior sin integrar frena esa tarea, salvo que vuelva con su falla', () => proyecto([tarea('A')], (p) => {
   p.git('switch', '-qc', 'enjambre/00000000-A'); p.git('commit', '-q', '--allow-empty', '-m', 'x'); p.git('switch', '-q', 'trabajo');
-  assert.match(motivo(p.plan('construir', ...PROBAR), 'A'), /enjambre\/00000000-A.*integrala o borrala/u);
+  assert.match(motivo(p.plan('construir', ...PROBAR), 'A'), /enjambre\/00000000-A.*integrala.*--falla/u);
   writeFileSync(join(p.d, '..', 'falla-enjambre.md'), 'FALLA');
   assert.equal(p.plan('construir', ...PROBAR, '--falla', `A:medio:${join(p.d, '..', 'falla-enjambre.md')}`).workflow.args.items[0].modelo, 'opus');
   rmSync(join(p.d, '..', 'falla-enjambre.md'));
@@ -130,7 +132,7 @@ test('frena antes de gastar: árbol sucio, sin rama, sin slug, sin agentes, fuer
     p.git('switch', '-q', 'trabajo');
     writeFileSync(join(p.d, '.claude/agents/ia-constructor.md'), 'ajeno');
     p.git('commit', '-qam', 'ajeno');
-    assert.match(p.correr('construir', ...PROBAR).stderr, /ia-constructor.*agentes\.mjs" instalar.*reabrí/su);
+    assert.match(p.correr('construir', ...PROBAR).stderr, /ia-constructor.*agentes\.mjs instalar.*reabrí/su);
     p.poner('docs/tasks.json', '{');
     p.git('commit', '-qam', 'roto');
     assert.equal(p.correr('construir', ...PROBAR).status, 1);
@@ -143,7 +145,7 @@ test('frena antes de gastar: árbol sucio, sin rama, sin slug, sin agentes, fuer
 });
 
 test('los comandos de integración impresos funcionan de verdad, uno por uno', { skip: !hayBash }, () => proyecto([tarea('A')], (p) => {
-  const r = p.plan('construir', '--probar', 'node --test tests/');
+  const r = p.plan('construir', '--probar', 'node --test tests/', '--preparar', 'node --version');
   const [{ rama, comandos }] = r.integrar;
   const wt = join(p.d, '..', `wt-${r.workflow.args.carpeta.slice(-8)}`);
   try {
@@ -190,7 +192,8 @@ test('revisar: corta lo grande, toma 4 lotes y dice cómo seguir', () => proyect
   p.git('add', '-A'); p.git('commit', '-qm', 'grande');
   const r = p.plan('revisar', '--base', base);
   assert.equal(r.workflow.args.items.length, 4);
-  assert.match(r.siguiente, /revisar --base [0-9a-f]{40} --desde 5$/u);
+  assert.match(r.siguiente, /revisar --base [0-9a-f]{40} --desde 5 --hasta [0-9a-f]{40}$/u);
+  assert.match(motivo(r, 'src/a.js'), /líneas? muy larga/u);
   assert.match(r.afuera.at(-1).motivo, /próxima tanda/u);
   for (let i = 1; i <= 4; i++) assert.ok(readFileSync(join(r.workflow.args.carpeta, `lote-${i}.diff`), 'utf8').length <= 61000);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /línea cortada/u);
@@ -198,13 +201,71 @@ test('revisar: corta lo grande, toma 4 lotes y dice cómo seguir', () => proyect
   const s = p.plan('revisar', '--base', base, '--desde', '5');
   assert.equal(s.siguiente, null);
   assert.equal(s.workflow.args.items[0].id, 'L5');
-  assert.equal(p.plan('revisar', '--base', base, '--desde', '99').decision, 'nada');
+  assert.match(p.plan('revisar', '--base', base, '--desde', '99').motivo, /hay \d+ lote/u);
   assert.match(p.correr('revisar', '--base', 'no-existe').stderr, /no-existe/u);
   const t = p.plan('revisar', '--base', 'todo');
   assert.match(readFileSync(join(t.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /tasks\.json/u, 'incluye lo del primer commit');
-  assert.match(t.siguiente, /--base todo --desde 5$/u);
+  assert.match(t.siguiente, /--base todo --desde 5 --hasta [0-9a-f]{40}$/u);
 }));
 
 test('uso incorrecto sale 2', () => proyecto([tarea('A')], (p) => {
   for (const a of [[], ['otra'], ['construir'], ['construir', '--probar'], ['construir', ...PROBAR, '--max', '5'], ['construir', ...PROBAR, '--base', 'x'], ['revisar'], ['revisar', '--base', 'HEAD', '--desde', '0'], ['construir', 'suelto', 'x']]) assert.equal(p.correr(...a).status, 2, a.join(' '));
+}));
+
+test('construir: las rutas y la suite van escapadas, y una ruta con coma queda afuera', () => proyecto([
+  tarea('A', { files_to_create: ['app/(shop)/$(x).js'], test_files: ["app/(shop)/it's.test.js"] }), tarea('B', { files_to_create: ['a,b.js'] }),
+], (p) => {
+  const r = p.plan('construir', '--probar', 'npm test -- -t "login"');
+  const e = readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8');
+  assert.ok(e.includes(`--test 'app/(shop)/it'\\''s.test.js' --command 'npm test -- -t "login"'`), e);
+  assert.match(motivo(r, 'B'), /coma/u);
+}));
+
+test('construir: una opción de node no se pierde al registrar el rojo', () => proyecto([tarea('A')], (p) => {
+  const r = p.plan('construir', '--probar', 'node --test --import tsx');
+  assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /verify-red\.mjs check .*--command 'node --test --import tsx'/u);
+}));
+
+test('construir: lo que no cabe no ocupa el lugar de otra, y dos ids iguales salvo mayúsculas no van juntos', () => proyecto([
+  tarea('A', { goal: 'x'.repeat(20000) }), tarea('B'), tarea('b', { files_to_create: ['src/otro.js'], test_files: ['tests/otro.test.js'] }), tarea('C'),
+], (p) => {
+  const r = p.plan('construir', ...PROBAR, '--max', '1');
+  assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['B']);
+  assert.match(motivo(r, 'A'), /tokens/u);
+  assert.match(motivo(r, 'b'), /mismo nombre que B/u);
+  assert.ok(r.al_final.some((x) => /volvé a correr/u.test(x)));
+  assert.match(r.ayuda.join('\n'), /git worktree list[\s\S]*git merge --abort[\s\S]*git revert -m 1 --no-edit HEAD/u);
+}));
+
+test('construir: una rama anterior ya integrada o vacía pide mirar antes de repetir', () => proyecto([tarea('A')], (p) => {
+  p.git('branch', 'enjambre/00000000-A');
+  assert.match(motivo(p.plan('construir', ...PROBAR), 'A'), /marcala done.*worktree/u);
+}));
+
+test('nada no deja carpetas vacías', () => proyecto([tarea('A', { locked: true })], (p) => {
+  assert.equal(p.plan('construir', ...PROBAR).decision, 'nada');
+  assert.equal(existsSync(join(p.d, '.ia-stack', 'enjambre')), false);
+}));
+
+test('revisar: cada ruta lleva su propio diff aunque un archivo cambie de tipo', () => proyecto([tarea('A')], (p) => {
+  p.poner('a', 'texto\n'); p.git('add', '-A'); p.git('commit', '-qm', 'a');
+  const base = p.git('rev-parse', 'HEAD');
+  p.poner('b.env', 'UNICO_PRIVADO\n'); p.poner('z.txt', 'UNICO_VISIBLE\n'); p.poner('destino', 'z.txt');
+  p.git('add', '-A', '-f');
+  p.git('update-index', '--cacheinfo', `120000,${p.git('hash-object', '-w', 'destino')},a`);
+  p.git('commit', '-qm', 'enlace'); p.git('config', 'core.symlinks', 'false'); p.git('checkout', '-q', '--', 'a');
+  const r = p.plan('revisar', '--base', base);
+  const d = readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8');
+  assert.match(d, /UNICO_VISIBLE/u);
+  assert.doesNotMatch(d, /UNICO_PRIVADO/u);
+}));
+
+test('revisar: todo privado no se informa como «sin cambios», y --hasta fija lo que se mira', () => proyecto([tarea('A')], (p) => {
+  const base = p.git('rev-parse', 'HEAD');
+  p.poner('.env', 'x'); p.git('add', '-A', '-f'); p.git('commit', '-qm', 'env');
+  assert.match(p.plan('revisar', '--base', base).motivo, /quedó afuera/u);
+  const hasta = p.git('rev-parse', 'HEAD');
+  p.poner('nuevo.js', 'NUEVO\n'); p.git('add', '-A'); p.git('commit', '-qm', 'n');
+  assert.equal(p.plan('revisar', '--base', base, '--hasta', hasta).decision, 'nada');
+  assert.equal(p.plan('revisar', '--base', base).decision, 'enjambre');
 }));

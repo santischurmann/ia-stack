@@ -16,10 +16,13 @@ contexto. Entre agentes se escribe corto. Hay un solo nivel.
 - Acortar nunca saca un «no», un «nunca», un «sólo», un número ni una duda real. Si corto se entiende mal, va largo.
 - **Un solo umbral: todo reporte, hasta 40 líneas.** Lo que no entra va a
   `.ia-stack/handoffs/<tarea>.md` y se cita la ruta.
-- La evidencia, lo que no se revisó y las fallas nunca se comprimen: van enteras. Si son largas,
-  en el reporte va el final y la ruta al archivo con la salida completa.
+- La evidencia, lo que no se revisó y las fallas nunca se resumen: enteras si entran; si no, el final y la ruta a la salida completa.
+- `.ia-stack/handoffs/` es la del checkout principal, no la de un worktree. Si sos de sólo lectura, devolvé lo principal y decí en
+  NO REVISADO qué quedó afuera.
+- Claves, tokens y datos personales van tapados, `[oculto]`, también en errores citados.
 
 ## Lenguaje normal, nunca breve
+Si una parte cae en las dos listas, gana ésta; el tope de 40 líneas sigue.
 - **Código:** identificadores, comentarios y mensajes de error.
 - **Commits y documentación** que va a leer otra persona.
 - **Pasos en orden** que otro tiene que seguir, y lo que la persona pidió que se explique.

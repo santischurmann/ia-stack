@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test, { after, before } from 'node:test';
 import { slug } from '../scripts/medir-contexto.mjs';
-import { comando, comparar, peso } from '../scripts/rastro.mjs';
+import { comando, comparar, mediana, peso } from '../scripts/rastro.mjs';
 
 const script = fileURLToPath(new URL('../scripts/rastro.mjs', import.meta.url));
 let home; let proyecto; let dir;
@@ -32,6 +32,8 @@ before(() => {
     uso('s', '<synthetic>', 0, 0, 0, 0), uso('2', 'claude-haiku', 1, 0, 1000, 7), { type: 'user', message: { content: 'hola' } }, { type: 'otra' }, '{cortada',
   ]);
   writeFileSync(join(dir, 'aaa', 'subagents', 'agent-1.jsonl'), JSON.stringify(uso('9', 'claude-haiku', 100, 400, 0, 3)));
+  mkdirSync(join(dir, 'aaa', 'subagents', 'workflows', 'wf_1'), { recursive: true });
+  writeFileSync(join(dir, 'aaa', 'subagents', 'workflows', 'wf_1', 'agent-2.jsonl'), JSON.stringify(uso('8', 'claude-sonnet', 300, 0, 0, 2)));
   guardar('vacia', [{ type: 'user', message: { content: 'x' } }]);
 });
 after(() => rmSync(home, { recursive: true, force: true }));
@@ -41,7 +43,8 @@ test('cuenta cada respuesta una vez y separa por modelo y por subagentes', () =>
   assert.match(s, /arranque 1\.000/u);
   assert.match(s, /claude-opus: nuevos 10 · escritos 900 · releídos 90 · salida 50/u);
   assert.match(s, /claude-haiku: nuevos 101 · escritos 400 · releídos 1\.000 · salida 10/u);
-  assert.match(s, /1 subagente, arranque mediano 500/u);
+  assert.match(s, /2 subagentes, arranque mediano 400/u);
+  assert.match(s, /claude-sonnet: nuevos 300/u, 'los agentes de un workflow viven en una subcarpeta');
 });
 
 test('señala relecturas, lecturas enormes y comandos ruidosos, sin mostrar contenido ni rutas ajenas', () => {
@@ -54,15 +57,18 @@ test('señala relecturas, lecturas enormes y comandos ruidosos, sin mostrar cont
 });
 
 test('un formato que no reconoce se dice, no se informa como cero', () => {
-  assert.match(correr('sesiones').stdout, /vacia: formato no reconocido/u);
+  assert.match(correr('sesiones').stdout, /vacia: sin respuestas/u);
+  guardar('cambiada', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { tokens_de_entrada: 5 } } }]);
+  assert.match(correr('--ultimas', '50').stdout, /cambiada: formato no reconocido/u);
 });
 
 test('comando: a lo sumo programa y subcomando', () => {
   assert.equal(comando('cd /x/y && git log --all'), 'git log');
-  assert.equal(comando('/usr/bin/node /home/ana/x.mjs'), 'node');
+  assert.equal(comando('/usr/bin/node /srv/app/x.mjs'), 'node');
   assert.equal(comando('TOKEN=abc curl http://x'), 'curl');
   assert.equal(comando('cd /x/y\nls -la'), 'ls');
-  assert.equal(comando('for f in a b; do cat $f; done'), 'for');
+  for (const c of ['for f in a b; do cat $f; done', 'CLAVE123 --x', "$env:TOKEN = 'abc123'"]) assert.equal(comando(c), '(comando)');
+  for (const c of ['$env:TOKEN="abc123"; npm test', "TOKEN='Bearer abc123' npm test", 'PASS="hola abc123" npm test']) assert.equal(comando(c), 'npm test');
   assert.equal(comando(''), '(comando)');
 });
 
@@ -71,17 +77,30 @@ test('comparar: ahorro sólo si los rangos no se pisan', () => {
   assert.match(comparar([50, 60, 70], [100, 110, 120]), /indicio de gasto mayor/u);
   assert.match(comparar([100, 110, 120], [90, 105, 130]), /no concluyente/u);
   assert.match(comparar([100, 110], [50, 60, 70]), /hacen falta 3 corridas/u);
-  assert.equal(peso({ nuevos: 10, escritos: 100, releidos: 100, salida: 10 }), 10 + 125 + 10 + 50);
+  assert.equal(peso({ nuevos: 10, escritos: 100, hora: 0, releidos: 100, salida: 10 }, 'claude-opus-5-6'), 10 + 125 + 5 + 50);
+  assert.equal(peso({ nuevos: 0, escritos: 100, hora: 100, releidos: 0, salida: 0 }, 'claude-opus-5-6'), 200);
+  assert.equal(peso({ nuevos: 100, escritos: 0, hora: 0, releidos: 0, salida: 0 }, 'claude-sonnet-5-6'), 50);
+  assert.equal(peso({ nuevos: 100 }, 'otro-modelo'), null);
+  assert.equal(mediana([10, 20, 30, 40]), 25);
 });
 
-test('CLI comparar: exige los mismos modelos en los dos lados', () => {
+test('CLI comparar: pesa cada modelo por su precio y no compara lo que no conoce', () => {
   for (const n of ['a1', 'a2', 'a3']) guardar(n, [uso('1', 'claude-opus', 1000, 0, 0, 0)]);
   for (const n of ['d1', 'd2', 'd3']) guardar(n, [uso('1', 'claude-opus', 100, 0, 0, 0)]);
   guardar('h1', [uso('1', 'claude-haiku', 100, 0, 0, 0)]);
   const r = correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,d3');
   assert.equal(r.status, 0);
   assert.match(r.stdout, /-90 %\): indicio de ahorro/u);
-  assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,h1').stderr, /modelos distintos/u);
+  for (const n of ['s1', 's2', 's3']) guardar(n, [uso('1', 'claude-sonnet', 1000, 0, 0, 0)]);
+  assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 's1,s2,s3').stdout, /-50 %\): indicio de ahorro/u);
+  guardar('raro', [uso('1', 'modelo-nuevo', 100, 0, 0, 0)]);
+  assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,raro').stderr, /modelo-nuevo/u);
+  assert.match(correr('comparar', '--antes', 'a1,a1,a1', '--despues', 'd1,d2,d3').stderr, /repetida/u);
+  assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,a1').stderr, /repetida/u);
+  assert.equal(correr('comparar', '--antes', 'a1,a2', '--despues', 'd1,d2').status, 1);
+  mkdirSync(join(dir, 'd3', 'subagents'), { recursive: true });
+  writeFileSync(join(dir, 'd3', 'subagents', 'agent-1.jsonl'), JSON.stringify({ type: 'assistant', message: { id: 'q', model: 'm' } }));
+  assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,d3').stderr, /formato no reconocido/u, 'un subagente sin medir no es ahorro');
   assert.match(correr('comparar', '--antes', 'a1,a2,vacia', '--despues', 'd1,d2,d3').stderr, /formato no reconocido/u);
   assert.equal(correr('comparar', '--antes', 'a1').status, 2);
   assert.equal(correr('comparar', '--antes', '../x', '--despues', 'd1').status, 2);
@@ -96,10 +115,14 @@ test('uso, sin sesiones y --ultimas', () => {
   const r = spawnSync(process.execPath, [script, '--home', home, '--proyecto', join(home, 'otro')], { encoding: 'utf8' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /sin registros/u);
+  const solo = join(home, '.claude', 'projects', slug(join(home, 'solo')));
+  mkdirSync(solo, { recursive: true });
+  writeFileSync(join(solo, 'x.jsonl'), '{}');
+  assert.equal(spawnSync(process.execPath, [script, '--home', home, '--proyecto', join(home, 'solo')]).status, 1, 'nada medido no es éxito');
 });
 
 test('tolera campos ausentes en un registro reconocible', () => {
-  guardar('rara', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: {} } }, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'nadie' }, { type: 'tool_result', tool_use_id: 'i', content: [{ type: 'image' }] }] } }, llamada('i', 'Bash', {}), llamada('sin', 'Bash'), resultado('sin', 'x'.repeat(3000))]);
+  guardar('rara', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { input_tokens: 0, output_tokens: 0 } } }, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'nadie' }, { type: 'tool_result', tool_use_id: 'i', content: [{ type: 'image' }] }] } }, llamada('i', 'Bash', {}), llamada('sin', 'Bash'), resultado('sin', 'x'.repeat(3000))]);
   mkdirSync(join(dir, 'rara', 'subagents'), { recursive: true });
   for (const n of [1, 2]) writeFileSync(join(dir, 'rara', 'subagents', `agent-${n}.jsonl`), JSON.stringify(uso('9', 'claude-x', 7, 0, 0, 0)));
   writeFileSync(join(dir, 'rara', 'subagents', 'agent-3.jsonl'), '{}');
@@ -107,4 +130,24 @@ test('tolera campos ausentes en un registro reconocible', () => {
   const s = correr('--ultimas', '50').stdout;
   assert.match(s, /SESIÓN rara · arranque 0/u);
   assert.match(s, /2 subagentes, arranque mediano 7/u);
+});
+
+test('relectura es el mismo rango, en el mismo contexto', () => {
+  const leer = (id, extra) => [llamada(id, 'Read', { file_path: join(proyecto, 'b.js'), ...extra }), resultado(id, 'x')];
+  guardar('rangos', [1, 2, 3].flatMap((i) => leer(`k${i}`, { offset: i * 100, limit: 100 })));
+  mkdirSync(join(dir, 'rangos', 'subagents'), { recursive: true });
+  for (const n of [1, 2, 3]) writeFileSync(join(dir, 'rangos', 'subagents', `agent-${n}.jsonl`), leer(`z${n}`, {}).map((f) => JSON.stringify(f)).join('\n'));
+  assert.doesNotMatch(correr('--ultimas', '1').stdout, /releído ×/u);
+});
+
+test('si hay más de 8 avisos, dice cuántos quedaron afuera', () => {
+  guardar('muchas', Array.from({ length: 10 }, (_, i) => [llamada(`w${i}`, 'Read', { file_path: join(proyecto, `f${i}.js`) }), resultado(`w${i}`, 'y'.repeat(21000))]).flat());
+  assert.match(correr('--ultimas', '1').stdout, /… 2 más/u);
+});
+
+test('un solo subagente se nombra en singular', () => {
+  guardar('uno', [uso('1', 'claude-opus', 1, 0, 0, 1)]);
+  mkdirSync(join(dir, 'uno', 'subagents'), { recursive: true });
+  writeFileSync(join(dir, 'uno', 'subagents', 'agent-1.jsonl'), JSON.stringify(uso('2', 'claude-opus', 5, 0, 0, 1)));
+  assert.match(correr('--ultimas', '1').stdout, /1 subagente, arranque mediano 5/u);
 });

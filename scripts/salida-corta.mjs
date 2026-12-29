@@ -21,16 +21,21 @@ const USAGE = 'uso: salida-corta.mjs [--tope <500-20000>] -- <comando> [args...]
 const DIR = '.ia-stack/salidas';
 const [FINAL, TRAZA, ANCHO, CORTA, QUEDAN] = [6, 30, 300, 30, 20];
 const T = '[clave tapada]';
+/** Clave privada: hasta su cierre o, si no lo tiene, sólo las líneas que parecen parte de ella. */
+export const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?:(?!-----BEGIN)[\s\S]){0,20000}?-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{20,})*)/gu;
 const CLAVES = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/gu, T],
+  [PEM, T],
   [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|rk_live_|xox[abprs]-|glpat-|npm_|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
-  [/(:\/\/[^\s:/@]+:)[^\s@/]+(?=@)/gu, `$1${T}`],
+  [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
-  [/((?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)["']?\s*[:=]\s*["']?)(?!\[clave)[^\s"',;]{8,}/giu, `$1${T}`],
+  [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
+  // No tapa una llamada (`token = leer()`), un tipo (`password: string`) ni «Unexpected token: archivo:línea».
+  [/((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)[\w-]*\\?["']?[ \t]*[:=][ \t]*\\?["']?)(?!\[clave|(?:string|number|boolean|null|undefined|true|false)\b|[A-Za-z_$][\w$.]*\(|process\.env|os\.environ)[^\s"',;\\]{6,}/giu, `$1${T}`],
 ];
 const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|\b\w*(?:Error|Exception)\b|\b(?:error|fatal|panic|traceback|failed|failing|failures?|segmentation fault|falla|falló)\b/iu;
-const EN_CERO = /\b(?:0|no) (?:errors?|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0\b/iu;
+const EN_CERO = /\b(?:0|no) (?:errors?|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
+const esError = (l) => ERROR.test(l.replace(EN_CERO, ''));
 const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
@@ -44,26 +49,29 @@ export function resumir(texto, tope = 2000, fallo = false) {
   const elegidas = new Map();
   let usado = 0;
   // Falló y nada dice «error»: la causa suele estar en la cola, así que se muestra más.
-  const final = fallo && !lineas.some((l) => ERROR.test(l) && !EN_CERO.test(l)) ? TRAZA : FINAL;
-  const inicioFinal = Math.max(0, lineas.length - final);
-  for (let i = lineas.length - 1; i >= inicioFinal; i--) {
-    const l = corta(i).slice(0, Math.floor(tope / 2 / final));
-    elegidas.set(i, l);
-    usado += l.length + 1;
+  const final = fallo && !lineas.some(esError) ? TRAZA : FINAL;
+  // La mitad del tope es para el final, desde la última línea hacia arriba y sin partirlas.
+  let inicioFinal = lineas.length;
+  while (inicioFinal > Math.max(0, lineas.length - final) && (inicioFinal === lineas.length || usado + corta(inicioFinal - 1).length < tope / 2)) {
+    inicioFinal--;
+    elegidas.set(inicioFinal, corta(inicioFinal));
+    usado += corta(inicioFinal).length + 1;
   }
   const vistas = new Map();
   let recortado = false;
   for (let i = 0; i < inicioFinal; i++) {
-    if (!ERROR.test(lineas[i]) || EN_CERO.test(lineas[i])) continue;
+    if (!esError(lineas[i])) continue;
     const clave = lineas[i].trim();
     if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }
     vistas.set(clave, { i, n: 1 });
     const bloque = [i];
     while (bloque.length < TRAZA && i + 1 < inicioFinal && SIGUE.test(lineas[i + 1])) bloque.push(++i);
-    const largo = bloque.reduce((s, j) => s + corta(j).length + 1, 0);
-    if (usado + largo > tope) { recortado = true; continue; }
-    usado += largo;
-    for (const j of bloque) elegidas.set(j, corta(j));
+    // Si la traza no entra, entra al menos el mensaje.
+    for (const j of bloque) {
+      if (usado + corta(j).length + 1 > tope) { recortado = true; break; }
+      usado += corta(j).length + 1;
+      elegidas.set(j, corta(j));
+    }
   }
   for (const { i, n } of vistas.values()) if (n > 1 && elegidas.has(i)) elegidas.set(i, `${elegidas.get(i)}  ×${n}`);
   const partes = [];
@@ -101,12 +109,15 @@ export function main(argv, { lanzar = spawnSync, escribir = (s) => process.stdou
   const tope = antes.length === 0 ? 2000 : Number(antes[1]);
   if (!comando || (antes.length > 0 && (antes.length !== 2 || antes[0] !== '--tope')) || !(tope >= 500 && tope <= 20000)) { avisar(`${USAGE}\n`); return 2; }
   const r = lanzar(...ejecutable(comando, args), { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true });
-  if (r.error && r.status === null && !r.stdout) { avisar(`no se pudo correr ${comando}: ${r.error.code}. Sin shell sólo arranca un programa real; npm y npx sí andan\n`); return 127; }
-  const texto = tapar(`${r.stdout}${r.stdout && !r.stdout.endsWith('\n') ? '\n' : ''}${r.stderr}`);
+  if (r.error && r.status === null && !r.stdout) { avisar(`no se pudo correr ${comando}: ${r.error.code}. ${/^np[mx]$/u.test(comando) ? 'No está su script junto a node' : 'Sin shell sólo arranca un programa real; npm y npx sí andan'}\n`); return 127; }
+  // Al final va lo que decide: el resumen de stdout si salió bien, stderr si falló.
+  const [a, b] = r.status === 0 ? [r.stderr, r.stdout] : [r.stdout, r.stderr];
+  const texto = tapar(`${a}${a && !a.endsWith('\n') ? '\n' : ''}${b}`);
   const s = resumir(texto, tope, r.status !== 0);
+  const donde = () => { try { return `${r.error?.code === 'ENOBUFS' ? 'incompleta, pasó los 256 MB,' : 'completa'} en ${guardar(texto, comando)}`; } catch (e) { return `no se pudo guardar la completa (${e.code})`; } };
   const cabeza = `${r.status === null ? `cortado por ${r.signal}` : `salida ${r.status}`} · ${s.total} ${s.total === 1 ? 'línea' : 'líneas'}`;
   const entera = s.total <= CORTA && texto.length <= tope;
-  escribir(`${cabeza}${entera ? '' : ` · completa en ${guardar(texto, comando)}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto}\n`);
+  escribir(`${cabeza}${entera ? '' : ` · ${donde()}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto}\n`);
   return r.status ?? 1;
 }
 

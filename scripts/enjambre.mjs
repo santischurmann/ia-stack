@@ -2,7 +2,7 @@
 // enjambre.mjs — arma, sin IA, la próxima ola de agentes para ultracode: qué va en paralelo, con qué modelo y qué queda afuera.
 //
 // Usage: node scripts/enjambre.mjs construir --probar "<suite>" [--preparar "<npm ci>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]...
-//        node scripts/enjambre.mjs revisar --base <ref|todo> [--desde <lote>]     («todo» revisa el repo entero)
+//        node scripts/enjambre.mjs revisar --base <ref|todo> [--hasta <sha>] [--desde <lote>]     («todo» revisa el repo entero)
 //
 // POR QUE EXISTE. Lanzar agentes a ojo es la forma más rápida de quemar cupo: cada uno paga su arranque, y uno de más o con el
 // modelo de la sesión cuesta como varios bien puestos. Escribe un encargo corto por tarea en `.ia-stack/enjambre/<al azar>/` (git no la
@@ -34,7 +34,11 @@ const { areas } = contrato('sesiones');
 const NIVELES = ['barato', 'medio', 'fuerte'];
 const COMPARTIDOS = /(?:^|\/)(?:package(?:-lock)?\.json|[\w-]+-lock\.yaml|yarn\.lock|requirements[\w-]*\.txt|pyproject\.toml|poetry\.lock|go\.(?:mod|sum)|cargo\.(?:toml|lock)|gemfile(?:\.lock)?|composer\.(?:json|lock))$|(?:^|\/)migra(?:tions?|ciones)\//iu;
 const REPORTE = 'estado (hecho, parcial o bloqueado), resumen, evidencia (comando y salida real), falla (qué falló, archivo:línea y lo ya probado) y no_revisado. 40 líneas o menos.';
-const falla = (texto) => Object.assign(new Error(texto), { esperada: true });
+const falla = (texto) => new Error(texto);
+const PEDIDO_FALLA = /^([\w-]+):(barato|medio|fuerte):(.+)$/u;
+/** Un argumento para bash: las rutas y la suite vienen del proyecto y pueden traer paréntesis, comillas o `$`. */
+const q = (s) => (/^[\w./:@%+=,-]+$/u.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
+const node = (script, ...args) => ['node', `${AQUI}/${script}`, ...args].map(q).join(' ');
 
 function git(raiz, ...args) {
   const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: raiz, input: '', encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -51,19 +55,18 @@ function preparar(nombreAgente) {
   const carpetas = [join(raiz, '.claude', 'agents'), join(homedir(), '.claude', 'agents')];
   // La del proyecto gana sobre la global, como en Claude Code.
   const estado = carpetas.map((c) => estadoDe(agente, c)).find((e) => e !== 'falta');
-  if (estado !== 'al día') throw falla(`el agente ${nombreAgente} no está instalado o no es el de IA Stack: corré node "${AQUI}/agentes.mjs" instalar "${raiz}/.claude/agents", commiteá y reabrí la sesión`);
+  if (estado !== 'al día') throw falla(`el agente ${nombreAgente} no está instalado o no es el de IA Stack: corré ${node('agentes.mjs', 'instalar', `${raiz}/.claude/agents`)}, commiteá y reabrí la sesión`);
   return raiz;
 }
 
-function carpetaNueva(raiz) {
+function carpetaNueva(raiz, sello = randomBytes(4).toString('hex')) {
   const todas = `${raiz}/.ia-stack/enjambre`;
-  const sello = randomBytes(4).toString('hex');
   mkdirSync(join(todas, sello), { recursive: true });
   writeFileSync(join(todas, '.gitignore'), '*\n');
-  return { carpeta: `${todas}/${sello}`, sello };
+  return `${todas}/${sello}`;
 }
 
-const nada = (motivo, base, afuera) => ({ decision: 'nada', motivo, base, agentes_max: 0, workflow: null, integrar: [], al_final: [], afuera, siguiente: null });
+const nada = (motivo, base, afuera) => ({ decision: 'nada', motivo, base, agentes_max: 0, workflow: null, integrar: [], al_final: [], ayuda: [], afuera, siguiente: null });
 
 function imprimir(r) {
   const t = JSON.stringify(r, null, 1);
@@ -74,9 +77,8 @@ function imprimir(r) {
 /** Lee `--falla id:nivel:archivo`; la ruta puede traer «:» (C:\...). */
 function leerFallas(lista) {
   return new Map(lista.map((f) => {
-    const m = /^([\w-]+):(barato|medio|fuerte):(.+)$/u.exec(f);
-    if (!m) throw falla(`--falla ${f}: va <id>:<barato|medio|fuerte>:<archivo>`);
-    try { return [m[1], { nivel: m[2], texto: readFileSync(m[3], 'utf8').trim() }]; } catch { throw falla(`--falla: no se pudo leer ${m[3]}`); }
+    const m = PEDIDO_FALLA.exec(f);
+    try { return [m[1], { nivel: m[2], texto: tapar(readFileSync(m[3], 'utf8').trim()) }]; } catch { throw falla(`--falla: no se pudo leer ${m[3]}`); }
   }));
 }
 
@@ -86,7 +88,8 @@ function nivelDe(t, previa) {
   return NIVELES[Math.max(...piso.map((n) => NIVELES.indexOf(n)))];
 }
 
-function motivoAfuera(t, { plan, elegidas, tope, fallas, ramas }) {
+/** Por qué la tarea no va en esta ola; si va, la suma a `elegidas` con su encargo y devuelve null. */
+function elegir(t, { plan, elegidas, fallas, ramas, sello, base, slug, o }) {
   if (t.locked) return 'está locked';
   if (!/^[A-Za-z0-9][\w-]{0,39}$/u.test(t.id)) return 'su id no sirve como nombre de rama: letras, números y guiones, hasta 40';
   const falta = t.depends_on.filter((d) => plan.tasks.find((x) => x.id === d)?.status !== 'done');
@@ -94,24 +97,35 @@ function motivoAfuera(t, { plan, elegidas, tope, fallas, ramas }) {
   if (clasificarTarea(t.description).clase === 'alto_requisito') return 'es de alto requisito o de riesgo: va sola, por la fase 7';
   let planned;
   try { ({ planned } = taskWriterSet(plan, t.id)); } catch (e) { return e.message; }
+  const conComa = [...planned].find((p) => p.includes(','));
+  if (conComa) return `${conComa} tiene una coma en el nombre y los controles separan por comas`;
   if (planned.size > encargo.brief_max_archivos) return `toca ${planned.size} archivos: partila`;
-  const vieja = ramas.find((r) => r.slice('enjambre/'.length + 9) === t.id);
-  if (vieja && !fallas.has(t.id)) return `la rama ${vieja} quedó sin integrar: integrala o borrala`;
+  const vieja = ramas.find((r) => r.nombre.slice('enjambre/'.length + 9) === t.id);
+  if (vieja && !fallas.has(t.id)) return vieja.pendiente ? `la rama ${vieja.nombre} quedó sin integrar: integrala, borrala o reintentá con --falla`
+    : `la rama ${vieja.nombre} no tiene commits sin integrar: si el trabajo ya está, marcala done; si no, mirá si quedó algo en su worktree y borrá la rama`;
   if (fallas.has(t.id) && nivelDe(t, fallas.get(t.id)) === null) return 'falló el nivel fuerte: preguntale a la persona';
+  const mismo = elegidas.find((e) => e.t.id.toLowerCase() === t.id.toLowerCase());
+  if (mismo) return `tiene el mismo nombre que ${mismo.t.id} salvo mayúsculas, y en Windows se pisan: próxima ola`;
   const choca = elegidas.find((e) => [...planned].some((p) => e.planned.has(p)));
   if (choca) return `comparte archivos con ${choca.t.id}: próxima ola`;
   const comun = [...planned].some((p) => COMPARTIDOS.test(p)) && elegidas.find((e) => [...e.planned].some((p) => COMPARTIDOS.test(p)));
   if (comun) return `también toca dependencias o migraciones, como ${comun.t.id}: próxima ola`;
-  if (elegidas.length >= tope) return 'no entra en esta: próxima ola';
-  elegidas.push({ t, planned });
+  if (elegidas.length >= Number(o.max)) return 'no entra en esta: próxima ola';
+  const previa = fallas.get(t.id);
+  const nivel = nivelDe(t, previa);
+  const rama = `enjambre/${sello}-${t.id}`;
+  const texto = encargoDe({ t, i: elegidas.length, nivel, rama, base, slug, o, previa });
+  const cabe = checkBrief(texto);
+  if (!cabe.ok) return cabe.reason;
+  elegidas.push({ t, planned, nivel, rama, texto });
   return null;
 }
 
 function encargoDe({ t, i, nivel, rama, base, slug, o, previa }) {
   const codigo = [...t.files_to_create, ...t.files_to_modify];
   const rojo = t.test_files.length === 0 ? 'La tarea no lleva prueba propia: que la suite siga en verde.'
-    : /^node --test\b/u.test(o.probar) ? `Escribí la prueba, miralá fallar y registrala: node "${AQUI}/pretooluse-red.mjs" emit --feature ${slug} --task ${t.id} --tests ${t.test_files.join(',')} --files ${codigo.join(',')} --command "node --test"`
-      : `Escribí la prueba y mostrá que falla: ${t.test_files.map((f) => `node "${AQUI}/verify-red.mjs" check --test ${f} --command "${o.probar}"`).join(' ; ')}`;
+    : /^node --test(?: [^-\s]\S*)*$/u.test(o.probar) ? `Escribí la prueba, miralá fallar y registrala: ${node('pretooluse-red.mjs', 'emit', '--feature', slug, '--task', t.id, '--tests', t.test_files.join(','), '--files', codigo.join(','), '--command', 'node --test')}`
+      : `Escribí la prueba y mostrá que falla: ${t.test_files.map((f) => node('verify-red.mjs', 'check', '--test', f, '--command', o.probar)).join(' ; ')}`;
   const pasos = [`git switch -c ${rama} ${base}`, ...(o.preparar ? [o.preparar] : []), `Usá PORT=${4100 + i} y una base de prueba propia (sufijo _${i}).`, rojo,
     `Código mínimo hasta el verde: ${o.probar}`, 'git add de tus archivos y del recibo en .ia-stack/red-receipts/ si se creó; un commit. Sin push.'];
   return [`TAREA: ${t.description}`, `ARCHIVOS: ${[...codigo, ...t.test_files].join(', ')}`, 'NO TOCAR: .ia-stack/ESTADO.md, docs/tasks.json ni ningún otro archivo',
@@ -131,40 +145,41 @@ function construir(o) {
   const fallas = leerFallas(o.falla);
   const base = git(raiz, 'rev-parse', 'HEAD');
   const plan = JSON.parse(readFileSync(join(raiz, 'docs', 'tasks.json'), 'utf8'));
-  const ramas = git(raiz, 'for-each-ref', '--no-merged=HEAD', '--format=%(refname:short)', 'refs/heads/enjambre/').split('\n').filter(Boolean);
+  const pendientes = plan.tasks.filter((x) => x.status === 'pending');
+  const ajena = [...fallas.keys()].find((id) => !pendientes.some((x) => x.id === id));
+  if (ajena) throw falla(`--falla ${ajena}: no hay una tarea pendiente con ese id`);
+  const listar = (...f) => git(raiz, 'for-each-ref', ...f, '--format=%(refname:short)', 'refs/heads/enjambre/').split('\n').filter(Boolean);
+  const abiertas = new Set(listar('--no-merged=HEAD'));
+  const ramas = listar().map((nombre) => ({ nombre, pendiente: abiertas.has(nombre) }));
+  const sello = randomBytes(4).toString('hex');
   const [elegidas, afuera] = [[], []];
-  for (const cruda of plan.tasks.filter((x) => x.status === 'pending')) {
+  for (const cruda of pendientes) {
     const t = { depends_on: [], files_to_create: [], files_to_modify: [], test_files: [], ...cruda };
-    const motivo = motivoAfuera(t, { plan, elegidas, tope: Number(o.max), fallas, ramas });
+    const motivo = elegir(t, { plan, elegidas, fallas, ramas, sello, base, slug, o });
     if (motivo) afuera.push({ id: t.id, motivo });
   }
-  const { carpeta, sello } = carpetaNueva(raiz);
-  const items = []; const integrar = [];
-  for (const [i, { t }] of elegidas.entries()) {
-    const previa = fallas.get(t.id);
-    const nivel = nivelDe(t, previa);
-    const rama = `enjambre/${sello}-${t.id}`;
-    const texto = encargoDe({ t, i, nivel, rama, base, slug, o, previa });
-    const cabe = checkBrief(texto);
-    if (!cabe.ok) { afuera.push({ id: t.id, motivo: cabe.reason }); continue; }
-    writeFileSync(join(carpeta, `${t.id}.md`), texto);
-    items.push({ id: t.id, modelo: niveles[nivel].modelo });
-    integrar.push({ id: t.id, rama, comandos: ['test -z "$(git -C "<wt>" status --porcelain)"', `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
-      'cd "<wt>"', `node "${AQUI}/verify-scope-diff.mjs" check --tasks "${raiz}/docs/tasks.json" --task ${t.id} --base ${base} --ignore .ia-stack/red-receipts/${slug}/${t.id}.json`,
-      `cd "${raiz}"`, `git merge --no-ff --no-edit ${rama}`, o.probar] });
-  }
-  if (items.length === 0) return nada('no hay tareas listas para una ola', base, afuera);
+  if (elegidas.length === 0) return nada('no hay tareas listas para una ola', base, afuera);
+  const carpeta = carpetaNueva(raiz, sello);
+  for (const e of elegidas) writeFileSync(join(carpeta, `${e.t.id}.md`), e.texto);
+  const items = elegidas.map((e) => ({ id: e.t.id, modelo: niveles[e.nivel].modelo }));
+  const integrar = elegidas.map(({ t, rama }) => ({ id: t.id, rama, comandos: ['test -z "$(git -C "<wt>" status --porcelain)"', `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
+    'cd "<wt>"', node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`),
+    `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
-    al_final: [`node "${AQUI}/enjambre.mjs" revisar --base ${base}`, 'marcá done en docs/tasks.json las que quedaron y commiteá', 'git worktree remove "<wt>" (sin --force)'], afuera, siguiente: null };
+    al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', 'git worktree remove "<wt>" (sin --force), sólo de las integradas',
+      ...(afuera.some((a) => /próxima ola/u.test(a.motivo)) ? ['volvé a correr este mismo construir: quedaron tareas para otra ola'] : [])],
+    ayuda: ['<wt> es la carpeta de esa rama en: git worktree list', 'si el merge choca: git merge --abort; es una falla de esa tarea', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: null };
 }
 
-/** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el encabezado. */
+/** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */
 function partir(diff, tope) {
   const lineas = diff.split('\n').map((l) => (l.length > 2000 ? `${l.slice(0, 2000)}… [línea cortada]` : l));
   const partes = [];
   let actual = '';
+  let tramo = '';
   for (const l of lineas) {
-    if (actual.length + l.length + 1 > tope) { partes.push(actual); actual = `${lineas[0]} (sigue)\n`; }
+    if (actual.length + l.length + 1 > tope) { partes.push(actual); actual = `${lineas[0]} (sigue; buscá la línea en el archivo)\n${tramo}\n`; }
+    if (l.startsWith('@@ ')) tramo = l;
     actual += `${l}\n`;
   }
   return [...partes, actual];
@@ -172,22 +187,25 @@ function partir(diff, tope) {
 
 function revisar(o) {
   const raiz = preparar('ia-revisor');
-  const base = o.base === 'todo' ? git(raiz, 'hash-object', '-t', 'tree', '--stdin') : git(raiz, 'merge-base', o.base, 'HEAD');
-  const rutas = git(raiz, 'diff', '--no-renames', '--name-only', '-z', base, 'HEAD').split('\0').filter(Boolean);
-  const diffs = git(raiz, 'diff', '--no-renames', '--no-ext-diff', '--no-color', base, 'HEAD').split(/^(?=diff --git )/mu);
+  const hasta = git(raiz, 'rev-parse', '--verify', `${o.hasta}^{commit}`);
+  const base = o.base === 'todo' ? git(raiz, 'hash-object', '-t', 'tree', '--stdin') : git(raiz, 'merge-base', o.base, hasta);
+  const rutas = git(raiz, 'diff', '--no-renames', '--name-only', '-z', base, hasta).split('\0').filter(Boolean);
   const [afuera, lotes] = [[], []];
-  for (const [i, ruta] of rutas.entries()) {
+  for (const ruta of rutas) {
     const motivo = PRIVADO.test(ruta) ? 'guarda claves: no se lee' : noAbrir(ruta, 0);
     if (motivo) { afuera.push({ id: ruta, motivo }); continue; }
-    for (const parte of partir(tapar(diffs[i]), TOPES.lote_caracteres)) {
+    // Una ruta por vez: git puede dar dos bloques para un archivo que cambió de tipo, y emparejar por posición mezclaría nombres.
+    const diff = tapar(git(raiz, '--literal-pathspecs', 'diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', base, hasta, '--', ruta));
+    if (/^.{2001}/mu.test(diff)) afuera.push({ id: ruta, motivo: 'se revisa, pero tiene líneas muy largas que van cortadas' });
+    for (const parte of partir(diff, TOPES.lote_caracteres)) {
       const ultimo = lotes.at(-1);
       if (ultimo && ultimo.texto.length + parte.length <= TOPES.lote_caracteres) { ultimo.texto += parte; ultimo.rutas.add(ruta); } else lotes.push({ texto: parte, rutas: new Set([ruta]) });
     }
   }
   const desde = Number(o.desde);
   const tanda = lotes.slice(desde - 1, desde - 1 + TOPES.por_ola);
-  if (tanda.length === 0) return nada('no hay cambios para revisar', base, afuera);
-  const { carpeta } = carpetaNueva(raiz);
+  if (tanda.length === 0) return nada(rutas.length === 0 ? 'no hay cambios para revisar' : lotes.length === 0 ? 'todo lo que cambió quedó afuera' : `--desde ${desde}: sólo hay ${lotes.length} lote(s)`, base, afuera);
+  const carpeta = carpetaNueva(raiz);
   const nivel = roles.revisor.nivel;
   const items = tanda.map(({ texto }, k) => {
     const n = desde + k;
@@ -201,24 +219,24 @@ function revisar(o) {
   const resto = lotes.slice(desde - 1 + tanda.length);
   for (const [k, l] of resto.entries()) afuera.push({ id: `L${desde + tanda.length + k}`, motivo: `próxima tanda: ${[...l.rutas].join(', ')}` });
   return { decision: 'enjambre', motivo: `${rutas.length} archivo(s) cambiados, ${lotes.length} lote(s)`, base, agentes_max: items.length + TOPES.control_por_ola, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'revisar', carpeta, items } },
-    integrar: [], al_final: [], afuera, siguiente: resto.length > 0 ? `node "${AQUI}/enjambre.mjs" revisar --base ${o.base === 'todo' ? 'todo' : base} --desde ${desde + tanda.length}` : null };
+    integrar: [], al_final: [], ayuda: [], afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
 }
 
 function leerOpciones([orden, ...resto]) {
-  const o = orden === 'construir' ? { probar: null, preparar: '', max: String(TOPES.por_ola), falla: [] } : orden === 'revisar' ? { base: null, desde: '1' } : null;
+  const o = orden === 'construir' ? { probar: null, preparar: '', max: String(TOPES.por_ola), falla: [] } : orden === 'revisar' ? { base: null, desde: '1', hasta: 'HEAD' } : null;
   if (!o) return null;
   for (let i = 0; i < resto.length; i += 2) {
     const k = resto[i].replace(/^--/u, '');
     if (!resto[i].startsWith('--') || !Object.hasOwn(o, k) || !resto[i + 1]) return null;
     if (k === 'falla') o.falla.push(resto[i + 1]); else o[k] = resto[i + 1];
   }
-  const vale = orden === 'construir' ? o.probar && /^[1-9]$/u.test(o.max) && Number(o.max) <= TOPES.por_ola : o.base && /^[1-9]\d*$/u.test(o.desde);
+  const vale = orden === 'construir' ? o.probar && /^[1-9]$/u.test(o.max) && Number(o.max) <= TOPES.por_ola && o.falla.every((f) => PEDIDO_FALLA.test(f)) : o.base && /^[1-9]\d*$/u.test(o.desde);
   return vale ? [orden === 'construir' ? construir : revisar, o] : null;
 }
 
 export function main(argv) {
   const pedido = leerOpciones(argv);
-  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]... | revisar --base <ref|todo> [--desde <lote>]'); return 2; }
+  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]... | revisar --base <ref|todo> [--hasta <sha>] [--desde <lote>]'); return 2; }
   try { imprimir(pedido[0](pedido[1])); return 0; } catch (e) { console.error(`FRENADO: ${e.message}`); return 1; }
 }
 

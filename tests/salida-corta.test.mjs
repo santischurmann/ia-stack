@@ -120,3 +120,51 @@ test('salida sin salto final, sólo de error, y con más errores que lugar', () 
   const r = correr(d, '--tope', '500', '--', process.execPath, '-e', "for(let i=0;i<99;i++)console.error('Error: '+i+'x'.repeat(200));process.exitCode=1");
   assert.match(r.stdout, /hay más errores ahí: leelo por rango/u);
 }));
+
+const PEM = `-----BEGIN PRIVATE${' '}KEY-----`;
+test('una marca de clave sin cierre no se lleva el resto de la salida', () => {
+  const s = tapar(`Error: falta ${PEM} en el archivo\nsegunda línea\n`);
+  assert.match(s, /segunda línea/u);
+  assert.doesNotMatch(tapar(`${PEM}\n${'A1b2'.repeat(16)}\n${'C3d4'.repeat(16)}\nfin`), /A1b2|C3d4/u);
+});
+
+test('tapa claves con sufijo, sin usuario, Basic, escapadas y cortas; deja leer el código y las ubicaciones', () => {
+  for (const [t, secreto] of [['AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI', 'wJalr'], ['SECRET_KEY=abcdefghij', 'abcdefghij'], ['redis://:miclave@host', 'miclave'],
+    ['Authorization: Basic dXNlcjpwYXNz', 'dXNl'], ['{\\"password\\":\\"abcdefgh\\"}', 'abcdefgh'], ['password=abc123', 'abc123']]) assert.ok(!tapar(t).includes(secreto), t);
+  for (const t of ['const token = obtenerToken(req)', 'Unexpected token: src/archivo.js:10:5', 'password: string;', 'token:\nsiguiente línea']) assert.equal(tapar(t), t);
+});
+
+test('un conteo en cero no esconde otro que no lo es', () => {
+  const ruido = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
+  for (const l of ['12 runs, 2 failures, 0 errors', '3 failed, 0 errors', 'Error: 0 is not a valid port']) assert.ok(resumir([l, ...ruido].join('\n')).texto.startsWith(l), l);
+  for (const l of ['0 failed, 12 passed', 'errors: 0', 'no errors']) assert.ok(!resumir([l, ...ruido].join('\n')).texto.includes(l), l);
+});
+
+test('el final se lee entero y una traza enorme conserva su mensaje', () => {
+  const larga = Array.from({ length: 60 }, (_, i) => `src/componentes/formulario/Entrada${i}.tsx: falta la propiedad obligatoria`);
+  assert.ok(resumir(larga.join('\n'), 2000, true).texto.endsWith(larga.at(-1)));
+  const traza = ['TypeError: x no es función', ...Array.from({ length: 28 }, () => `    at ${'f'.repeat(90)}`), ...Array.from({ length: 40 }, (_, i) => `paso ${i}`)];
+  const r = resumir(traza.join('\n'));
+  assert.match(r.texto, /^TypeError: x no es función/u);
+  assert.equal(r.recortado, true);
+});
+
+test('si no se puede guardar, igual informa y conserva el código de salida', () => enCarpeta((d) => {
+  writeFileSync(join(d, '.ia-stack'), 'es un archivo, no una carpeta');
+  const r = spawnSync(process.execPath, [script, '--', process.execPath, '-e', "for(let i=0;i<99;i++)console.log('paso',i)"], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /no se pudo guardar/u);
+}));
+
+test('salida cortada por tamaño se dice incompleta, y en un éxito manda el resumen de stdout', () => enCarpeta((d) => {
+  const correr = (r) => { let s = ''; const antes = process.cwd(); process.chdir(d); try { main(['--', 'x'], { lanzar: () => r, escribir: (t) => { s += t; } }); } finally { process.chdir(antes); } return s; };
+  assert.match(correr({ status: null, signal: 'SIGTERM', error: { code: 'ENOBUFS' }, stdout: 'a\n'.repeat(99), stderr: '' }), /incompleta/u);
+  assert.match(correr({ status: 0, stdout: 'fin', stderr: 'sin salto' }), /sin salto\nfin/u);
+  assert.match(correr({ status: 0, stdout: `${'a\n'.repeat(60)}42 passed\n`, stderr: 'aviso\n'.repeat(20) }), /42 passed\n$/u);
+}));
+
+test('npm sin su script junto a node: lo dice', () => {
+  let s = '';
+  assert.equal(main(['--', 'npm', 'test'], { lanzar: () => ({ status: null, error: { code: 'ENOENT' }, stdout: null }), avisar: (t) => { s += t; } }), 127);
+  assert.doesNotMatch(s, /sí andan/u);
+});

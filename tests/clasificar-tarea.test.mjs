@@ -78,6 +78,18 @@ test('clasificarTarea: construir nunca es mecánico, aunque nombre algo mecánic
     'resumir los logs de ayer', 'encontrar quién llama a total()', 'git status', 'mostrar el diff', 'actualizar el changelog']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
 
+test('clasificarTarea: lo que destruye, publica o resuelve nunca va al nivel barato', () => {
+  for (const t of ['git push --force a main', 'git reset --hard', 'correr el script que borra los clientes', 'buscar y borrar los usuarios inactivos', 'encontrar y solucionar la condición de carrera',
+    'leer el módulo y reescribirlo', 'ver y mover las carpetas', 'listar y desplegar los servicios']) assert.notEqual(clasificarTarea(t).nivel, 'barato', t);
+  for (const t of ['listá los archivos', 'leé el log', 'correr los tests', 'git log de ayer']) assert.equal(clasificarTarea(t).nivel, 'barato', t);
+});
+
+test('clasificarTarea: «spec» es una palabra, no un pedazo de otra', () => {
+  for (const t of ['cambiar el aspecto del botón', 'leer el archivo específico', 'inspeccionar el menú']) assert.notEqual(clasificarTarea(t).nivel, 'fuerte', t);
+  assert.equal(clasificarTarea('escribir la spec del módulo').nivel, 'fuerte');
+  assert.equal(clasificarTarea('corregir el test de login visual').antes, null);
+});
+
 test('clasificarTarea: dice qué script probar antes de gastar IA', () => {
   assert.match(clasificarTarea('buscar dónde se define foo').antes, /mapa\.mjs simbolo/u);
   assert.match(clasificarTarea('correr los tests').antes, /salida-corta\.mjs/u);
@@ -90,6 +102,8 @@ test('ritmoPresupuesto: dentro, encima del ritmo y freno', () => {
   assert.equal(ritmoPresupuesto({ semanal: 0.30, dias: 1, ventana: 0.1, horas: 1 }).estado, 'encima');
   assert.equal(ritmoPresupuesto({ semanal: 0.10, dias: 1, ventana: 0.5, horas: 1 }).estado, 'encima');
   assert.equal(ritmoPresupuesto({ semanal: 0.10, dias: 1, ventana: 0.86, horas: 5 }).estado, 'freno');
+  assert.equal(ritmoPresupuesto({ semanal: 1, dias: 7, ventana: 0.1, horas: 5 }).estado, 'freno');
+  assert.throws(() => ritmoPresupuesto({ semanal: 0.1, dias: 1, horas: 1 }), /ventana/u, 'un dato que falta no es «ok»');
 });
 
 test('CLI: clasifica el texto y sale 0; sin texto sale 2', () => {

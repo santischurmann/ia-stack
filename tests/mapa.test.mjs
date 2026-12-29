@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import test, { after, before } from 'node:test';
-import { noAbrir } from '../scripts/mapa.mjs';
+import { PRIVADO, noAbrir } from '../scripts/mapa.mjs';
 
 const script = fileURLToPath(new URL('../scripts/mapa.mjs', import.meta.url));
 let d;
@@ -169,4 +169,55 @@ test('un miembro cifrado de un Office no rompe la lectura', () => {
   z.writeUInt16LE(1, z.lastIndexOf(Buffer.from('PK\x01\x02', 'latin1')) + 8);
   poner('cifrado.docx', z);
   assert.equal(correr('leer', 'cifrado.docx', '1-1').stdout, '1 x\n');
+});
+
+test('una variable no es la definición de su clase; un método sí aparece en el esquema', () => {
+  poner('src/u.js', 'const usuario = new Usuario();\nclass Usuario {\n  async guardarTodo(x) {\n    if (x) {\n    }\n  }\n}\n');
+  assert.match(correr('simbolo', 'Usuario').stdout, /^src\/u\.js:2 define/u);
+  const s = correr('esquema', 'src/u.js').stdout;
+  assert.match(s, /3 +async guardarTodo/u);
+  assert.doesNotMatch(s, / if \(/u);
+});
+
+test('donde también encuentra por nombre lo que no se abre, y avisa lo que no leyó', () => {
+  poner('docs/contrato.docx', zip({ x: 'y' }));
+  assert.match(correr('donde', 'contrato').stdout, /docs\/contrato\.docx · no se lee: binario chico/u);
+  assert.match(correr('texto', 'cosaquenoexiste').stdout, /\d+ archivos? sin leer/u);
+});
+
+test('desde una subcarpeta busca en todo el proyecto', () => {
+  const r = spawnSync(process.execPath, [script, 'simbolo', 'calcularTotal'], { cwd: join(d, 'docs'), encoding: 'utf8' });
+  assert.match(r.stdout, /src\/carrito\.js:2 define/u);
+});
+
+test('no muestra el cuerpo de una clave de varias líneas ni archivos de credenciales', () => {
+  poner('src/clave.js', `const k = \`-----BEGIN PRIVATE${' '}KEY-----\n${'MIIE'.repeat(16)}\n-----END PRIVATE${' '}KEY-----\`;\nconst despues = 1;\n`);
+  assert.doesNotMatch(correr('texto', 'MIIE').stdout, /MIIEMIIE/u);
+  assert.match(correr('simbolo', 'despues').stdout, /clave\.js:4 /u, 'la numeración no se corre');
+  for (const f of ['prod.env', '.npmrc', '.netrc', 'config/secrets.yml', '.env.local']) assert.ok(PRIVADO.test(f), f);
+  for (const f of ['.env.example', 'src/secretaria.js', 'environment.js']) assert.ok(!PRIVADO.test(f), f);
+});
+
+test('zonas con rutas larguísimas corta por línea y dice cuántas faltan; sin git, lo explica', () => {
+  const otro = mkdtempSync(join(tmpdir(), 'mapa-largo-'));
+  try {
+    spawnSync('git', ['init', '-q'], { cwd: otro });
+    for (let i = 0; i < 30; i++) { const c = join(otro, `${'c'.repeat(150)}${i}`); mkdirSync(c); writeFileSync(join(c, 'a.js'), 'x'); }
+    const r = spawnSync(process.execPath, [script], { cwd: otro, encoding: 'utf8' });
+    assert.ok(r.stdout.length <= 3000);
+    assert.match(r.stdout, /… \d+ líneas más\n$/u);
+    assert.match(spawnSync(process.execPath, [script], { cwd: otro, encoding: 'utf8', env: { ...process.env, PATH: '', Path: '' } }).stderr, /ENOENT/u);
+  } finally { rmSync(otro, { recursive: true, force: true }); }
+});
+
+test('leer: rango invertido o fuera del documento, y párrafo vacío autocerrado', () => {
+  poner('n.docx', zip({ 'word/document.xml': '<w:p w:rsidR="1"/><w:p><w:t>dos</w:t></w:p>' }));
+  assert.match(correr('leer', 'n.docx', '2-2').stdout, /^2 dos/u);
+  assert.match(correr('leer', 'n.docx', '2-1').stderr, /2 párrafos/u);
+  assert.match(correr('leer', 'n.docx', '9-10').stderr, /2 párrafos/u);
+});
+
+test('un JSON con muchas claves dice cuántas faltan', () => {
+  poner('muchas.json', JSON.stringify(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, 1]))));
+  assert.match(correr('esquema', 'muchas.json').stdout, /… 20 claves más/u);
 });

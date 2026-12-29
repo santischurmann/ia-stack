@@ -9,7 +9,7 @@ Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`)
 - Comprobalo: `node scripts/verify-brief-size.mjs check <encargo.md>`. El archivo declara sus
   archivos en una sola línea `ARCHIVOS: a, b, c` (`ARCHIVOS: ninguno` si no hay).
 - Si no entra, partí la tarea.
-- Un dueño por tarea: antes de lanzar, mirá la cola de `.ia-stack/ESTADO.md`.
+- Un dueño por tarea y un área por tarea (el tipo de trabajo, de `contracts/sesiones.json` § areas): antes de lanzar, mirá la cola de `.ia-stack/ESTADO.md`.
 
 ## Plantilla
 Copiala y completá. Modo breve (`skills/modo-breve.md`).
@@ -32,7 +32,7 @@ REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
 - El orquestador reparte; no construye ni lee código. Sólo hace él mismo las tareas sin área que no son código.
 - Si el encargo falla: subí un nivel (barato → medio → fuerte, según `escalada.por_falla` del
   contrato) y pegá la falla exacta al encargo nuevo. Si falla el fuerte, frená
-  y preguntale a la persona. Un error de cupo no es una falla: se espera.
+  y preguntale a la persona, aunque queden intentos. Un error de cupo no es una falla: se espera, con la hora de reinicio anotada en ESTADO.md.
 - Tope por área: `max_intentos` en `contracts/sesiones.json` (sale de esa escalada; nunca más de 3).
   Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone.
 - Como el rechazo cuenta como intento, el rechazo del revisor cuenta como falla: el intento siguiente sube un nivel según `escalada.por_falla` y lleva el bloque FALLA con lo que objetó.
@@ -43,7 +43,7 @@ REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
 ```
 FALLA
 comando: <el que se corrió>
-salida: <hasta 20 líneas, sin recortar el error>
+salida: <el mensaje entero y lo primero de la traza, hasta 20 líneas, sin claves; el resto, su ruta>
 archivo:línea: <dónde rompe>
 ya probado: <qué se intentó y por qué no alcanzó>
 ```
@@ -56,7 +56,7 @@ ya probado: <qué se intentó y por qué no alcanzó>
   `emit` corre con el worktree como carpeta actual: `node <raíz>/.ia-stack/runtime/scripts/pretooluse-red.mjs emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"` en un proyecto instalado (en el repo de IA Stack, `<raíz>/scripts/...`); si el host lo corre en el checkout principal, el recibo queda ahí: no se commitea en la rama y entra en el `git add` de la fase 8 paso 5. Si no, sin seguimiento, `git merge` no lo lleva y `git worktree remove` rechaza el worktree: el subagente hace `git add -- .ia-stack/red-receipts/<feature>/<id>.json` y lo commitea en la rama de su tarea (`--ignore` lo saca igual, versionado o no).
   `<raíz>` = la carpeta del checkout principal (en un proyecto instalado, `<raíz>/.ia-stack/runtime/scripts/verify-scope-diff.mjs`: `.ia-stack/runtime/` está en `.gitignore` y no llega al worktree, y el plan puede no estar versionado).
   rama de trabajo = la rama donde se integran las tareas, la del checkout principal; el merge-base evita contar lo que otra tarea ya mergeó.
-  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa, su rama se mergea en local a la de trabajo y se quita el worktree.
+  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo, se repite la suite y se quita el worktree. Si algo no pasa o el merge choca (`git merge --abort`), no se mergea, el worktree queda y la tarea vuelve con el bloque FALLA.
 - Workflows, ultracode y varios agentes a la vez: `skills/ultracode.md`. Subagentes livianos: `skills/ahorro.md` § Al delegar.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
 - Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el
@@ -66,12 +66,13 @@ ya probado: <qué se intentó y por qué no alcanzó>
 ```
 ESTADO: hecho | parcial | bloqueado
 CAMBIOS: <archivo:línea, uno por línea>
-EVIDENCIA: <comando y salida real; si pasa del tope, la salida entera va a `.ia-stack/handoffs/` y acá su ruta>
+CHECKLIST: <cada ítem del encargo: cumple, no cumple o no aplica>
+EVIDENCIA: <comando y salida real, o `archivo:línea` si era sólo leer; si pasa del tope, la salida entera va a `.ia-stack/handoffs/` y acá su ruta>
 NO REVISADO: <qué no miró; nunca vacío>
 SIGUE: <próximo paso o pregunta>
 ```
 - Largo y destino: `skills/modo-breve.md`.
-- Sin evidencia de un comando real, el estado no puede ser «hecho».
+- Sin evidencia, el estado no puede ser «hecho».
 - Quien construyó no revisa su propio trabajo: el revisor es una sesión de nivel fuerte distinta
   de la que construyó (puede ser el mismo modelo). Si no hay otra sesión, se abre una nueva de nivel
   fuerte; si no se puede, la persona revisa sólo si sabe leer código; si no, decide publicar sin
