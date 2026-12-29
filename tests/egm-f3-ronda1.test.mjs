@@ -1,5 +1,5 @@
 // EGM ronda 1 sobre F3: dónde vive una «regla», cómo se prueba cada afirmación de las fases 00 y 09,
-// el límite honesto de check-reglas, el uso de `--detector` y el crédito a laboratorio en sesiones.json.
+// el límite honesto de check-reglas, el uso de `--detector` y el crédito a las ideas ajenas en sesiones.json.
 //
 // LO QUE NO CUBRE: que la redacción se entienda; sólo que diga lo que la ronda pidió.
 import assert from 'node:assert/strict';
@@ -55,9 +55,9 @@ test('H5: el uso de --detector aclara que un comando debe nombrar el archivo', (
   assert.ok(n >= 2, `cabecera y usage() deben aclararlo (hay ${n})`);
 });
 
-test('H6: sesiones.json acredita a laboratorio, solo idea', () => {
+test('H6: sesiones.json acredita la idea ajena sin nombrar un proyecto privado', () => {
   const why = JSON.parse(leer('contracts/sesiones.json')).why;
-  assert.match(why, /github\.com\/nahuelangeles\/laboratorio/u);
+  assert.match(why, /idea de un proyecto privado/u);
   assert.match(why, /solo idea, sin licencia/u);
   assert.match(why, /checklist/u);
 });

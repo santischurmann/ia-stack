@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// leccion.mjs — anota lecciones en `.ia-stack/LECCIONES.md` y detecta causas repetidas (IA Stack 3.6.0).
+// leccion.mjs — anota lecciones en `.ia-stack/LECCIONES.md` y detecta causas repetidas (IA Stack 3.6.1).
 //
 // Usage:
 //   node scripts/leccion.mjs anotar --tipo escalada|retrabajo --sintoma <t> --causa <t> --archivo <ruta> [--desde <barato|medio|fuerte> --hasta <barato|medio|fuerte>] [--proyecto <dir>]
@@ -15,7 +15,7 @@
 // `promover` pasa una lección a regla: agrega `## R-NNN · DD-MM-AAAA` a `.ia-stack/REGLAS.md` con
 // Herida (qué pasó), Texto (la regla que va a la doc viva), Detector (script, test o grep que la hace
 // cumplir, o «manual») y Sabotaje (cómo se rompería). El número es el siguiente al más alto. La idea
-// de regla con detector y sabotaje viene de github.com/nahuelangeles/laboratorio (sin licencia: sólo
+// de regla con detector y sabotaje viene de un proyecto privado (sin licencia: sólo
 // la idea; el formato y el texto son propios).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

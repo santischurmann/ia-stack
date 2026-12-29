@@ -1,7 +1,7 @@
 // F3 · lección → regla. `leccion.mjs promover` registra una regla `R-NNN` en `.ia-stack/REGLAS.md`
 // con cuatro campos (Herida, Texto, Detector, Sabotaje) y `verify-lessons.mjs check-reglas` la valida.
 // Idea (no texto ni código) inspirada en el formato de reglas con detector y sabotaje de
-// github.com/nahuelangeles/laboratorio, que no tiene licencia: el diseño y el texto son propios.
+// un proyecto privado, que no tiene licencia: el diseño y el texto son propios.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

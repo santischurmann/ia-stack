@@ -41,7 +41,7 @@ test('sesiones · cada fase con trabajo paralelo o subagentes tiene al menos un 
 });
 
 // F3: tope de intentos por área con reporte de escalada, checklist y herramientas. Idea del tope de
-// 3 intentos: agency-agents (MIT); idea de checklist y herramientas por rol: laboratorio (sin licencia,
+// 3 intentos: agency-agents (MIT); idea de checklist y herramientas por rol: un proyecto privado (sin licencia,
 // sólo la idea). El texto es propio.
 const NIVELES = Object.keys(ruteo.niveles);
 /** Intentos que deja la escalada del contrato desde un nivel: uno por peldaño hasta el tope, más el del tope. */

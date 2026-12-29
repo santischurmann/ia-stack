@@ -468,3 +468,33 @@ test('el gate declara que NO detecta nombres, sólo rutas e identidad de máquin
   assert.ok(limite, salida.join('\n'));
   assert.ok(/nombre/u.test(limite), `el límite tiene que nombrar el hueco de los nombres propios: ${limite}`);
 });
+
+// Nombres de proyectos o clientes: la lista es local, y el rechazo nunca repite el nombre.
+const conNombres = (textos, leerNombres) => {
+  const [out, err] = [[], []];
+  const codigo = main(['check'], {
+    homedir: () => '/sin/uso', readContract: () => ({ schema: SCHEMA, why: 'prueba sin excepciones declaradas', allowed: [] }),
+    trackedFiles: () => Object.keys(textos), leerBlob: (r) => Buffer.from(textos[r]), leerNombres, write: (s) => out.push(s), writeError: (s) => err.push(s),
+  });
+  return { codigo, out: out.join('\n'), err: err.join('\n') };
+};
+
+test('nombres privados: detecta contenido y nombre de archivo, sin tildes ni mayúsculas, y no repite el nombre', () => {
+  const lista = () => '# proyectos\r\n\r\nPanadería Zutana\r\nzutaweb.app\r\n';
+  const r = conNombres({ 'a.md': 'hola\nes de PANADERIA zutana, sí', 'docs/zutaweb.app.md': 'nada' }, lista);
+  assert.equal(r.codigo, 1);
+  assert.match(r.err, /a\.md, línea 2: un nombre de tu lista privada \(renglón 3 /u);
+  assert.match(r.err, /nombre de un archivo versionado, línea 0: un nombre de tu lista privada \(renglón 4 /u);
+  assert.doesNotMatch(r.err, /zuta/iu);
+  const limpio = conNombres({ 'a.md': 'zutawebxapp y zutaweb.apps' }, lista);
+  assert.deepEqual([limpio.codigo, /También buscó los nombres/u.test(limpio.out)], [0, true], 'palabra entera y punto literal');
+});
+
+test('nombres privados: sin lista se dice, y una lista ilegible o con nombres cortos se rechaza', () => {
+  const falta = conNombres({ 'a.md': 'x' }, () => { throw Object.assign(new Error('no está'), { code: 'ENOENT' }); });
+  assert.deepEqual([falta.codigo, /NO buscó nombres de proyectos/u.test(falta.out)], [0, true]);
+  assert.equal(conNombres({ 'a.md': 'x' }, () => { throw new Error('sin permiso'); }).codigo, 1);
+  const corta = conNombres({ 'a.md': 'x' }, () => 'abc');
+  assert.equal(corta.codigo, 1);
+  assert.match(corta.err, /renglón 1: el nombre tiene menos de 4/u);
+});

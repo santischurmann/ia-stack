@@ -55,5 +55,5 @@ test('sesiones.json · glosario, regla para lo que no encaja y siglas explicadas
   for (const k of ['sesión anidada', 'orquestador', 'piso por riesgo', 'escalada']) assert.ok(s.glosario.includes(k), k);
   assert.ok(typeof s.sin_area === 'string' && s.sin_area.length > 0);
   const t = leer('contracts/sesiones.json');
-  for (const sigla of ['RLS (', 'QA (', 'CI (', 'MT5 (']) assert.ok(t.includes(sigla), sigla);
+  for (const sigla of ['RLS (', 'QA (', 'CI (']) assert.ok(t.includes(sigla), sigla);
 });

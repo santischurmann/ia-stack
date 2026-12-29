@@ -1,5 +1,13 @@
 # Cambios
 
+## [3.6.1] - 29-12-2026
+
+El protocolo no lleva datos ni proyectos de quien lo escribe. Etiquetada como `v3.6.1` en git.
+
+- Se quitaron el nombre de un proyecto privado y las extensiones de una plataforma puntual. El área `quant` queda descripta en general.
+- `cierre.mjs`: las extensiones propias que nunca se borran salen de `.claude/irreplaceable-sources.local.json`, en el repo o en la carpeta personal. Quien dependía de las que venían escritas tiene que declararlas ahí. Con un archivo roto no se borra nada.
+- `verify-repo-clean.mjs`: rechaza los nombres anotados en `.claude/nombres-privados.local.txt`, un archivo local que git ignora, sin repetirlos en el mensaje.
+
 ## [3.6.0] - 29-12-2026
 
 Vuelve el modo continuo y se suma la revisión previa de skills. Etiquetada como `v3.6.0` en git.

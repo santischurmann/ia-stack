@@ -4,10 +4,17 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { candidatos, parseWorktrees, protegido } from '../scripts/cierre.mjs';
 
 const script = join(dirname(dirname(fileURLToPath(import.meta.url))), 'scripts', 'cierre.mjs');
+// Carpeta personal de mentira: declara una extensión propia, y el test no depende de la de quien lo corre.
+const CASA = mkdtempSync(join(tmpdir(), 'cierre-casa-'));
+const lista = (base, x) => { mkdirSync(join(base, '.claude'), { recursive: true }); writeFileSync(join(base, '.claude', 'irreplaceable-sources.local.json'), typeof x === 'string' ? x : JSON.stringify({ del_proyecto: x.map((extension) => ({ extension, why: 'fuente de prueba que no está en git' })) })); };
+lista(CASA, ['.fuente', '.compilado']);
+process.env.HOME = CASA;
+process.env.USERPROFILE = CASA;
+after(() => rmSync(CASA, { recursive: true, force: true }));
 const HOY = Date.parse('2026-12-04T12:00:00Z');
 const DIA = 86400000;
 
@@ -61,11 +68,11 @@ function repoConWorktree(fuente) {
   const dir = mkdtempSync(join(tmpdir(), 'cierre-ap-'));
   const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'master');
-  writeFileSync(join(dir, '.gitignore'), '*.mq5\n');
+  writeFileSync(join(dir, '.gitignore'), '*.fuente\n');
   git('add', '.');
   git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'a');
   git('worktree', 'add', '-q', '-b', 'hecha', join(dir, 'wt'));
-  if (fuente) writeFileSync(join(dir, 'wt', 'EA.mq5'), '//');
+  if (fuente) writeFileSync(join(dir, 'wt', 'EA.fuente'), '//');
   return { dir, git };
 }
 
@@ -79,7 +86,7 @@ test('CLI --aplicar borra worktree y rama mergeados (base master)', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('CLI --aplicar conserva el worktree con .mq5 ignorado y su rama', () => {
+test('CLI --aplicar conserva el worktree con .fuente ignorado y su rama', () => {
   const { dir, git } = repoConWorktree(true);
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
@@ -200,11 +207,11 @@ test('guarda de main: importado con argv[1] inexistente no ejecuta main', () => 
   assert.match(r.stdout, /^ok/);
 });
 
-test('EGM1: un .mq5 o .key ignorado dentro de una carpeta coverage/ o dist/ igual protege', () => {
-  const { dir } = repoConIgnorado('datos/coverage/x.mq5', 'datos/coverage/*.mq5\n');
+test('EGM1: un .fuente o .key ignorado dentro de una carpeta coverage/ o dist/ igual protege', () => {
+  const { dir } = repoConIgnorado('datos/coverage/x.fuente', 'datos/coverage/*.fuente\n');
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
-    assert.match(r.stdout, /se conserva .*x\.mq5/);
+    assert.match(r.stdout, /se conserva .*x\.fuente/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -284,11 +291,11 @@ test('EGM3: argumento suelto sin -- (olvidar --repo) sale 1 sin borrar', () => {
   assert.match(r.stderr, /argumento suelto: C:\/algo/);
 });
 
-test('EGM4: un .ex5 compilado dentro de dist/ protege el worktree', () => {
-  const { dir } = repoConIgnorado('dist/EA.ex5', 'dist/\n');
+test('EGM4: un .compilado compilado dentro de dist/ protege el worktree', () => {
+  const { dir } = repoConIgnorado('dist/EA.compilado', 'dist/\n');
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
-    assert.match(r.stdout, /se conserva .*dist\/EA\.ex5/);
+    assert.match(r.stdout, /se conserva .*dist\/EA\.compilado/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -297,7 +304,7 @@ test('EGM4: un repo anidado dentro de node_modules protege (git no muestra su co
   const anidado = join(dir, 'wt', 'node_modules', 'pkg');
   mkdirSync(anidado, { recursive: true });
   spawnSync('git', ['init', '-q'], { cwd: anidado });
-  writeFileSync(join(anidado, 'EA.mq5'), '//');
+  writeFileSync(join(anidado, 'EA.fuente'), '//');
   try {
     const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
     assert.match(r.stdout, /se conserva .*node_modules\/pkg\//);
@@ -329,4 +336,27 @@ test('EGM5: un tag con el mismo nombre que la rama no impide borrarla', () => {
     assert.equal(r.status, 0, r.stdout);
     assert.doesNotMatch(git('branch', '--list', 'hecha').stdout, /hecha/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('las extensiones propias salen del archivo local del repo o de la carpeta personal', () => {
+  for (const [nombre, enRepo, protege] of [['dist/a.fuente', null, true], ['dist/a.propio', ['.propio'], true], ['dist/a.propio', null, false], ['dist/a.p12', null, true]]) {
+    const { dir } = repoConIgnorado(nombre, 'dist/\n');
+    if (enRepo) lista(dir, enRepo);
+    try {
+      const r = spawnSync(process.execPath, [script, '--repo', dir], { encoding: 'utf8' });
+      assert.equal(/se conserva/.test(r.stdout), protege, `${nombre} ${r.stdout}${r.stderr}`);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test('con una lista local rota no se borra nada y sale 1', () => {
+  for (const rota of ['{', '{}', 'null', '{"del_proyecto":[{"extension":"*"}]}']) {
+    const { dir, git } = repoConIgnorado(null, 'x\n');
+    lista(dir, rota);
+    try {
+      const r = spawnSync(process.execPath, [script, '--repo', dir, '--aplicar'], { encoding: 'utf8' });
+      assert.equal(r.status, 1, rota);
+      assert.match(git('worktree', 'list').stdout, /wt/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });

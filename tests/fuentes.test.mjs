@@ -12,7 +12,7 @@ const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 // docs/ no viaja con el instalador: en un proyecto ajeno no hay nada que revisar.
 const SOLO_FUENTE = esRuntimeInstalado(raiz) ? { skip: 'runtime instalado: self-check del repositorio de IA Stack' } : {};
 const LICENCIAS = new Set(['MIT', 'Apache-2.0', 'solo idea (sin licencia)']);
-const SIN_LICENCIA = ['github.com/nahuelangeles/laboratorio'];
+const SIN_LICENCIA = ['proyecto privado'];
 
 /** Filas de la tabla: [{ idea, fuente, licencia, archivos }]. Se saltean el encabezado y el separador. */
 export function filas(texto) {
@@ -31,7 +31,7 @@ test('fuentes · la tabla tiene las ideas de F3 con fuente, licencia válida y a
   assert.ok(f.length >= 9, `hay ${f.length} filas`);
   for (const { idea, fuente, licencia, archivos } of f) {
     assert.ok(idea.length > 0, 'fila sin idea');
-    assert.match(fuente, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+/u, `${idea}: fuente sin URL`);
+    assert.match(fuente, /^(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+|proyecto privado$)/u, `${idea}: fuente sin URL`);
     assert.ok(LICENCIAS.has(licencia), `${idea}: licencia «${licencia}»`);
     if (SIN_LICENCIA.some((s) => fuente.includes(s))) assert.equal(licencia, 'solo idea (sin licencia)', idea);
     assert.ok(archivos.length > 0, `${idea}: sin archivo`);

@@ -21,31 +21,49 @@
 //   `git worktree remove` borra sin preguntar los archivos que git ignora (.gitignore). Por eso un worktree
 //   se conserva si tiene CUALQUIER archivo ignorado, salvo basura que se regenera sola: lo que está dentro de
 //   node_modules, __pycache__, .pytest_cache, coverage, dist, .next, .turbo o .cache, y los .pyc. Aun dentro
-//   de esas carpetas, los archivos de MetaTrader (.mq4, .mq5, .mqh, .ex4, .ex5, .set), .env*, .key, .pem e .ini
-//   siempre protegen, y también un repo git metido adentro (son código fuente que no
+//   de esas carpetas, .env*, .key, .pem, .ini y lo que declare contracts/irreplaceable-sources.json siempre protegen;
+//   cada persona suma sus extensiones en .claude/irreplaceable-sources.local.json, del repo o de su carpeta personal
+//   (si ese archivo está roto, no se borra nada). También protege un repo git metido adentro (son código fuente que no
 //   está en git, claves o configuración: si se pierden, no se recuperan). Si el worktree no se puede
 //   leer, también se conserva. La carpeta principal del repo nunca se borra. Ante la duda, conservar.
 //
-// Exit: 0 ok · 1 opción desconocida, argumento suelto, --repo repetido, falta un valor, no es repo git o no tiene main/master · 2 git se negó
+// Exit: 0 ok · 1 opción desconocida, argumento suelto, --repo repetido, falta un valor, lista local rota, no es repo git o no tiene main/master · 2 git se negó
 //   a borrar algo (queda listado como «no borrado»; el resto se borró igual y no se perdió nada).
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONTRATO_INTOCABLES, OVERLAY_INTOCABLES, intocablesDe } from './limpiar-temporales.mjs';
 
 const PROTEGIDAS = new Set(['main', 'master']);
 const SIETE_DIAS = 7 * 86400000;
 const JUNK = /(^|\/)(node_modules|__pycache__|\.pytest_cache|coverage|dist|\.next|\.turbo|\.cache)(\/|$)|\.pyc$/i;
-const SIEMPRE_PROTEGE = /\.(mq4|mq5|mqh|ex4|ex5|key|pem|set|ini)$|(^|\/)\.env[^/]*$/i;
+const SIEMPRE_PROTEGE = /\.(key|pem|ini)$|(^|\/)\.env[^/]*$/i;
 const OPCIONES = new Set(['--repo', '--aplicar']);
 
-export function protegido(dir) {
+// Los universales viajan con el protocolo; las extensiones propias, en un archivo local que no se versiona.
+export function intocablesLocales(raices) {
+  const leer = (ruta) => {
+    try { return JSON.parse(readFileSync(ruta, 'utf8')); } catch (e) { throw new Error(`no se pudo leer ${ruta}: ${e.message}. Sin esa lista no se borra nada`); }
+  };
+  const contrato = leer(join(dirname(dirname(fileURLToPath(import.meta.url))), CONTRATO_INTOCABLES));
+  const propios = raices.map((r) => join(r, OVERLAY_INTOCABLES)).filter(existsSync).map((ruta) => {
+    const x = leer(ruta);
+    if (!Array.isArray(x?.del_proyecto)) throw new Error(`${ruta}: falta la lista «del_proyecto». Sin esa lista no se borra nada`);
+    return x;
+  });
+  return [contrato, ...propios].map((x, i) => intocablesDe(contrato, i ? x : null));
+}
+
+export function protegido(dir, intocables = intocablesLocales([homedir()])) {
   if (!existsSync(dir)) return { motivo: 'no se pudo leer el worktree' };
   const r = spawnSync('git', ['-C', dir, 'status', '--ignored', '--untracked-files=all', '--porcelain=v1', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0) return { motivo: 'no se pudo leer el worktree' };
   const ignorados = r.stdout.split('\0').filter((l) => l.startsWith('!! ')).map((l) => l.slice(3));
   // Con --untracked-files=all git lista archivo por archivo; una entrada que termina en / es un repo
   // anidado, cuyo contenido git no muestra: se conserva siempre.
-  const valioso = ignorados.find((p) => p.endsWith('/') || SIEMPRE_PROTEGE.test(p) || !JUNK.test(p));
+  const valioso = ignorados.find((p) => p.endsWith('/') || SIEMPRE_PROTEGE.test(p) || intocables.some((re) => re.test(p)) || !JUNK.test(p));
   return valioso ? { motivo: `contiene el archivo ignorado ${valioso}` } : null;
 }
 
@@ -100,9 +118,11 @@ function main(argv) {
   const leido = leerRepo(repo);
   if (leido.error) { console.error(leido.error); return 1; }
   const { ramas, worktrees, git } = leido;
+  let intocables;
+  try { intocables = intocablesLocales([worktrees[0].ruta, homedir()]); } catch (e) { console.error(e.message); return 1; }
   const c = candidatos({ ramas, worktrees });
   console.log(aplicar ? 'modo: aplicar' : 'modo: dry-run (nada se borra; para borrar, agregar --aplicar)');
-  const conservados = c.worktreesBorrables.map((w) => ({ ...w, p: protegido(w.ruta) })).filter((w) => w.p);
+  const conservados = c.worktreesBorrables.map((w) => ({ ...w, p: protegido(w.ruta, intocables) })).filter((w) => w.p);
   for (const w of conservados) {
     console.log(`se conserva ${w.ruta}: ${w.p.motivo}`);
     console.log(`  la rama ${w.rama} también se conserva (git no borra una rama mientras tenga una carpeta de worktree usándola)`);
@@ -117,7 +137,7 @@ function main(argv) {
   // Se vuelve a mirar cada candidato justo antes de borrar (algo pudo aparecer desde el listado). Si ahora
   // está protegido no se toca; su rama, que sigue en uso, la rechaza git y queda como «no borrado».
   for (const w of c.worktreesBorrables) {
-    if (protegido(w.ruta)) continue;
+    if (protegido(w.ruta, intocables)) continue;
     const r = git('worktree', 'remove', w.ruta);
     if (r.status !== 0) negados.push(`worktree ${w.ruta}: ${r.stderr.trim().split('\n')[0]}`);
   }

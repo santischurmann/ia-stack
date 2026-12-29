@@ -166,6 +166,22 @@ export function esBinario(bytes) {
  * registros de integración continua que suelen ser públicos, y un gate que grita el dato que
  * protege lo filtra otra vez.
  */
+export const NOMBRES_PRIVADOS = '.claude/nombres-privados.local.txt';
+const plano = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Los nombres que la persona no quiere publicar (proyectos, clientes), uno por linea. La lista vive en
+ * una carpeta que git ignora: si estuviera en el repositorio seria la misma filtracion. Devuelve un
+ * detector que dice en que renglon de la lista esta el nombre, nunca el nombre.
+ */
+export function detectorDeNombres(lista) {
+  const nombres = lista.split(/\r?\n/u).map((l, i) => [i + 1, plano(l.trim())]).filter(([, n]) => n !== '' && !n.startsWith('#'));
+  const corto = nombres.find(([, n]) => n.length < MIN_USUARIO);
+  if (corto) throw new Error(`renglón ${corto[0]}: el nombre tiene menos de ${MIN_USUARIO} caracteres y daría coincidencias falsas`);
+  const res = nombres.map(([i, n]) => [i, new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?![\\p{L}\\p{N}])`, 'u')]);
+  return (texto) => { const t = plano(texto); return res.filter(([, re]) => re.test(t)).map(([i]) => i); };
+}
+
 export function buscarEnTexto(texto, identidad = {}) {
   const { home, usuario } = identidad;
   const hallazgos = [];
@@ -257,6 +273,19 @@ export function main(args = process.argv.slice(2), options = {}) {
     return 0;
   }
 
+  let nombresEn = () => [];
+  let conLista = false;
+  try {
+    const lista = (options.leerNombres ?? (() => readFileSync(join(raiz, NOMBRES_PRIVADOS), 'utf8')))();
+    nombresEn = detectorDeNombres(lista);
+    conLista = true;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      writeError(`REJECTED: ${NOMBRES_PRIVADOS}: ${error.message}`);
+      return 1;
+    }
+  }
+
   const leerBlob = options.leerBlob ?? ((ruta) => leerBlobDeGit(raiz, ruta));
   const identidad = { home, usuario };
   const hallazgos = [];
@@ -290,10 +319,13 @@ export function main(args = process.argv.slice(2), options = {}) {
     if (usuarioEsPalabra) identidad.usuario = '';
   }
 
+  const privado = (i) => `un nombre de tu lista privada (renglón ${i} de ${NOMBRES_PRIVADOS})`;
+  for (const archivo of archivos) for (const i of nombresEn(archivo)) hallazgos.push({ archivo: 'el nombre de un archivo versionado', linea: 0, que: privado(i) });
   for (const { archivo, texto } of textos) {
     // El indice siempre resuelve: los hallazgos traen el numero de linea que `buscarEnTexto` saco de
     // ESTE mismo texto, asi que una caida por si falta seria codigo muerto.
     const lineas = texto.split('\n');
+    if (nombresEn(texto).length > 0) lineas.forEach((l, k) => { for (const i of nombresEn(l)) hallazgos.push({ archivo, linea: k + 1, que: privado(i) }); });
     for (const h of buscarEnTexto(texto, identidad)) {
       if (permisoQueCubre(contrato.allowed, archivo, lineas[h.linea - 1])) continue;
       hallazgos.push({ archivo, ...h });
@@ -317,7 +349,7 @@ export function main(args = process.argv.slice(2), options = {}) {
   }
 
   write(`OK: ${revisados} archivo(s) versionado(s) revisado(s) por su CONTENIDO PUBLICADO —el blob, no el archivo del árbol de trabajo— sin rastro de la identidad de quien corre este gate ni de rutas personales, con ${contrato.allowed.length} excepción(es) declarada(s) y ${binarios} archivo(s) binario(s) fuera del alcance.`);
-  write(`LIMITE: detecta rutas con forma de directorio personal y la identidad de LA MÁQUINA QUE LO CORRE. NO detecta nombres propios, de clientes, de proyectos privados ni de carpetas personales que no tengan forma de ruta — para este gate son palabras como cualquier otra. Tampoco ve lo binario, lo no rastreado, ni lo ya escrito en el historial. Y una excepción declarada apaga su archivo: no distingue un marcador legítimo de una tapadera.${usuario === '' ? ` ADEMÁS, en esta corrida la búsqueda del nombre de usuario quedó APAGADA porque tiene menos de ${MIN_USUARIO} caracteres y produciría coincidencias falsas: acá sólo corrió la comprobación de rutas.` : ''}${usuarioEsPalabra ? ` ADEMÁS, en esta corrida la búsqueda del nombre de usuario quedó APAGADA porque ese nombre aparece en más del ${Math.round(FRACCION_DE_PALABRA * 100)}% de lo versionado: acá es una PALABRA del vocabulario del proyecto y no una identidad, así que buscarla sería ruido. La comprobación de rutas sí corrió. Si ese nombre además fuera una identidad filtrada, este gate no la vería.` : ''}`);
+  write(`LIMITE: detecta rutas con forma de directorio personal y la identidad de LA MÁQUINA QUE LO CORRE. ${conLista ? `También buscó los nombres de ${NOMBRES_PRIVADOS}: uno que no esté en esa lista no lo ve.` : `NO buscó nombres de proyectos ni de clientes: para eso se anotan en ${NOMBRES_PRIVADOS}, que git ignora.`} NO detecta otros nombres propios ni de carpetas personales que no tengan forma de ruta — para este gate son palabras como cualquier otra. Tampoco ve lo binario, lo no rastreado, ni lo ya escrito en el historial. Y una excepción declarada apaga su archivo: no distingue un marcador legítimo de una tapadera.${usuario === '' ? ` ADEMÁS, en esta corrida la búsqueda del nombre de usuario quedó APAGADA porque tiene menos de ${MIN_USUARIO} caracteres y produciría coincidencias falsas: acá sólo corrió la comprobación de rutas.` : ''}${usuarioEsPalabra ? ` ADEMÁS, en esta corrida la búsqueda del nombre de usuario quedó APAGADA porque ese nombre aparece en más del ${Math.round(FRACCION_DE_PALABRA * 100)}% de lo versionado: acá es una PALABRA del vocabulario del proyecto y no una identidad, así que buscarla sería ruido. La comprobación de rutas sí corrió. Si ese nombre además fuera una identidad filtrada, este gate no la vería.` : ''}`);
   return 0;
 }
 

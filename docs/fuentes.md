@@ -17,10 +17,10 @@ o «solo idea (sin licencia)».
 | Manifiestos riesgosos (scripts de instalación, dependencias sin versión fija) | https://github.com/cloudflare/security-audit-skill | MIT | `scripts/verify-security-baseline.mjs` |
 | Más formatos de secreto de proveedores | https://github.com/Hainrixz/cyber-neo | MIT | `scripts/verify-security-baseline.mjs` |
 | Secretos expuestos al cliente por un prefijo público | https://github.com/msitarzewski/agency-agents | MIT | `scripts/verify-security-baseline.mjs` |
-| Lección repetida → regla `R-NNN` con Herida, Texto, Detector y Sabotaje | https://github.com/nahuelangeles/laboratorio | solo idea (sin licencia) | `scripts/leccion.mjs`, `scripts/verify-lessons.mjs`, `contracts/lecciones.schema.json`, `templates/estado/REGLAS.md` |
+| Lección repetida → regla `R-NNN` con Herida, Texto, Detector y Sabotaje | proyecto privado | solo idea (sin licencia) | `scripts/leccion.mjs`, `scripts/verify-lessons.mjs`, `contracts/lecciones.schema.json`, `templates/estado/REGLAS.md` |
 | Catálogo de roles por área (una sesión «senior experta en …» por especialidad) | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json` |
 | Tope de intentos por área con reporte de escalada | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json`, `skills/encargo.md` |
-| Checklist y herramientas (modo y permiso) por área | https://github.com/nahuelangeles/laboratorio | solo idea (sin licencia) | `contracts/sesiones.json`, `skills/encargo.md` |
+| Checklist y herramientas (modo y permiso) por área | proyecto privado | solo idea (sin licencia) | `contracts/sesiones.json`, `skills/encargo.md` |
 | Revisión de sólo lectura con hallazgo, refutación y límites; apertura segura; consulta a OSV | https://github.com/cloudflare/security-audit-skill | MIT | `skills/auditoria-skills.md`, `scripts/auditoria/candidato.mjs`, `scripts/auditoria/dependencias.mjs` |
 | Reglas de firma y YARA, tuberías de shell, flujo de datos y contenedores | https://github.com/cisco-ai-defense/skill-scanner | Apache-2.0 | `contracts/auditoria/core.json`, `contracts/auditoria/promptguard.json`, `contracts/auditoria/yara.json`, `scripts/auditoria/reglas.mjs`, `scripts/auditoria/flujo.mjs`, `scripts/auditoria/contenedores.mjs` |
 | Reglas de manipulación de agentes (ATR 3.5.6) | https://github.com/Agent-Threat-Rule/agent-threat-rules | MIT | `contracts/auditoria/atr.json` |
