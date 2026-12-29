@@ -173,3 +173,8 @@ test('comparar dice la unidad y qué sesión no sirve; cada orden acepta sólo l
   assert.equal(correr('sesiones', '--antes', 'k1').status, 2);
   assert.equal(correr('comparar', '--antes', 'k1', '--despues', 'k2', '--ultimas', '3').status, 2);
 });
+
+test('saltea el cambio de carpeta y el «&» de PowerShell, y no aconseja correr lo que no reconoció', () => {
+  assert.equal(comando('Set-Location C:/x; npm test'), 'npm test');
+  assert.equal(comando('& "C:/x/node.exe" a.mjs'), 'node');
+});

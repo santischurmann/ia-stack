@@ -41,10 +41,10 @@ export function peso(u, modelo) {
 
 /** Programa y subcomando, sin argumentos: un argumento puede traer una clave. */
 export function comando(texto) {
-  let resto = texto.replace(/^\s*cd\s+[^&;\n]+(?:&&|;|\n)/u, '');
+  let resto = texto.replace(/^\s*(?:cd|Set-Location)\s+[^&;\n]+(?:&&|;|\n)/iu, '').replace(/^\s*&\s*/u, '');
   while (ASIGNACION.test(resto)) resto = resto.replace(ASIGNACION, '');
   const palabras = resto.trim().split(/\s+/u);
-  const programa = palabras[0].split(/[\\/]/u).at(-1).replace(/\.(?:exe|cmd)$/iu, '');
+  const programa = palabras[0].replace(/["']/gu, '').split(/[\\/]/u).at(-1).replace(/\.(?:exe|cmd)$/iu, '');
   if (CON_SUBCOMANDO.test(programa)) return /^[a-z][a-z-]*$/iu.test(palabras[1] ?? '') ? `${programa} ${palabras[1]}` : programa;
   return CONOCIDO.test(programa) || LECTURA.test(programa) ? programa : '(comando)';
 }
@@ -119,8 +119,8 @@ function fugas(contextos, proyecto) {
       if (u.largo > RUIDO) sumarA(comandos, comando(u.input?.command ?? ''), u.largo);
     } else if (u.largo > PESADA) s.push([u.largo, `ruidoso (${num(u.largo)} caracteres): ${/^[A-Z][A-Za-z]+$/u.test(u.name) ? u.name : '(herramienta externa)'} → pedí menos por vez`]);
   }
-  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto (salvo que lo haya cambiado un subagente o un comando)`]);
-  for (const [c, t] of comandos) if (t.n >= 2 || t.largo > PESADA) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c} → ${LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
+  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto (salvo que lo haya cambiado un subagente o un comando, o que la conversación se haya compactado)`]);
+  for (const [c, t] of comandos) if (t.n >= 2 || t.largo > PESADA) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c === '(comando)' ? '(varios no reconocidos)' : c} → ${c === '(comando)' ? 'mirá cuáles fueron' : LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
   return [...s.sort((a, b) => b[0] - a[0]).slice(0, AVISOS).map((x) => `  ${x[1]}`), ...(s.length > AVISOS ? [`  … ${s.length - AVISOS} más`] : [])];
 }
 

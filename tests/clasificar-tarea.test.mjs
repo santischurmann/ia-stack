@@ -172,3 +172,9 @@ test('mecánica es sólo leer: después de un enlace vale otra lectura o lo leí
     'git commit --amend', 'git status && git checkout -- .', 'Leer el README; pulir la portada', 'leé el módulo para dejarlo más prolijo', 'leé la guía. Traducila']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['leé src/a.js y src/b.js, y decime qué hacen', 'Buscá los usos, contalos y mostrame la lista', 'leé `a.md` y `b.md`', 'Leer el README para ver los requisitos', 'leé la guía y explicame los pasos']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('una palabra con forma de verbo que no es de lectura, en cualquier lugar, saca a la tarea de mecánica', () => {
+  for (const t of ['renombrar las columnas de usuarios', 'renombrar las tablas viejas', 'renombrar el endpoint /v1/clientes', 'leer src/a.ts\nponer el timeout en 30', 'leer config.json y en la línea 3 poner true', 'ver cómo mejorar la velocidad de carga',
+    'encontrar una forma de acelerar las consultas', 'correr los tests hasta que pasen', 'correr los tests && ./deploy.sh', 'git status;rm -rf dist', 'git log | xargs rm']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['renombrar la función total a sumaTotal', 'leer src/helper.ts y `server.mjs`', 'ver qué hace el server de ayer', 'leé el README para explicarme cómo está armado', 'git log --oneline']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

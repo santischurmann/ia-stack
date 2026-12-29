@@ -238,3 +238,15 @@ test('el nombre de un error no es una clave, y una clave por defecto en el códi
 });
 
 test('un comando que no imprime nada lo dice', () => enCarpeta((d) => assert.equal(correr(d, '--', process.execPath, '-e', '0').stdout, 'salida 0 · sin salida\n')));
+
+test('una prueba que pasa no es un error aunque su nombre lo diga', () => {
+  const verdes = Array.from({ length: 80 }, (_, i) => `✔ devuelve error si falta el archivo ${i}\nok ${i} - throws Error on empty input`);
+  const r = resumir([...verdes, '✖ suma mal', '  Error: 1 !== 2', ...relleno(20)].join('\n'));
+  assert.match(r.texto, /✖ suma mal\n {2}Error: 1 !== 2/u);
+  assert.doesNotMatch(r.texto, /falta el archivo|throws/u);
+  assert.equal(r.recortado, false);
+});
+
+test('hablar de tokens o leer una variable no es una clave', () => {
+  for (const t of ['Ahorro de tokens: evitar releer', 'apiKey: env.OPENAI_API_KEY,', 'password: credentials.password,']) assert.equal(tapar(t), t);
+});

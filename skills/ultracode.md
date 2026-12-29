@@ -36,11 +36,11 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    `--falla <id>:<nivel que falló>:<ese archivo>`; sube un nivel, en rama nueva. Un
    merge que choca no es culpa del modelo: se trata como `sin_respuesta`. Anotá la escalada (`SKILL.md` § Modelos) y
    commiteala antes de replanificar.
-   `sin_respuesta` no es una falla: si dejó algo útil sin commitear, commitealo en su worktree; después apartá la rama sin borrarla,
+   `sin_respuesta` no es una falla: si dejó algo útil sin commitear, commitealo en su worktree; después apartá la rama sin borrarla (si no llegó a crearla, nada que apartar),
    `git branch -m enjambre/<ola>-<id> guardado/<ola>-<id>`, y repetila con la misma `--falla` con la que se lanzó, si tenía. Si le pasa dos veces a
    la misma tarea, o si falló el nivel fuerte, decide la persona.
 7. Una sola replanificación por ola, después de mirar el cupo (§ Topes): el comando de `siguiente` (si no hay, el del paso 1) más un `--falla` por
-   tarea caída. Es una ola nueva y sigue estos mismos pasos. Cuando el reemplazo quedó integrado, quitá el worktree viejo; las ramas viejas se borran sólo con el sí de la persona.
+   tarea que falló; las cortadas y los choques repiten el que ya llevaban, si tenían. Es una ola nueva y sigue estos mismos pasos. Cuando el reemplazo quedó integrado, quitá el worktree viejo; las ramas viejas se borran sólo con el sí de la persona.
 
 «Hecho» es lo que dice el agente; lo prueban los comandos del paso 4.
 

@@ -343,3 +343,16 @@ test('revisar: un archivo que pasó a ser carpeta no mete lo privado de adentro'
   assert.match(motivo(r, 'config'), /pasó de archivo a carpeta/u);
   assert.doesNotMatch(readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /zzPrivado/u);
 }));
+
+test('chocar con una tarea en curso no promete otra ola; revisar explica qué hacer con lo que nadie miró y el control tiene el diff', () => proyecto([
+  tarea('B', { files_to_modify: ['src/comun.js'] }), tarea('A', { status: 'in_progress', files_to_modify: ['src/comun.js'] }), tarea('C'),
+], (p) => {
+  const c = p.plan('construir', ...PROBAR);
+  assert.match(motivo(c, 'B'), /archivos con A.*cerrala primero/u);
+  assert.equal(c.siguiente, null);
+  const base = p.git('rev-parse', 'HEAD');
+  p.poner('z.js', 'const z = 1;\n'); p.git('add', '-A'); p.git('commit', '-qm', 'z');
+  const r = p.plan('revisar', '--base', base);
+  assert.ok(r.ayuda.some((a) => /sin_revisar/u.test(a)));
+  assert.match(readFileSync(join(r.workflow.args.carpeta, 'control.md'), 'utf8'), /lote-<n>\.diff/u);
+}));

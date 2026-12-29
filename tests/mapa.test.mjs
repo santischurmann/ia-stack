@@ -329,3 +329,23 @@ test('si hay dos archivos con la misma ruta relativa, dice cuál abrió', () => 
   assert.match(r.stderr, /hay otro.*raíz/u);
   assert.equal(correr('esquema', 'LEEME.md').stderr, '');
 });
+
+test('simbolo dice en qué otros archivos se usa lo que no entró', () => {
+  for (const [i, n] of [['a', 9], ['b', 3], ...Array.from({ length: 11 }, (_, k) => [`c${k}`, 1])]) poner(`usos/${i}.js`, 'usarMucho();\n'.repeat(n));
+  assert.match(correr('simbolo', 'usarMucho').stdout, /… 15 más: usos\/b\.js \(3\), [\s\S]*y 3 archivos más/u);
+});
+
+test('simbolo con pocos archivos los nombra todos', () => {
+  poner('usos/solo.js', 'usarPoco();\n'.repeat(9));
+  assert.match(correr('simbolo', 'usarPoco').stdout, /… 1 más: usos\/solo\.js \(1\)\n/u);
+});
+
+test('donde encuentra por nombre también lo que no se puede leer', () => {
+  poner('img/logotipo.avif', Buffer.from([0, 1, 2]));
+  assert.match(correr('donde', 'logotipo').stdout, /img\/logotipo\.avif/u);
+});
+
+test('Word: un cuadro de texto adentro de un párrafo no se come el resto', () => {
+  poner('cuadro.docx', zip({ 'word/document.xml': '<w:body><w:p><w:r><w:txbxContent><w:p><w:t>cuadro</w:t></w:p></w:txbxContent></w:r><mc:Fallback><w:p><w:t>cuadro</w:t></w:p></mc:Fallback><w:r><w:t>texto del párrafo</w:t></w:r></w:p></w:body>' }));
+  assert.equal(correr('leer', 'cuadro.docx', '1-9').stdout, '1 texto del párrafo\n2 cuadro\n(termina ahí: tiene 2 párrafos)\n');
+});

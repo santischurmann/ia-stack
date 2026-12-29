@@ -3,10 +3,10 @@
 // POR QUE EXISTE. El contrato dice qué modelo hay en cada nivel, pero cada sesión elegía a ojo en
 // cuál arrancar. Esto clasifica el texto de la tarea en mecánica (barato), patrón conocido (medio)
 // o alto requisito (fuerte), con el piso por riesgo de contracts/model-routing.json. Exporta además
-// dos funciones para otros scripts: si un esfuerzo está permitido y si el gasto va al ritmo.
+// tres funciones para otros scripts: a qué nivel subir tras una falla, si un esfuerzo está permitido y si el gasto va al ritmo.
 //
 // LIMITE HONESTO. Son palabras clave, no un modelo: una tarea de riesgo descrita sin ninguna de las
-// palabras del piso puede salir como patrón conocido, nunca como mecánica salvo que sólo hable de leer. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
+// palabras del piso puede salir como patrón conocido, o como mecánica si sólo habla de leer, correr pruebas u otra cosa de la lista MECANICO. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
 // ante duda el orquestador decide hacia arriba. `antes` es el script que conviene probar sin IA, o null. Uso: node scripts/clasificar-tarea.mjs "<tarea>"
 
 import { readFileSync } from 'node:fs';
@@ -19,15 +19,20 @@ const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.jso
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
 // Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas del contrato.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
-const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columna|tabla)(?!\p{L})/iu;
+const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
-const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
+const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
 const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
 // Lista cerrada: después de un enlace (y, una coma, `&&`…) sólo puede venir otra lectura o algo que se lee. Lo que no se reconoce no es mecánica.
-const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,;.:]\s+|\s*(?:&&|\|)\s*)(?!`
+const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,.:]\s+)(?!`
   + String.raw`(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|dime|ver|inform|report|explic|coment)(?:[aeiáéí]r?)?(?:me|nos)?(?:l[oae]s?)?(?!\p{L})`
   + String.raw`|(?:y|e|o|luego|después|para|el|la|los|las|un|una|unos|unas|su|sus|de|del|en|con|sin|qué|que|cuál|cuáles|cuántos|cuántas|cómo|dónde|quién)(?!\p{L})`
   + String.raw`|["'«\x60]|[^\s]*[\d/\\]|[^\s]+\.\w)\S`, 'iu');
+// Encadenar comandos o renglones, o insistir hasta que algo pase, nunca es una sola lectura.
+const ENCADENA = /[;\n]|&&|\||hasta que/iu;
+// Infinitivo o imperativo con tilde, en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
+const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|usan?) \S+|`[^`]*`|\S*[/\\]\S*|\S+\.\w+/gu;
+const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?(?!\p{L})|(?:qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?(?!\p{L})/iu;
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})bugs?(?!\p{L})/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
@@ -40,7 +45,7 @@ export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
   if (porRiesgo || ALTO.test(texto)) clase = 'alto_requisito';
-  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto) && !OTRA_COSA.test(texto)) clase = 'mecanica';
+  else if (MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA].every((re) => !re.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '))) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];
   const antes = ANTES.find(([re]) => re.test(texto))?.[1] ?? null;

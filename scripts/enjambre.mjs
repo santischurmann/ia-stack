@@ -107,7 +107,10 @@ function elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug,
   if (fallas.has(t.id) && nivelDe(t, fallas.get(t.id)) === null) return 'falló el nivel fuerte: preguntale a la persona';
   const mismo = elegidas.find((e) => e.t.id.toLowerCase() === t.id.toLowerCase());
   if (mismo) return `tiene el mismo nombre que ${mismo.t.id} salvo mayúsculas, y en Windows se pisan: próxima ola`;
-  const choca = [...elegidas, ...ocupados.filter((e) => e.t.id !== t.id)].find((e) => [...planned].some((p) => e.planned.has(p)));
+  const comparte = (e) => e.t.id !== t.id && [...planned].some((p) => e.planned.has(p));
+  const ocupado = ocupados.find(comparte);
+  if (ocupado) return `comparte archivos con ${ocupado.t.id}, que está en curso o sin integrar: cerrala primero`;
+  const choca = elegidas.find(comparte);
   if (choca) return `comparte archivos con ${choca.t.id}: próxima ola`;
   const comun = [...planned].some((p) => COMPARTIDOS.test(p)) && elegidas.find((e) => [...e.planned].some((p) => COMPARTIDOS.test(p)));
   if (comun) return `también toca dependencias o migraciones, como ${comun.t.id}: próxima ola`;
@@ -228,11 +231,11 @@ function revisar(o) {
       `VERIFICAR: cada hallazgo tiene ruta:línea y un caso concreto. Hasta ${TOPES.hallazgos}, los más graves primero; si hay más, decilo en no_revisado.`, `NIVEL: ${nivel}`, 'REPORTE: estado, hallazgos (severidad, donde, que) y no_revisado', ''].join('\n'));
     return { id: `L${n}`, modelo: niveles[nivel].modelo };
   });
-  writeFileSync(join(carpeta, 'control.md'), 'Vas a recibir hallazgos de otra persona. Abrí el código que cita cada uno e intentá probar que es falso.\nconfirmado: viste que falla. rechazado: viste que no. dudoso: no alcanza lo que hay. No agregues hallazgos nuevos.\n');
+  writeFileSync(join(carpeta, 'control.md'), 'Vas a recibir hallazgos de otra persona. Abrí el código que cita cada uno e intentá probar que es falso.\nconfirmado: viste que falla. rechazado: viste que no. dudoso: no alcanza lo que hay. No agregues hallazgos nuevos.\nEl diff del punto L<n>#k está en lote-<n>.diff, en esta misma carpeta: miralo si habla de algo borrado o cambiado.\n');
   const resto = lotes.slice(desde - 1 + tanda.length);
   for (const [k, l] of resto.entries()) afuera.push({ id: `L${desde + tanda.length + k}`, motivo: `próxima tanda: ${[...l.rutas].join(', ')}` });
   return { decision: 'enjambre', motivo: `${rutas.length} archivo(s) cambiados, ${lotes.length} lote(s)`, base, agentes_max: items.length + TOPES.control_por_ola, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'revisar', carpeta, items } },
-    integrar: [], al_final: [], ayuda: cortados.filter((r) => tanda.some((l) => l.rutas.has(r))).map((r) => `${r} se revisa, pero tiene líneas muy largas que van cortadas`), afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
+    integrar: [], al_final: [], ayuda: ['lo que vuelva en sin_revisar sigue sin mirar: relanzá una vez el mismo Workflow dejando en args.items sólo esos', ...cortados.filter((r) => tanda.some((l) => l.rutas.has(r))).map((r) => `${r} se revisa, pero tiene líneas muy largas que van cortadas`)], afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
 }
 
 function leerOpciones([orden, ...resto]) {

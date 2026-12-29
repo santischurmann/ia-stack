@@ -37,10 +37,10 @@ const CLAVES = [
 // Clave con nombre: `clave = valor`, con tipo en el medio, `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
 const CON_NOMBRE = /((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|passphrase|_pass(?![a-z])|\bpwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|private[_-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
-const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$))/u;
+const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$))/u;
 const taparConNombre = (t) => t.replace(CON_NOMBRE, (todo, antes, cola, comilla, dentro, suelto, pos) => {
   const valor = dentro ?? suelto;
-  if (valor.length < 6 || /(?:Error|Exception)$/u.test(cola) || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
+  if (valor.length < 6 || /(?:Error|Exception)$/u.test(cola) || (/tokens\W*$/iu.test(antes) && /^[\p{L}.,;]+$/u.test(valor)) || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
   return `${antes}${comilla ?? ''}${T}`;
 });
 const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|exceptions?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
@@ -48,7 +48,8 @@ const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|n
 const TIPO = /(?<![\w/\\-])(?:\w*(?:Error|Exception)|[A-Z\d_]+_(?:ERROR|EXCEPTION))\b(?![./\\-]\w)/u;
 const COMPILADOR = /^\S+\.\w+:\d+(?::\d+)?: (?!warning|note|aviso)\S/iu;
 const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
-const esError = (l, fallo) => { const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
+const PASA = /^\s*(?:[✔✓√]\s|ok \d+\b|PASS\b|--- PASS)/u;
+const esError = (l, fallo) => { if (PASA.test(l)) return false; const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
 const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 

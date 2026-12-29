@@ -94,10 +94,18 @@ function recorte(l, buscados) {
   return `${desde > 0 ? '…' : ''}${t.slice(desde, desde + ANCHO)}${desde + ANCHO < t.length ? '…' : ''}`;
 }
 
-function mostrar(lista, buscados) {
+/** Los archivos de lo que no entró, con cuántas veces. */
+function restantes(lista) {
+  const m = new Map();
+  for (const { ruta } of lista) m.set(ruta, (m.get(ruta) ?? 0) + 1);
+  const s = [...m].sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} (${n})`);
+  return `${s.slice(0, 10).join(', ')}${s.length > 10 ? ` y ${plural(s.length - 10, 'archivo')} más` : ''}`;
+}
+
+function mostrar(lista, buscados, porArchivo = false) {
   if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${sinLeer()}.`;
   const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${recorte(x.l, buscados)}`);
-  if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: afiná la búsqueda`);
+  if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: ${porArchivo ? restantes(lista.slice(MAXIMO)) : 'afiná la búsqueda'}`);
   return s.join('\n');
 }
 
@@ -108,7 +116,7 @@ function simbolo([nombre]) {
   const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${MODIFICADO}${n}(?:<[^>]*>)?\\s*\\(|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw|if|for|while|switch|match|case|go|defer)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}(?:<[^>]*>)?\\s*\\([^()]*\\)\\s*(?::[^{]+|throws\\s[^{]+)?\\{`, 'u');
   const defineSql = new RegExp(`${SQL}${n}${borde}`, 'iu');
   const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) || defineSql.test(x.l) ? 'define' : 'usa' }));
-  const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre]);
+  const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre], true);
   return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: puede ser una de las de arriba, o estar en lo que no abrí: ${sinLeer()}` : s;
 }
 
@@ -116,7 +124,7 @@ function donde(args) {
   const terminos = args.flatMap((a) => a.split(/\s+/u)).filter(Boolean);
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
-  const mejor = new Map(archivos().filter((a) => a.motivo && a.motivo !== ENORME && cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: `no se lee: ${a.motivo}`, puntos: cuantos(a.ruta) * 4 }]));
+  const mejor = new Map(archivos().filter((a) => cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: a.motivo && a.motivo !== ENORME ? `no se lee: ${a.motivo}` : 'coincide el nombre', puntos: cuantos(a.ruta) * 4 }]));
   for (const x of lineas()) {
     const enLinea = cuantos(x.l);
     const enRuta = cuantos(x.ruta);
@@ -147,11 +155,21 @@ function zonas() {
 
 const texto = (xml) => xml.replace(/<w:(delText|instrText)\b[^>]*>[\s\S]*?<\/w:\1>/gu, '').replace(/<w:(?:tab|br|cr)\b[^>]*>|<a:br\b[^>]*>/gu, ' ').replace(/<[^>]+>/gu, '').trim().replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
 
+/** El XML de cada párrafo de Word. Un cuadro de texto trae párrafos adentro de otro, y Fallback lo repite. */
+function parrafos(xml) {
+  const [todos, abiertos] = [[], []];
+  for (const t of xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/gu, '').replace(/<w:p(?: [^>]*)?\/>/gu, '<w:p></w:p>').split(/(<w:p(?: [^>]*)?>|<\/w:p>)/u)) {
+    if (/^<w:p[ >]/u.test(t)) { const p = { x: '' }; todos.push(p); abiertos.push(p); } else if (t === '</w:p>') abiertos.pop();
+    else if (abiertos.length > 0) abiertos.at(-1).x += t;
+  }
+  return todos.map((p) => p.x);
+}
+
 function office(ruta, tipo) {
   let m;
   try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
   if (tipo === 'docx' && m.get('word/document.xml')) {
-    return { unidad: 'párrafo', partes: (m.get('word/document.xml').replace(/<w:p(?: [^>]*)?\/>/gu, '<w:p></w:p>').match(/<w:p[ >][\s\S]*?<\/w:p>/gu) ?? []).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
+    return { unidad: 'párrafo', partes: parrafos(m.get('word/document.xml')).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
   }
   if (tipo === 'pptx') {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);

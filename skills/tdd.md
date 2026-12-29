@@ -41,7 +41,7 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
 - Runners con adaptador: Node (`node --test`), Vitest y pytest. Los dos últimos dan una garantía
   menor que el nativo y así está declarado. Con otro runner, frená y proponé uno de estos o sumar el adaptador; el gate no se saltea.
 - El hook `scripts/pretooluse-red.mjs` bloquea escribir código de producción sin un rojo
-  registrado para la tarea. Se emite con `node scripts/pretooluse-red.mjs emit --feature <slug>
+  registrado para la tarea. Está puesto si figura en `.claude/settings.json` o `settings.local.json`; ante la duda, corré `emit`. Se emite con `node scripts/pretooluse-red.mjs emit --feature <slug>
   --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`; `<slug>` es el Feature slug de `.ia-stack/ESTADO.md`.
 
 ## Reglas
