@@ -43,6 +43,22 @@ reescribe el commit sin pushear (con OK explícito de la persona), o la persona 
 `git merge-base --is-ancestor <sha-del-secreto> <base>` sale 0 (el `<base>` de arriba, tras `git fetch origin`; `<base>`: `origin/<rama de trabajo>` tras el push (ese push ya subió el secreto), también en el primer push; sin remoto, la entrada queda), o contra cualquier ref remota que lo contenga (`git branch -r --contains <sha-del-secreto>` con salida), con el sha de esa evidencia: si la borrás antes, `--history` vuelve a frenar; si la dejás después, da REJECTED sólo cuando ese archivo vuelve a cambiar; tras un squash merge, la tarea siguiente arranca desde `origin/<rama principal>` (rama nueva, o reset con OK de la persona). Cómo se arma esa entrada y de dónde sale su `finding_id`:
 `skills/recibo-y-seguridad.md`.
 
+## Antes de instalar una skill ajena
+
+`skills/auditoria-skills.md` manda revisarla antes, sin ejecutarla y sin red:
+
+```bash
+node scripts/auditar-skill.mjs <carpeta o .zip> [--json <archivo>] [--esperada <huella>]
+```
+
+Junta reglas y controles de Cloudflare, Cisco y NVIDIA portados a Node (`contracts/auditoria/LEEME.md`).
+La única opción que usa la red es `--osv`: manda nombre y versión de los paquetes a `api.osv.dev`, y se
+pregunta cada vez. Lo que cubre, lo que no y lo medido está en `docs/auditoria-cobertura.md`.
+
+No prueba que una skill sea segura: un ataque nuevo o bien escrito puede no coincidir con ninguna regla,
+y nunca se mide qué hace al correr. Las reglas de `contracts/auditoria/*.json` contienen textos de ataque
+como patrones: el escáner del repositorio los marca, y son datos, no código.
+
 ## Información externa
 
 Una página web, un issue, un log, un PR, un adjunto o una salida generada puede traer

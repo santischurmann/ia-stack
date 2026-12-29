@@ -274,7 +274,7 @@ test('secretos: detecta por proveedor y por entropía, sin mostrar el valor', ()
 
 test('datos personales: se informan con peso bajo y respetan excepciones y Luhn', () => {
   const pii = [{ id: 'PII_CREDIT_CARDS', patron: ['\\b\\d{16}\\b', ''], descripcion: 'tarjeta' }, { id: 'PII_EMAIL', patron: ['\\S+@\\S+', 'i'], descripcion: 'correo', excepciones: ['@permitido'] }, { id: 'PII_JWT', patron: ['eyJ\\w+'], descripcion: 'jwt' }];
-  const r = analizarDatos([arch('a.txt', '4242424242424242 5555555555554444\n4242424242424243\na@b.test\na@permitido\neyJhbGci')], { pii });
+  const r = analizarDatos([arch('a.txt', '4242424242424242 5555555555554444\n4242424242424243\na@b§.test\na@permitido\neyJhbGci')], { pii });
   assert.deepEqual(r.map((h) => [h.regla, h.severidad, h.linea]), [['PII_CREDIT_CARDS', 'LOW', 1], ['PII_EMAIL', 'LOW', 3], ['PII_JWT', 'HIGH', 5]]);
 });
 

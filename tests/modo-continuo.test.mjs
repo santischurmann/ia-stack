@@ -47,7 +47,7 @@ function repo() {
   const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   git('init', '-q', '-b', 'main');
   git('config', 'user.name', 'prueba');
-  git('config', 'user.email', 'prueba@example.invalid');
+  git('config', 'user.email', 'prueba@example.com');
   git('config', 'core.autocrlf', 'false');
   writeFileSync(join(dir, 'base.txt'), 'x\n');
   git('add', '.');

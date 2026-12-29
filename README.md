@@ -1,6 +1,6 @@
 # IA Stack
 
-Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.5.2**. <!-- respaldo: SKILL.md "3.5.2"; SKILL.md "gastando lo mínimo" -->
+Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.6.0**. <!-- respaldo: SKILL.md "3.6.0"; SKILL.md "gastando lo mínimo" -->
 
 ## Para quién es
 
@@ -8,7 +8,7 @@ Es para quien construye software con un agente de IA, sola o en equipo, aunque n
 Las palabras técnicas están explicadas en el Glosario, más abajo en esta página. <!-- sin-respaldo: describe al público y remite a una sección de esta misma página -->
 
 No hace falta saber programar para usarlo: el método te hace una tanda de preguntas por fase, con
-opciones y la recomendada primero, y vos aprobás escribiendo una frase en el chat. <!-- respaldo: SKILL.md "con opciones y la recomendada primero" -->
+opciones y la recomendada primero, y vos aprobás escribiendo una frase en el chat. <!-- respaldo: skills/modo-continuo.md "la recomendada primero" -->
 
 Saber leer código sirve para una sola cosa: revisar antes de publicar. Normalmente otra sesión de IA
 revisa el código; si no hay otra disponible, Claude abre una sesión nueva de nivel fuerte (el
@@ -261,6 +261,30 @@ Cada registro lleva un sello encadenado al anterior: editar una línea rompe la 
 
 Límite: el sello no detecta borrar las últimas filas ni reescribir todo el archivo. <!-- sin-respaldo: el límite está escrito en un comentario de aprobar.mjs y el verificador no acepta comentarios como respaldo -->
 
+Si Claude te muestra las opciones para tocar, elegir la primera también aprueba: la registra con la frase
+exacta. La orden de producción no: ésa siempre se escribe en el chat. <!-- respaldo: skills/modo-continuo.md "se escribe en el chat" -->
+
+## Sigue solo hasta terminar
+
+Con `/ia-stack` y tu pedido alcanza: el trabajo avanza de fase en fase sin preguntar «¿sigo?». Frena
+por una decisión tuya, por el cupo o para pasar a una sesión nueva. <!-- respaldo: SKILL.md "sin preguntar «¿sigo?»"; skills/modo-continuo.md "de fase en fase" -->
+
+Al cerrar cada fase hace un commit local con los archivos de esa fase; publicar sigue siendo una sola vez, al final. <!-- respaldo: SKILL.md "commit local" -->
+
+Las preguntas vienen siempre con opciones y la recomendada primero. Cerrar el selector sin elegir no es aprobación. <!-- respaldo: skills/modo-continuo.md "la recomendada primero"; skills/modo-continuo.md "no es aprobación" -->
+
+## Antes de instalar una skill ajena
+
+Si pedís instalar una skill de otra persona, IA Stack primero la revisa, en sólo lectura y sin ejecutar nada: te muestra
+los hallazgos y los límites, y vos decidís. No hace falta otro comando ni otra skill. <!-- respaldo: SKILL.md "sólo lectura"; skills/auditoria-skills.md "otra skill" -->
+
+Las reglas vienen de proyectos abiertos de Cloudflare, Cisco y NVIDIA, copiadas adentro con sus licencias. <!-- respaldo: contracts/auditoria/LEEME.md "NVIDIA"; contracts/auditoria/LEEME.md "licencias" -->
+
+Nunca dice «es segura»: dice qué encontró y qué no pudo ver. No mide si la skill mejora el resultado, porque para eso
+habría que ejecutarla. <!-- respaldo: tests/auditar-skill.test.mjs "es segura" -->
+
+Consultar vulnerabilidades conocidas manda nombres y versiones de paquetes a OSV, un servicio público: te lo pregunta cada vez. <!-- respaldo: skills/auditoria-skills.md "nombres y versiones" -->
+
 ## Los gates
 
 Un gate es un script que frena si algo no se cumple. <!-- respaldo: contracts/gates.json "Un gate es un script que frena si algo no se cumple" -->
@@ -451,8 +475,9 @@ especializada (ver [`SECURITY.md`](SECURITY.md)). <!-- respaldo: skills/recibo-y
 ```text
 SKILL.md      el núcleo: se lee siempre
 phases/       las fases, una por archivo
-skills/       apoyos: brainstorm-egm, encargo, modo-breve,
-              recibo-y-seguridad, stack, tdd
+skills/       apoyos: auditoria-skills, brainstorm-egm, encargo,
+              modo-breve, modo-continuo, recibo-y-seguridad,
+              stack, tdd
 contracts/    ruteo de modelos, gates, planes, matriz de stack,
               entre otros
 templates/    pedido, caio, research, marca, spec, plan y estado,
