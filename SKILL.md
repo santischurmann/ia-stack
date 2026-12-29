@@ -1,6 +1,6 @@
 ---
 name: ia-stack
-description: "Método de trabajo para construir software con un agente LLM gastando lo mínimo. Primero pregunta qué querés crear, diagnostica qué conviene programar, investiga, define marca y spec, y muestra un preview navegable; recién con tu aprobación construye con tests. Usa el modelo más barato que resuelva, cuida el cupo de tu plan (frena al 85 % si el host informa el cupo) y retoma desde ESTADO.md. Usalo al empezar o retomar un proyecto, al pedir una funcionalidad o un arreglo, o antes de publicar."
+description: "Método de trabajo para construir software con un agente LLM gastando lo mínimo. Primero pregunta qué querés crear, diagnostica qué conviene programar, investiga, define marca y spec, y muestra un preview navegable; recién con tu aprobación construye con tests. Usa el modelo más barato que resuelva, cuida el cupo de tu plan (frena al 85 % si el host informa el cupo) y retoma desde ESTADO.md. Usalo al empezar o retomar un proyecto, al pedir una funcionalidad o un arreglo, antes de instalar una skill, o antes de publicar."
 ---
 
 # IA Stack
@@ -112,7 +112,7 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 - **Publicar una vez.** Commits locales, los que hagan falta. Push, merge o tag: uno, al terminar, con
   todo verde, más uno de corrección si falla el CI (fase 8). Suites en local; nunca CI «para probar».
 - **Producción sólo con orden explícita** de la persona, atada al sha, usada una vez.
-- **Respaldo verificado antes de borrar.** Nada se frena ni se mide por recursos de la máquina.
+- **Skill ajena:** antes de instalarla, `skills/auditoria-skills.md` (sólo lectura; hallazgos, límites y la persona decide). **Respaldo verificado antes de borrar.** Nada se frena ni se mide por recursos de la máquina.
 
 ## Automejora
 Cada escalada y cada retrabajo queda en `LECCIONES.md`; la fase 0 muestra las repetidas y la persona

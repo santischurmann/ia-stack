@@ -4,7 +4,8 @@ F3 es la etapa del plan de mejoras de IA Stack: seguridad base, dependencias, le
 
 Ideas que IA Stack tomó de repositorios públicos, con su licencia y el archivo donde quedaron. De
 cada fuente se tomó la idea; el texto y el código son propios. Un repositorio sin licencia sólo
-aporta la idea.
+aporta la idea. Excepción: las reglas de `contracts/auditoria/` están copiadas y convertidas, con sus
+avisos en `contracts/auditoria/licencias/` y el detalle en `contracts/auditoria/LEEME.md`.
 `tests/fuentes.test.mjs` comprueba que cada archivo exista y que cada licencia sea MIT, Apache-2.0
 o «solo idea (sin licencia)».
 
@@ -20,3 +21,7 @@ o «solo idea (sin licencia)».
 | Catálogo de roles por área (una sesión «senior experta en …» por especialidad) | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json` |
 | Tope de intentos por área con reporte de escalada | https://github.com/msitarzewski/agency-agents | MIT | `contracts/sesiones.json`, `skills/encargo.md` |
 | Checklist y herramientas (modo y permiso) por área | https://github.com/nahuelangeles/laboratorio | solo idea (sin licencia) | `contracts/sesiones.json`, `skills/encargo.md` |
+| Revisión de sólo lectura con hallazgo, refutación y límites; apertura segura; consulta a OSV | https://github.com/cloudflare/security-audit-skill | MIT | `skills/auditoria-skills.md`, `scripts/auditoria/candidato.mjs`, `scripts/auditoria/dependencias.mjs` |
+| Reglas de firma y YARA, tuberías de shell, flujo de datos y contenedores | https://github.com/cisco-ai-defense/skill-scanner | Apache-2.0 | `contracts/auditoria/core.json`, `contracts/auditoria/promptguard.json`, `contracts/auditoria/yara.json`, `scripts/auditoria/reglas.mjs`, `scripts/auditoria/flujo.mjs`, `scripts/auditoria/contenedores.mjs` |
+| Reglas de manipulación de agentes (ATR 3.5.6) | https://github.com/Agent-Threat-Rule/agent-threat-rules | MIT | `contracts/auditoria/atr.json` |
+| Datos personales, licencias, compatibilidad por programa, texto oculto, MCP y calidad | https://github.com/NVIDIA/SkillEvaluator | Apache-2.0 | `contracts/auditoria/nvidia.json`, `scripts/auditoria/manifiesto.mjs`, `scripts/auditoria/datos.mjs`, `scripts/auditoria/calidad.mjs`, `scripts/auditoria/unicode.mjs` |
