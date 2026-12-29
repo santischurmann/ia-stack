@@ -2,7 +2,7 @@
 // enjambre.mjs — arma, sin IA, la próxima ola de agentes para ultracode: qué va en paralelo, con qué modelo y qué queda afuera.
 //
 // Usage: node scripts/enjambre.mjs construir --probar "<suite>" [--preparar "<npm ci>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]...
-//        node scripts/enjambre.mjs revisar --base <ref> [--desde <lote>]
+//        node scripts/enjambre.mjs revisar --base <ref|todo> [--desde <lote>]     («todo» revisa el repo entero)
 //
 // POR QUE EXISTE. Lanzar agentes a ojo es la forma más rápida de quemar cupo: cada uno paga su arranque, y uno de más o con el
 // modelo de la sesión cuesta como varios bien puestos. Escribe un encargo corto por tarea en `.ia-stack/enjambre/<al azar>/` (git no la
@@ -37,7 +37,7 @@ const REPORTE = 'estado (hecho, parcial o bloqueado), resumen, evidencia (comand
 const falla = (texto) => Object.assign(new Error(texto), { esperada: true });
 
 function git(raiz, ...args) {
-  const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: raiz, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: raiz, input: '', encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0) throw falla(`git ${args[0]}: ${r.stderr.trim()}`);
   return r.stdout.trimEnd();
 }
@@ -172,7 +172,7 @@ function partir(diff, tope) {
 
 function revisar(o) {
   const raiz = preparar('ia-revisor');
-  const base = git(raiz, 'merge-base', o.base, 'HEAD');
+  const base = o.base === 'todo' ? git(raiz, 'hash-object', '-t', 'tree', '--stdin') : git(raiz, 'merge-base', o.base, 'HEAD');
   const rutas = git(raiz, 'diff', '--no-renames', '--name-only', '-z', base, 'HEAD').split('\0').filter(Boolean);
   const diffs = git(raiz, 'diff', '--no-renames', '--no-ext-diff', '--no-color', base, 'HEAD').split(/^(?=diff --git )/mu);
   const [afuera, lotes] = [[], []];
@@ -201,7 +201,7 @@ function revisar(o) {
   const resto = lotes.slice(desde - 1 + tanda.length);
   for (const [k, l] of resto.entries()) afuera.push({ id: `L${desde + tanda.length + k}`, motivo: `próxima tanda: ${[...l.rutas].join(', ')}` });
   return { decision: 'enjambre', motivo: `${rutas.length} archivo(s) cambiados, ${lotes.length} lote(s)`, base, agentes_max: items.length + TOPES.control_por_ola, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'revisar', carpeta, items } },
-    integrar: [], al_final: [], afuera, siguiente: resto.length > 0 ? `node "${AQUI}/enjambre.mjs" revisar --base ${base} --desde ${desde + tanda.length}` : null };
+    integrar: [], al_final: [], afuera, siguiente: resto.length > 0 ? `node "${AQUI}/enjambre.mjs" revisar --base ${o.base === 'todo' ? 'todo' : base} --desde ${desde + tanda.length}` : null };
 }
 
 function leerOpciones([orden, ...resto]) {
@@ -218,7 +218,7 @@ function leerOpciones([orden, ...resto]) {
 
 export function main(argv) {
   const pedido = leerOpciones(argv);
-  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]... | revisar --base <ref> [--desde <lote>]'); return 2; }
+  if (!pedido) { console.error('uso: enjambre.mjs construir --probar "<suite>" [--preparar "<cmd>"] [--max 1-4] [--falla <id>:<nivel>:<archivo>]... | revisar --base <ref|todo> [--desde <lote>]'); return 2; }
   try { imprimir(pedido[0](pedido[1])); return 0; } catch (e) { console.error(`FRENADO: ${e.message}`); return 1; }
 }
 

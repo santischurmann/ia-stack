@@ -12,7 +12,7 @@ siempre; de las fases, **sólo la que está en curso**. En un proyecto instalado
 `templates/`, `contracts/` y `phases/` cuelgan de `.ia-stack/runtime/`: `node scripts/<script>.mjs` se corre como `node .ia-stack/runtime/scripts/<script>.mjs` desde la raíz del proyecto.
 
 ## Principios
-1. **Menos IA.** Primero un script. Si no alcanza, el modelo más barato que resuelva.
+1. **Menos IA y menos lectura.** Primero un script (`mapa.mjs` para buscar, `salida-corta.mjs` para correr: `skills/ahorro.md`). Si no alcanza, el modelo más barato que resuelva.
 2. **Preguntar antes que suponer.** Una tanda de preguntas por fase, siempre con opciones (`AskUserQuestion`) y la recomendada primero.
 3. **El cupo de la persona manda.** Se lee al arrancar y el trabajo se acomoda a lo que queda.
 4. **El contexto no se pierde.** Una sesión nueva retoma leyendo `.ia-stack/ESTADO.md`.
@@ -92,7 +92,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
   cambiar de etapa: estado guardado, sesión nueva; pasado el tope no se sigue. **Respaldo** si la sesión
   siguió igual: handoff en `.ia-stack/handoffs/ULTIMO.md` a los 180K y ventana de 300K, que llena compacta.
 - **Subsesión:** nace con un grupo de tareas, reporta en modo breve y se archiva. **Encargo**
-  a un subagente: hasta 4.000 tokens y 3 archivos (`skills/encargo.md`).
+  a un subagente: hasta 4.000 tokens y 3 archivos (`skills/encargo.md`). Con ultracode, workflows o varios a la vez: `skills/ultracode.md`.
 - **Huérfana:** su tarea está hecha o ya no está en la cola. Se archiva, nunca se borra; lo pendiente vuelve a
   la cola. Las «en pausa» no se tocan.
 - El orquestador no lee código: delega y recibe la conclusión. Entre agentes, modo breve

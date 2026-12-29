@@ -12,7 +12,8 @@ contexto. Entre agentes se escribe corto. Hay un solo nivel.
 - Sin saludos, sin relleno, sin repetir el encargo.
 - Fragmentos sí. Primero el resultado, después el porqué si no es obvio.
 - Nombres técnicos exactos, rutas con `archivo:línea`, errores citados tal cual.
-- Patrón: `[cosa] [qué pasó] [por qué]. [próximo paso].`
+- Patrón: `[cosa] [qué pasó] [por qué]. [próximo paso].` Una idea por frase.
+- Acortar nunca saca un «no», un «nunca», un «sólo», un número ni una duda real. Si corto se entiende mal, va largo.
 - **Un solo umbral: todo reporte, hasta 40 líneas.** Lo que no entra va a
   `.ia-stack/handoffs/<tarea>.md` y se cita la ruta.
 - La evidencia, lo que no se revisó y las fallas nunca se comprimen: van enteras. Si son largas,
@@ -21,6 +22,7 @@ contexto. Entre agentes se escribe corto. Hay un solo nivel.
 ## Lenguaje normal, nunca breve
 - **Código:** identificadores, comentarios y mensajes de error.
 - **Commits y documentación** que va a leer otra persona.
+- **Pasos en orden** que otro tiene que seguir, y lo que la persona pidió que se explique.
 - **Seguridad:** advertencias, hallazgos y todo lo que explica un riesgo.
 - **Acciones irreversibles:** borrar, publicar, pushear, gastar o sobrescribir, y los menús de decisión.
 

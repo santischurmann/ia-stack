@@ -13,6 +13,19 @@ Sin test rojo visible no hay código. Sin excepciones.
 Una prueba por criterio, con el id del criterio en el nombre. Un cambio de comportamiento
 siempre empieza por una prueba nueva o modificada.
 
+## La escalera (antes de escribir código)
+Pará en el primer escalón que alcance: ¿hace falta? · ¿ya existe en este código? · ¿lo trae el lenguaje o la plataforma? · ¿una
+dependencia ya instalada? · ¿una línea? · recién ahí, lo mínimo que funciona.
+- Primero entendé el problema: un arreglo chico en el lugar equivocado es un segundo error. Antes de cambiar una función, mirá a todos los
+  que la llaman (`node scripts/mapa.mjs simbolo <nombre>`) y arreglá la causa una vez, no cada síntoma.
+- Nada de capas, opciones ni dependencias «por si acaso». Borrar es mejor que agregar.
+- **Nunca se recorta:** validar lo que viene de afuera, manejo de errores que evita perder datos, seguridad, accesibilidad ni lo que la persona pidió.
+- Un atajo a propósito lleva su comentario: `atajo: <límite>, <cuándo mejorarlo>`. `node scripts/atajos.mjs` los lista; `--check` frena si uno no dice cuándo.
+
+## Revisar un diff
+Errores reales, seguridad, pérdida de datos, pruebas que faltan y llamadores rotos; después, qué sobra: código sin uso, lo que ya existía, una capa
+con un solo uso. Una línea por hallazgo: `ruta:línea`, el caso concreto que falla y el arreglo. Sin caso concreto no es un hallazgo.
+
 ## Mostrar el rojo
 ```
 node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>"

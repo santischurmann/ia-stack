@@ -18,6 +18,8 @@
 // `.mcp.json`. El contrato del proyecto es
 // `.ia-stack/conectores.json` con {"permitidos": ["nombre", ...]}.
 //
+// También avisa instrucciones de más de 200 líneas, con caracteres invisibles, y skills repetidas en el proyecto y la global.
+//
 // Exit: 0 ok o sólo avisos · 1 opción desconocida, argumento suelto o falta un valor · con --check, también 1 si hay conectores
 //   fuera del contrato, si un JSON está mal escrito, si el contrato no es un objeto con «permitidos» como lista
 //   o si «mcpServers» no es un objeto. Sin --check esos
@@ -36,6 +38,8 @@ import { fileURLToPath } from 'node:url';
 export const tokens = (texto) => Math.ceil(Buffer.byteLength(texto, 'utf8') / 4);
 export const slug = (ruta) => ruta.replace(/[^A-Za-z0-9]/g, '-');
 
+const MAX_LINEAS = 200;
+const INVISIBLES = /[\u200b\u200c\u2060\u202a-\u202e\u2066-\u2069\u{e0000}-\u{e007f}]/u;
 const OPCIONES = new Set(['--home', '--proyecto', '--check']);
 const esObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Lo que no se puede leer (no existe, symlink roto, sin permiso) se salta en vez de romper.
@@ -91,7 +95,16 @@ export function medir({ home = homedir(), proyecto = process.cwd() } = {}) {
     .filter(([, t]) => t !== null && t !== '')
     .map(([nombre, t]) => ({ nombre, tokens: tokens(t) }))
     .sort((a, b) => b.tokens - a.tokens);
-  return { bloques, total: bloques.reduce((s, b) => s + b.tokens, 0) };
+  // Se pagan en cada sesión y mandan sobre el agente: ni largas ni con texto que una persona no ve.
+  const avisos = fuentes.filter(([, t]) => t).flatMap(([nombre, t]) => {
+    const n = t.trimEnd().split('\n').length;
+    return [...(n > MAX_LINEAS ? [`${nombre} tiene ${n} líneas (más de ${MAX_LINEAS}): acortalo y comprobalo con comprimir.mjs`] : []),
+      ...(INVISIBLES.test(t) ? [`${nombre} tiene caracteres invisibles: revisalo a mano, pueden esconder instrucciones`] : [])];
+  });
+  const skills = (base) => { try { return readdirSync(join(base, '.claude', 'skills')); } catch { return []; } };
+  const globales = resolve(home) === resolve(proyecto) ? [] : skills(home);
+  avisos.push(...skills(proyecto).filter((x) => globales.includes(x) && x !== 'ia-stack').map((x) => `la skill «${x}» está en el proyecto y en la global: su descripción puede pagarse dos veces`));
+  return { bloques, total: bloques.reduce((s, b) => s + b.tokens, 0), avisos };
 }
 
 export const conectoresFuera = (prendidos, permitidos) =>
@@ -113,6 +126,7 @@ function main(argv) {
   const r = medir({ home: arg('--home') ?? homedir(), proyecto });
   for (const b of r.bloques) console.log(`${String(b.tokens).padStart(7)}  ${b.nombre}`);
   console.log(`${String(r.total).padStart(7)}  TOTAL (sin las herramientas de la app)`);
+  for (const a of r.avisos) console.log(`AVISO: ${a}`);
 
   const mcp = leerJson(join(proyecto, '.mcp.json'));
   const contrato = leerJson(join(proyecto, '.ia-stack', 'conectores.json'));

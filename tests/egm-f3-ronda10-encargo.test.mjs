@@ -22,7 +22,7 @@ const plano = (rel) => leer(rel).replace(/\s+/gu, ' ');
 test('R10-1: proyecto nuevo con git init y commit local de lo que escribe el instalador', () => {
   const t = plano('phases/00-arranque.md');
   assert.match(t, /si `git rev-parse --git-dir` falla, `git init -b main`/u);
-  assert.match(t, /`git add \.gitignore AGENTS\.md \.agents\/skills\/ia-stack\/SKILL\.md \.claude\/skills\/ia-stack\/SKILL\.md \.ia-stack`/u);
+  assert.match(t, /`git add \.gitignore AGENTS\.md \.agents\/skills\/ia-stack\/SKILL\.md \.claude\/skills\/ia-stack\/SKILL\.md \.claude\/agents\/ia-\*\.md \.ia-stack`/u);
   assert.match(t, /`\.ia-stack\/runtime\/` y `\.ia-stack\/archivo\/` quedan afuera por `\.gitignore`/u);
   assert.match(t, /`\.claude\/settings\.local\.json` .*va a `\.gitignore`, no al commit/u);
   // Lo que nombra el doc es lo que escriben los dos instaladores.

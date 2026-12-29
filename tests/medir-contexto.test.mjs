@@ -361,3 +361,23 @@ test('EGM4: .claude/rules cuenta también .MD en mayúsculas', () => {
     assert.equal(medir({ home: f.home, proyecto: f.proyecto }).bloques.find((b) => b.nombre === '.claude/rules').tokens, 10);
   } finally { rmSync(f.raiz, { recursive: true, force: true }); }
 });
+
+test('avisa lo que encarece o ensucia el arranque: instrucciones largas, invisibles y skills repetidas', () => {
+  const home = mkdtempSync(join(tmpdir(), 'medir-avisos-'));
+  const proyecto = join(home, 'app');
+  const correr = () => spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/medir-contexto.mjs', import.meta.url)), '--home', home, '--proyecto', proyecto], { encoding: 'utf8' }).stdout;
+  try {
+    for (const base of [home, proyecto]) {
+      mkdirSync(join(base, '.claude', 'skills', 'comun'), { recursive: true });
+      writeFileSync(join(base, '.claude', 'skills', 'comun', 'SKILL.md'), 'x');
+    }
+    writeFileSync(join(proyecto, 'CLAUDE.md'), 'corto\n');
+    assert.doesNotMatch(correr(), /líneas|invisibles/u);
+    assert.match(correr(), /AVISO: la skill «comun» está en el proyecto y en la global/u);
+    writeFileSync(join(proyecto, 'CLAUDE.md'), `${'regla\n'.repeat(201)}oculto${String.fromCharCode(0x200b)}\n`);
+    const s = correr();
+    assert.match(s, /AVISO: CLAUDE\.md proyecto tiene 202 líneas.*comprimir\.mjs/u);
+    assert.match(s, /AVISO: CLAUDE\.md proyecto tiene caracteres invisibles/u);
+    assert.deepEqual(medir({ home, proyecto: home }).avisos, []);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});

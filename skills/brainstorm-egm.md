@@ -1,6 +1,6 @@
 # Brainstorming y EGM
 
-Rondas de pensamiento nativas, sin plugins: las hace un subagente genérico con los encargos de abajo.
+Rondas nativas, sin plugins, con los encargos de abajo: `ia-revisor` lee y ataca, `ia-lector` propone; los dos en nivel fuerte explícito.
 
 ## Brainstorming simple: abrir antes de elegir
 

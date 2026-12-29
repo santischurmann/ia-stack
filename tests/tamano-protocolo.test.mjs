@@ -38,9 +38,9 @@ test('SKILL.md más la fase más larga caben en 24.000 caracteres', () => {
   assert.ok(nucleo + mayor <= 24000, `${nucleo} + ${mayor} = ${nucleo + mayor}`);
 });
 
-test('cada archivo de skills/ tiene 80 líneas o menos, y son 8 como máximo (6 más modo-continuo y auditoria-skills, pedidas por la persona)', () => {
+test('cada archivo de skills/ tiene 80 líneas o menos, y son 10 como máximo (6 más modo-continuo, auditoria-skills, ahorro y ultracode, pedidas por la persona; se leen sólo cuando hacen falta)', () => {
   const archivos = readdirSync(join(raiz, 'skills')).filter((f) => f.endsWith('.md'));
-  assert.ok(archivos.length <= 8, `hay ${archivos.length} skills`);
+  assert.ok(archivos.length <= 10, `hay ${archivos.length} skills`);
   for (const f of archivos) assert.ok(lineas(leer(`skills/${f}`)) <= 80, `skills/${f} tiene ${lineas(leer(`skills/${f}`))} líneas`);
 });
 

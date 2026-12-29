@@ -200,6 +200,9 @@ test('revisar: corta lo grande, toma 4 lotes y dice cómo seguir', () => proyect
   assert.equal(s.workflow.args.items[0].id, 'L5');
   assert.equal(p.plan('revisar', '--base', base, '--desde', '99').decision, 'nada');
   assert.match(p.correr('revisar', '--base', 'no-existe').stderr, /no-existe/u);
+  const t = p.plan('revisar', '--base', 'todo');
+  assert.match(readFileSync(join(t.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /tasks\.json/u, 'incluye lo del primer commit');
+  assert.match(t.siguiente, /--base todo --desde 5$/u);
 }));
 
 test('uso incorrecto sale 2', () => proyecto([tarea('A')], (p) => {
