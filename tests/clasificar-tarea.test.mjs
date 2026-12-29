@@ -180,7 +180,7 @@ test('una palabra con forma de verbo que no es de lectura, en cualquier lugar, s
 });
 
 test('encontrar un error es diagnóstico, y «y los…» sólo sigue siendo lectura si la tarea empezó leyendo', () => {
-  for (const t of ['encontrar el error en parser.js', 'buscar la falla en scripts/x.mjs', 'actualizar el readme y los componentes del carrito', 'correr el build y el deploy a producción',
+  for (const t of ['encontrar el error en parser.js', 'buscar la falla en utiles/x.mjs', 'actualizar el readme y los componentes del carrito', 'correr el build y el deploy a producción',
     'corregir un typo y la validación del formulario']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['leer el README y los docs', 'correr los tests y decime si fallan']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
