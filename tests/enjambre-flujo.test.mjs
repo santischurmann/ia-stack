@@ -26,7 +26,7 @@ test('los topes del flujo son los del contrato y no usa lo que rompe la reanudac
 
 test('construir: un intento por tarea, agente liviano, worktree y modelo explícito; sin control adentro', async () => {
   const { r, llamadas } = await correr(A, (id) => ({ estado: id === 'T1' ? 'hecho' : 'parcial' }));
-  assert.deepEqual(r, { items: [{ id: 'T1', modelo: 'sonnet', estado: 'hecho' }, { id: 'T2', modelo: 'opus', estado: 'parcial' }] });
+  assert.deepEqual(r, { no_integrar: ['T2'], items: [{ id: 'T1', modelo: 'sonnet', estado: 'hecho' }, { id: 'T2', modelo: 'opus', estado: 'parcial' }] });
   assert.equal(llamadas.length, 2);
   for (const l of llamadas) { assert.equal(l.opts.agentType, 'ia-constructor'); assert.equal(l.opts.isolation, 'worktree'); assert.equal(l.opts.effort, 'medium'); assert.ok(l.opts.model && l.opts.schema); assert.ok(l.texto.length < 200, 'el encargo va por ruta, no pegado'); }
 });

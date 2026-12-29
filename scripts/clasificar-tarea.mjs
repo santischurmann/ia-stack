@@ -19,10 +19,12 @@ const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.jso
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
 // Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas del contrato.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
-const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de/iu;
+const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columna|tabla)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
 const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
 const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
+// Un segundo verbo (infinitivo o imperativo, con o sin pronombre) que no sea de lectura: la tarea ya no es sólo mirar.
+const OTRO_VERBO = /(?:(?<!\p{L})(?:y|e|luego|después|para)\s+|[,;.:]\s+)(?!(?:le|resum|busc|encontr|list|cont|mostr|ver|dec|inform|report|explic|coment|orden)\p{L}*(?!\p{L}))\p{L}*(?:ar|er|ir|á|é|í|[aeií](?:r)?l[oae]s?)(?!\p{L})/iu;
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})bugs?(?!\p{L})/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
@@ -35,7 +37,7 @@ export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
   if (porRiesgo || ALTO.test(texto)) clase = 'alto_requisito';
-  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto)) clase = 'mecanica';
+  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto) && !OTRO_VERBO.test(texto)) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];
   const antes = ANTES.find(([re]) => re.test(texto))?.[1] ?? null;

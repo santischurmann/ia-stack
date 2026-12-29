@@ -6,7 +6,7 @@
 //
 // POR QUE EXISTE. El gasto grande casi nunca es lo que el agente escribe: es lo que lee y se vuelve a pagar en cada turno. Muestra por
 // sesión el arranque fijo, los tokens por modelo (cada respuesta una sola vez, aunque el registro la repita), los subagentes,
-// el mismo rango de un archivo releído 3 veces o más sin que nadie lo editara, las salidas de más de 20.000 caracteres y los comandos que devuelven mucho más de una vez.
+// el mismo rango de un archivo releído 3 veces o más sin un Edit o Write en ese mismo contexto, las salidas de más de 20.000 caracteres y los comandos que devuelven mucho más de una vez.
 // `comparar` mide si un cambio ahorró: la misma tarea, tres veces antes y tres después.
 //
 // PRIVACIDAD. Lee los registros locales y no los manda a ningún lado. Imprime cantidades, rutas del proyecto y, de cada comando,
@@ -119,7 +119,7 @@ function fugas(contextos, proyecto) {
       if (u.largo > RUIDO) sumarA(comandos, comando(u.input?.command ?? ''), u.largo);
     } else if (u.largo > PESADA) s.push([u.largo, `ruidoso (${num(u.largo)} caracteres): ${/^[A-Z][A-Za-z]+$/u.test(u.name) ? u.name : '(herramienta externa)'} → pedí menos por vez`]);
   }
-  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto`]);
+  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto (salvo que lo haya cambiado un subagente o un comando)`]);
   for (const [c, t] of comandos) if (t.n >= 2 || t.largo > PESADA) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c} → ${LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
   return [...s.sort((a, b) => b[0] - a[0]).slice(0, AVISOS).map((x) => `  ${x[1]}`), ...(s.length > AVISOS ? [`  … ${s.length - AVISOS} más`] : [])];
 }
@@ -148,7 +148,7 @@ export async function main(argv) {
   if (!vale) { console.error(USO); return 2; }
   const dir = join(o.home, '.claude', 'projects', slug(resolve(o.proyecto)));
   const todas = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -6)) : [];
-  if (todas.length === 0) { console.error('sin registros de Claude Code para este proyecto'); return 1; }
+  if (todas.length === 0) { console.error(`sin registros de Claude Code para ${resolve(o.proyecto)}: corrélo desde la carpeta donde abriste la sesión o pasá --proyecto DIR`); return 1; }
   if (orden === 'comparar') {
     if (new Set(ids.flat()).size !== ids.flat().length) { console.error('hay una sesión repetida: cada corrida cuenta una vez'); return 1; }
     const falta = ids.flat().find((id) => !todas.includes(id));

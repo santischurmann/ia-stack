@@ -103,7 +103,7 @@ test('esquema: código, títulos y JSON con su línea o su tamaño', () => {
   assert.equal(correr('esquema', 'docs/guia.md').stdout, '5 líneas\n1 # Guía\n5 ## Uso\n');
   assert.equal(correr('esquema', 'datos.json').stdout, 'tienda: objeto (2)\ntienda.nombre: string\ntienda.items: lista (3)\nactivo: boolean\nnada: null\n');
   poner('roto.json', '{');
-  assert.match(correr('esquema', 'roto.json').stdout, /^1 línea\n$/u);
+  assert.match(correr('esquema', 'roto.json').stdout, /^1 línea\nno es JSON válido\n$/u);
   poner('lista.json', '[{"a":1},{"a":2}]');
   assert.equal(correr('esquema', 'lista.json').stdout, 'lista (2)\n0: objeto (1)\n0.a: number\n');
 });
@@ -262,4 +262,43 @@ test('esquema: desde una subcarpeta con ruta de la raíz, JSON con BOM y título
   const s = correr('esquema', 'cerca.md').stdout;
   assert.doesNotMatch(s, /instalar/u);
   assert.match(s, /1 # Real\n5 ## Otro/u);
+});
+
+test('reconoce SQL con esquema, comillas y «or replace», y métodos de C#, Java y TypeScript', () => {
+  poner('sql/a.sql', 'CREATE TABLE public.usuarios (\n  id int\n);\nCREATE TABLE "Pedido" (\n);\ncreate or replace function public.total()\nreturns int;\nselect * from usuarios;\n');
+  poner('src/A.cs', 'class A\n{\n    public void Guardar()\n    {\n    }\n}\n');
+  poner('src/B.java', 'class B {\n  void cerrar() throws IOException {\n  }\n}\n');
+  poner('src/c.ts', 'mapear<T>(x: T) {\n}\n');
+  for (const [n, donde] of [['usuarios', 'sql/a.sql:1'], ['Pedido', 'sql/a.sql:4'], ['total', 'sql/a.sql:6'], ['Guardar', 'src/A.cs:3'], ['cerrar', 'src/B.java:2'], ['mapear', 'src/c.ts:1']]) assert.ok(correr('simbolo', n).stdout.startsWith(`${donde} define`), n);
+  assert.match(correr('esquema', 'sql/a.sql').stdout, /1 CREATE TABLE public[\s\S]*4 CREATE TABLE "Pedido[\s\S]*6 create or replace/u);
+});
+
+test('dice cuando no reconoció nada, en vez de parecer un archivo sin estructura', () => {
+  poner('compose.yml', 'services:\n  web:\n');
+  poner('ts.json', '{ // nota\n}\n');
+  assert.match(correr('esquema', 'compose.yml').stdout, /no reconocí definiciones/u);
+  assert.match(correr('esquema', 'ts.json').stdout, /no es JSON válido/u);
+});
+
+test('donde acepta una frase entre comillas como varias palabras', () => {
+  poner('src/acceso.js', '// login\n// usuario\n');
+  assert.match(correr('donde', 'login usuario').stdout, /src\/acceso\.js/u);
+});
+
+test('lee UTF-16 de PowerShell, y cuenta lo que no puede leer y lo que guarda claves', () => {
+  poner('notas.txt', Buffer.from('\uFEFFpalabraRara\r\n', 'utf16le'));
+  assert.match(correr('texto', 'palabraRara').stdout, /notas\.txt:1/u);
+  const antes = Number(/Hay (\d+)/u.exec(correr('texto', 'zzNoEstá').stdout)[1]);
+  poner('crudo.dat', Buffer.from([1, 0, 2]));
+  poner('.env.local', 'x');
+  assert.equal(Number(/Hay (\d+)/u.exec(correr('texto', 'zzNoEstá').stdout)[1]), antes + 2);
+});
+
+test('credentials.ts es código; credentials.json no se abre; lo que no existe se dice', () => {
+  assert.ok(!PRIVADO.test('src/auth/credentials.ts'));
+  for (const r of ['credentials.json', '.aws/credentials', 'credentials.yml']) assert.ok(PRIVADO.test(r), r);
+  assert.match(correr('leer', 'mal-escrito.docx', '1-3').stderr, /no existe/u);
+  assert.match(correr('esquema', 'src').stderr, /no se pudo leer/u);
+  const fuera = mkdtempSync(join(tmpdir(), 'mapa-fuera-'));
+  try { assert.match(spawnSync(process.execPath, [script, 'esquema', 'nada.js'], { cwd: fuera, encoding: 'utf8' }).stderr, /no existe/u); } finally { rmSync(fuera, { recursive: true, force: true }); }
 });

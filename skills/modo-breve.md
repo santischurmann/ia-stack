@@ -15,8 +15,9 @@ contexto. Entre agentes se escribe corto. Hay un solo nivel.
 - Patrón: `[cosa] [qué pasó] [por qué]. [próximo paso].` Una idea por frase.
 - Acortar nunca saca un «no», un «nunca», un «sólo», un número ni una duda real. Si corto se entiende mal, va largo.
 - **Un solo umbral: todo reporte, hasta 40 líneas.** Lo que no entra va a
-  `.ia-stack/handoffs/<tarea>.md` y se cita la ruta.
-- La evidencia, lo que no se revisó y las fallas nunca se resumen: enteras si entran; si no, el final y la ruta a la salida completa.
+  `.ia-stack/handoffs/<tarea>-<rol>-<intento>.md` y se cita la ruta.
+- La evidencia, lo que no se revisó y las fallas nunca se resumen: enteras si entran; si no, la ruta a la salida completa y, de una
+  falla, el mensaje de error entero con lo primero de la traza; de lo demás, el final.
 - `.ia-stack/handoffs/` es la del checkout principal, no la de un worktree. Si sos de sólo lectura, devolvé lo principal y decí en
   NO REVISADO qué quedó afuera.
 - Claves, tokens y datos personales van tapados, `[oculto]`, también en errores citados.

@@ -22,16 +22,20 @@ import { leerZip } from './auditoria/contenedores.mjs';
 import { PEM, tapar } from './salida-corta.mjs';
 
 const [MAXIMO, ANCHO, TOPE_ZONAS, CLAVES_JSON] = [8, 160, 3000, 40];
-export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.\w+)?|id_(?:rsa|ed25519|ecdsa))$/iu;
-const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val|CREATE TABLE|create table)(?:\s+(?:IF NOT EXISTS|if not exists))?(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
+export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.(?:json|ya?ml|toml|ini|txt|csv|xml|properties))?|id_(?:rsa|ed25519|ecdsa))$/iu;
+const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val)(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
 const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|pub(?:\([^)]*\))?\s+)*`;
+const SQL = String.raw`^\s*create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|unique|materialized)\s+)*(?:table|function|view|procedure|trigger|type|index)\s+(?:if\s+not\s+exists\s+)?(?:["[]?[\p{L}\p{N}_$]+["\]]?\.)?["[]?`;
 const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
+const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
 const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^)]*\)\s*(?::[^{]+)?\{)/u;
-const CON_TIPO = /^\s+(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?[\p{L}_$][\p{L}\p{N}_$]*\s*\(/u;
+const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?`;
+const CON_TIPO = new RegExp(`^\\s+${MODIFICADO}[\\p{L}_$][\\p{L}\\p{N}_$]*(?:<[^>]*>)?\\s*\\(`, 'u');
 const ENORME = 'más de 100 KB';
 const AVISO = Symbol('aviso');
 const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
+let [privados, ilegibles] = [0, 0]; // lo que la última búsqueda no abrió
 const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Por qué no conviene abrir un archivo, o null. */
@@ -52,23 +56,33 @@ function git(...args) {
 /** Lo que git sigue o seguiría, con su motivo para no abrirlo. Un archivo borrado sin commitear se salta. */
 export function archivos() {
   process.chdir(git('rev-parse', '--show-toplevel').trim()); // desde una subcarpeta también se busca en todo
-  return [...new Set(git('ls-files', '-coz', '--exclude-standard').split('\0'))].filter((r) => r && !PRIVADO.test(r)).flatMap((ruta) => {
+  const todos = [...new Set(git('ls-files', '-coz', '--exclude-standard').split('\0'))].filter(Boolean);
+  const abiertos = todos.filter((r) => !PRIVADO.test(r));
+  privados = todos.length - abiertos.length;
+  return abiertos.flatMap((ruta) => {
     const e = statSync(ruta, { throwIfNoEntry: false });
     return e?.isFile() ? [{ ruta, bytes: e.size, motivo: noAbrir(ruta, e.size) }] : [];
   });
 }
 
+/** El texto de un archivo, también si PowerShell lo guardó en UTF-16. */
+function leerTexto(ruta) {
+  const b = readFileSync(ruta);
+  return b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8').replace(/^\uFEFF/u, '');
+}
+
 function* lineas() {
+  ilegibles = 0;
   for (const { ruta, motivo } of archivos()) {
     if (motivo && motivo !== ENORME) continue; // enorme no se abre entero, pero buscar adentro no gasta
-    const crudo = readFileSync(ruta, 'utf8');
-    if (crudo.includes('\0')) continue;
+    const crudo = leerTexto(ruta);
+    if (crudo.includes('\0')) { ilegibles++; continue; }
     const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
     for (const [i, l] of t.split(/\r?\n/u).entries()) yield { ruta, n: i + 1, l };
   }
 }
 
-const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length, 'archivo')} sin leer (generados, de terceros, registros o binarios)`;
+const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length + privados + ilegibles, 'archivo')} sin leer (generados, de terceros, registros, binarios o con claves)`;
 
 /** La línea recortada alrededor de lo que se buscó, con «…» donde se cortó. */
 function recorte(l, buscados) {
@@ -89,13 +103,15 @@ function simbolo([nombre]) {
   const n = nombre.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const borde = String.raw`(?![\p{L}\p{N}_$])`;
   const usa = new RegExp(`(?<![\\p{L}\\p{N}_$])${n}${borde}`, 'u');
-  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`, 'u');
-  const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) ? 'define' : 'usa' }));
+  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${MODIFICADO}${n}(?:<[^>]*>)?\\s*\\(|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}(?:<[^>]*>)?\\s*\\([^)]*\\)\\s*(?::[^{]+|throws\\s[^{]+)?\\{`, 'u');
+  const defineSql = new RegExp(`${SQL}${n}${borde}`, 'iu');
+  const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) || defineSql.test(x.l) ? 'define' : 'usa' }));
   const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre]);
-  return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: hay ${sinLeer()}` : s;
+  return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: puede ser una de las de arriba, o estar en lo que no abrí: ${sinLeer()}` : s;
 }
 
-function donde(terminos) {
+function donde(args) {
+  const terminos = args.flatMap((a) => a.split(/\s+/u)).filter(Boolean);
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
   const mejor = new Map(archivos().filter((a) => a.motivo && a.motivo !== ENORME && cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: `no se lee: ${a.motivo}`, puntos: cuantos(a.ruta) * 4 }]));
@@ -103,7 +119,7 @@ function donde(terminos) {
     const enLinea = cuantos(x.l);
     const enRuta = cuantos(x.ruta);
     if (enLinea + enRuta === 0) continue;
-    const puntos = enRuta * 4 + enLinea * (DEFINICION.test(x.l) || /^#+ /u.test(x.l) ? 3 : 1);
+    const puntos = enRuta * 4 + enLinea * (DEFINICION.test(x.l) || DEFINE_SQL.test(x.l) || /^#+ /u.test(x.l) ? 3 : 1);
     if (puntos > (mejor.get(x.ruta)?.puntos ?? 0)) mejor.set(x.ruta, { ...x, puntos });
   }
   return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos), terminos);
@@ -173,16 +189,18 @@ function esquema([ruta]) {
     const { unidad, partes } = office(ruta, tipo);
     return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
   }
-  const t = readFileSync(ruta, 'utf8').replace(/^\uFEFF/u, '');
+  const t = leerTexto(ruta);
   if (tipo === 'json') {
     try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n'); } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
+  const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';
   const md = /\.(?:md|mdx|markdown)$/iu.test(ruta);
-  const es = md ? [/^#{1,6} /u] : [DEFINICION, METODO, CON_TIPO];
+  const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO];
   let cerca = false;
   const cuenta = (x) => { if (md && /^\s*(?:```|~~~)/u.test(x)) cerca = !cerca; return !cerca && es.some((re) => re.test(x)); };
-  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (cuenta(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
+  const s = l.flatMap((x, i) => (cuenta(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []));
+  return [plural(l.length, 'línea'), ...(s.length > 0 ? s : [nada])].join('\n');
 }
 
 function leer([ruta, rango]) {
@@ -207,7 +225,11 @@ export function main([orden = 'zonas', ...args]) {
   try {
     if ((orden === 'esquema' || orden === 'leer') && PRIVADO.test(args[0].replaceAll('\\', '/'))) throw falla(`${args[0]} guarda claves: no se lee`);
     // Las búsquedas dan rutas desde la raíz: que sirvan también parado en una subcarpeta.
-    if ((orden === 'esquema' || orden === 'leer') && !existsSync(args[0])) process.chdir(git('rev-parse', '--show-toplevel').trim());
+    if ((orden === 'esquema' || orden === 'leer') && !existsSync(args[0])) {
+      const raiz = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+      if (raiz.status === 0) process.chdir(raiz.stdout.trim());
+      if (!existsSync(args[0])) throw falla(`${args[0]}: no existe`);
+    }
     console.log(hacer(args));
     return 0;
   } catch (e) {

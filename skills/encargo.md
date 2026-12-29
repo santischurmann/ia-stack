@@ -15,10 +15,10 @@ Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`)
 Copiala y completá. Modo breve (`skills/modo-breve.md`).
 
 ```
-TAREA: <una frase: qué hay que lograr>
+TAREA: <una frase: qué hay que lograr; si viene del plan, su id y el Feature slug>
 ARCHIVOS: <hasta 3 rutas, contando lo que lee, lo que toca y las pruebas>
 NO TOCAR: <rutas o áreas prohibidas; por defecto también `.ia-stack/ESTADO.md` y `docs/tasks.json`, que edita el orquestador en el checkout principal>
-CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento que trajo un lector; en un worktree, la ruta absoluta del checkout principal, `<raíz>`>
+CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento que trajo un lector; en un worktree, la ruta absoluta del checkout principal (`<raíz>`) y, como primer paso, `git switch -c <rama> <commit de la rama de trabajo>`; si escribe código, el comando `emit` completo y commitear el recibo>
 VERIFICAR: <comando exacto y salida esperada>
 CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea, cada uno con el comando que lo verifica>
 NIVEL: barato | medio | fuerte
@@ -28,7 +28,7 @@ REPORTE: <pegá acá los bloques «Formato del reporte» y FALLA de abajo; FALLA
 ## Elegir el nivel
 - Barato: leer, buscar, logs, git, edición mecánica, documentación.
 - Medio: pruebas, pantallas, un patrón que ya existe en el código, y código sin señal clara.
-- Fuerte: marca, spec, plan, rondas de brainstormings y de EGM, plata, seguridad, autenticación, migraciones, trading, revisión antes de publicar.
+- Fuerte: marca, spec, plan, rondas de brainstormings y de EGM (`skills/brainstorm-egm.md`), plata, seguridad, autenticación, migraciones, trading, revisión antes de publicar.
 - El orquestador reparte; no construye ni lee código. Sólo hace él mismo las tareas sin área que no son código.
 - Si el encargo falla: subí un nivel (barato → medio → fuerte, según `escalada.por_falla` del
   contrato) y pegá la falla exacta al encargo nuevo. Si falla el fuerte, frená
@@ -43,7 +43,7 @@ REPORTE: <pegá acá los bloques «Formato del reporte» y FALLA de abajo; FALLA
 ```
 FALLA
 comando: <el que se corrió>
-salida: <el mensaje entero y lo primero de la traza, hasta 20 líneas, sin claves; el resto, su ruta>
+salida: <el mensaje de error entero y lo primero de la traza, hasta 20 líneas, sin claves; el resto, su ruta>
 archivo:línea: <dónde rompe>
 ya probado: <qué se intentó y por qué no alcanzó>
 ```
@@ -53,10 +53,10 @@ ya probado: <qué se intentó y por qué no alcanzó>
   (el contrato no trae uno); `isolation: worktree` si escribe en paralelo con otro (con su puerto y
   su base de prueba). Al terminar, con el worktree como carpeta actual: `node <raíz>/scripts/verify-scope-diff.mjs check --tasks <raíz>/docs/tasks.json --task <id> --base $(git merge-base HEAD <rama de trabajo>) --ignore .ia-stack/red-receipts/<feature>/<id>.json`.
   Lo corre el orquestador (o quien mergea) y mira sólo la salida: correr un gate no es leer código. `--ignore` saca el recibo del gate 1 (el del test rojo), que no es alcance de la tarea (lo escribe `pretooluse-red.mjs emit` en la carpeta actual; `<feature>` = el slug de la feature activa). `emit` y el hook leen el Feature slug del `.ia-stack/ESTADO.md` de la carpeta actual (`emit` rechaza si no coincide; el hook sin slug niega escrituras) y en el worktree ESTADO.md es el del último commit: antes de crear los worktrees, el orquestador commitea `.ia-stack/ESTADO.md` (con el Feature slug) en la rama de trabajo (así entra en el merge-base y verify-scope-diff no lo cuenta).
-  `emit` corre con el worktree como carpeta actual: `node <raíz>/.ia-stack/runtime/scripts/pretooluse-red.mjs emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"` en un proyecto instalado (en el repo de IA Stack, `<raíz>/scripts/...`); si el host lo corre en el checkout principal, el recibo queda ahí: no se commitea en la rama y entra en el `git add` de la fase 8 paso 5. Si no, sin seguimiento, `git merge` no lo lleva y `git worktree remove` rechaza el worktree: el subagente hace `git add -- .ia-stack/red-receipts/<feature>/<id>.json` y lo commitea en la rama de su tarea (`--ignore` lo saca igual, versionado o no).
+  `emit` corre con el worktree como carpeta actual: `node <raíz>/.ia-stack/runtime/scripts/pretooluse-red.mjs emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"` en un proyecto instalado (en el repo de IA Stack, `<raíz>/scripts/...`); si el host lo corre en el checkout principal, el recibo queda ahí: no se commitea en la rama y entra en el `git add` de `phases/08-publicar.md` paso 5. Si quedó en el worktree, sin commitear `git merge` no lo lleva y `git worktree remove` rechaza el worktree: el subagente hace `git add -- .ia-stack/red-receipts/<feature>/<id>.json` y lo commitea en la rama de su tarea (`--ignore` lo saca igual, versionado o no).
   `<raíz>` = la carpeta del checkout principal (en un proyecto instalado, `<raíz>/.ia-stack/runtime/scripts/verify-scope-diff.mjs`: `.ia-stack/runtime/` está en `.gitignore` y no llega al worktree, y el plan puede no estar versionado).
   rama de trabajo = la rama donde se integran las tareas, la del checkout principal; el merge-base evita contar lo que otra tarea ya mergeó.
-  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo, se repite la suite y se quita el worktree; la revisión independiente mira el conjunto antes de publicar. Si algo no pasa o el merge choca (`git merge --abort`), no se mergea; si la suite falla ya mergeada, `git revert -m 1 --no-edit HEAD`; el worktree queda y la tarea vuelve con el bloque FALLA.
+  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo con `git merge --no-ff --no-edit <rama>`, se repite la suite y se quita el worktree; la revisión independiente mira el conjunto antes de publicar. Si algo no pasa o el merge choca (`git merge --abort`), no se mergea; si la suite falla ya mergeada, `git revert -m 1 --no-edit HEAD` y la tarea se rehace en una rama nueva (git da por integrados los commits revertidos y no los volvería a traer); el worktree queda y la tarea vuelve con el bloque FALLA.
 - Workflows, ultracode y varios agentes a la vez: `skills/ultracode.md`. Subagentes livianos: `skills/ahorro.md` § Al delegar.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
 - Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el
@@ -76,5 +76,5 @@ SIGUE: <próximo paso o pregunta>
 - Quien construyó no revisa su propio trabajo: el revisor es una sesión de nivel fuerte distinta
   de la que construyó (puede ser el mismo modelo). Si no hay otra sesión, se abre una nueva de nivel
   fuerte; si no se puede, la persona revisa sólo si sabe leer código; si no, decide publicar sin
-  revisión con eso anotado en `limits`. Las fallas del revisor las corrige el área que construyó y el
+  revisión con eso anotado en `limits` del recibo (`skills/recibo-y-seguridad.md`). Las fallas del revisor las corrige el área que construyó y el
   rechazo cuenta como un intento de su `max_intentos`; si construyó el nivel fuerte, se frena y se pregunta.

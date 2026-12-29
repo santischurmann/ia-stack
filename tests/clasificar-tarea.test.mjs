@@ -160,3 +160,9 @@ test('el ritmo pide fracciones', () => {
   assert.throws(() => ritmoPresupuesto({ semanal: 45, dias: 3, ventana: 30, horas: 2 }), /de 0 a 1/u);
   assert.throws(() => ritmoPresupuesto({ semanal: 0.1, dias: -1, ventana: 0.1, horas: 2 }), /dias/u);
 });
+
+test('un segundo verbo que no sea de lectura saca a la tarea de mecánica, sin depender de una lista', () => {
+  for (const t of ['Leé el módulo de reportes y mejorá el rendimiento', 'leé docs/tarea.md y hacelo', 'buscá los console.log y sacalos', 'leé el script y ejecutalo', 'Leer el informe, traducir los títulos', 'Leé el build y subilo',
+    'renombrar la columna email de la tabla usuarios']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['Leer el README y resumirlo', 'Buscar los usos y listarlos', 'Contar los archivos y mostrarlos', 'Leer el contrato y el plan']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

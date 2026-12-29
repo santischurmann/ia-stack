@@ -2,7 +2,7 @@
 
 Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, ordenar, documentar) no tiene rojo posible: las pruebas que ya
 existen, en verde antes y después, y el área cubierta antes de tocar. Con el hook puesto, renombrar sí tiene rojo (la prueba ya usa el
-nombre nuevo); para ordenar sin cambiar nada, frená y preguntale a la persona: el hook no lo distingue y no se inventa un rojo.
+nombre nuevo); para ordenar o documentar dentro del código, frená y preguntale a la persona: el hook no lo distingue y no se inventa un rojo.
 
 Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`.
 
@@ -45,17 +45,18 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
   --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`; `<slug>` es el Feature slug de `.ia-stack/ESTADO.md`.
 
 ## Reglas
-- Después del rojo, la prueba no se toca. Si hay que cambiarla, se vuelve a mostrar el rojo.
+- Después del rojo, los casos ya escritos no se tocan. Si hay que cambiarlos o se agregan bordes, se vuelve a mostrar el rojo y a correr `emit`
+  (el recibo guarda la huella del archivo de prueba y vence a los 30 minutos).
 - Nunca aflojes una prueba, una compuerta ni la cobertura para que pase: la cobertura de lo tocado no baja de lo que era.
 - Medí la cobertura de lo que el runner mida (líneas, ramas, funciones). Si no mide una, anotá la
   limitación real: no la declares cubierta.
 - Antes del commit, comprobá el alcance (después, `HEAD` ya lo contiene y no compara nada; en un worktree, `skills/encargo.md`):
   `node scripts/verify-scope-diff.mjs check --tasks docs/tasks.json --task <id> --base HEAD
-  --ignore .ia-stack/red-receipts/<slug>/<id>.json` (el recibo de `emit` no es alcance; ESTADO.md se commitea aparte).
+  --ignore .ia-stack/red-receipts/<slug>/<id>.json` (el recibo de `emit` no es alcance; ESTADO.md se commitea antes, aparte).
 - Reproducir antes de diagnosticar: un bug empieza con una prueba roja que lo reproduce.
 
 ## Si falla
 - Ver Escalada en `SKILL.md`; si sos subagente, devolvé el bloque FALLA de `skills/encargo.md`. El rojo buscado del paso 1 no cuenta como falla.
 - Si la sesión se corta, retomá así: leé `.ia-stack/ESTADO.md`, corré las pruebas de la tarea
-  (fallan: falta el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá las pruebas con `git status --short` y
+  (fallan: repetí `verify-red` y `emit`, y seguí con el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá las pruebas con `git status --short` y
   `git diff HEAD`: las nuevas sin seguimiento no salen en el diff, se leen enteras.

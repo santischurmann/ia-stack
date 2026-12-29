@@ -9,7 +9,7 @@ Stack no descarga ni ejecuta esos proyectos: los programas están en `scripts/` 
 - **Ponytail**, de Dietrich Gebert, MIT: https://github.com/dietrichgebert/ponytail (versión `c018488`)
 
 IA Stack no está afiliado a ellos ni lo respaldan. Las fases y los handoffs (notas de traspaso entre sesiones) están en `SKILL.md`; una ola es un
-lanzamiento de hasta 4 agentes (`skills/ultracode.md`).
+lanzamiento de hasta 4 agentes, más 1 de control al revisar (`skills/ultracode.md`).
 
 ## Token Architect
 

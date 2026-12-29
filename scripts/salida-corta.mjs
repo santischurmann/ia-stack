@@ -29,20 +29,24 @@ const CLAVES = [
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
+  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)\s+["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio, `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
-const CON_NOMBRE = /((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
+const CON_NOMBRE = /((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|passphrase|_pass(?![a-z])|\bpwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|private[_-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
-const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ)/u;
+const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$))/u;
 const taparConNombre = (t) => t.replace(CON_NOMBRE, (todo, antes, cola, comilla, dentro, suelto, pos) => {
   const valor = dentro ?? suelto;
   if (valor.length < 6 || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
   return `${antes}${comilla ?? ''}${T}`;
 });
-const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|\b\w*(?:Error|Exception)\b|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
+const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|exceptions?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
+// Con mayúsculas exactas, para no confundir `src/error.test.ts` con un error.
+const TIPO = /(?<![\w/\\-])(?:\w*(?:Error|Exception)|[A-Z\d_]+_(?:ERROR|EXCEPTION))\b(?![./\\-]\w)/u;
+const COMPILADOR = /^\S+\.\w+:\d+(?::\d+)?: (?!warning|note|aviso)\S/iu;
 const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
-const esError = (l) => ERROR.test(l.replace(EN_CERO, ''));
+const esError = (l, fallo) => { const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
 const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
@@ -56,7 +60,7 @@ export function resumir(texto, tope = 2000, fallo = false) {
   const elegidas = new Map();
   let usado = 0;
   // Falló y nada dice «error»: la causa suele estar en la cola, así que se muestra más.
-  const final = fallo && !lineas.some(esError) ? TRAZA : FINAL;
+  const final = fallo && !lineas.some((l) => esError(l, true)) ? TRAZA : FINAL;
   // La mitad del tope es para el final, desde la última línea hacia arriba y sin partirlas.
   let inicioFinal = lineas.length;
   while (inicioFinal > Math.max(0, lineas.length - final) && (inicioFinal === lineas.length || usado + corta(inicioFinal - 1).length < tope / 2)) {
@@ -64,15 +68,24 @@ export function resumir(texto, tope = 2000, fallo = false) {
     elegidas.set(inicioFinal, corta(inicioFinal));
     usado += corta(inicioFinal).length + 1;
   }
+  // Lo que sigue a un error: su traza, aunque haya líneas vacías en el medio, salvo que ya empiece otro error.
+  const sigue = (i) => {
+    let j = i + 1;
+    while (j < inicioFinal && lineas[j].trim() === '') j++;
+    return j < inicioFinal && SIGUE.test(lineas[j]) && (j === i + 1 || !esError(lineas[j], fallo)) ? j : 0;
+  };
+  // ESLint pone el archivo arriba, sin sangría, y debajo los errores.
+  const archivoDe = (i) => { let j = i; if (/^\s+\d+:\d+\s/u.test(lineas[i])) while (j > 0 && /^(?:\s|$)/u.test(lineas[j])) j--; return j; };
   const vistas = new Map();
   let recortado = false;
   for (let i = 0; i < inicioFinal; i++) {
-    if (!esError(lineas[i])) continue;
-    const clave = lineas[i].trim();
+    if (!esError(lineas[i], fallo)) continue;
+    const archivo = archivoDe(i);
+    const clave = `${archivo === i ? '' : lineas[archivo]}\n${lineas[i].trim()}`;
     if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }
     vistas.set(clave, { i, n: 1 });
-    const bloque = [i];
-    while (bloque.length < TRAZA && i + 1 < inicioFinal && SIGUE.test(lineas[i + 1])) bloque.push(++i);
+    const bloque = archivo === i || elegidas.has(archivo) ? [i] : [archivo, i];
+    for (let j = sigue(i); j > 0 && bloque.length < TRAZA; j = sigue(i)) { while (i < j) bloque.push(++i); }
     // Si la traza no entra, entra al menos el mensaje.
     for (const j of bloque) {
       if (usado + corta(j).length + 1 > tope) { recortado = true; break; }

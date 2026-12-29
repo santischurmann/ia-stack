@@ -196,3 +196,36 @@ test('tapar no se cuelga con texto repetido', () => {
   tapar(`token: ${'a '.repeat(100000)}`);
   assert.ok(performance.now() - inicio < 2000);
 });
+
+const relleno = (n) => Array.from({ length: n }, (_, i) => `paso ${i}`);
+
+test('la causa de una falla de Jest entra aunque haya líneas vacías en el medio', () => {
+  const r = resumir([...relleno(40), '  ● suite › suma', '', '    expect(received).toBe(expected)', '', '    Expected: 1', '    Received: 2', '', '  ● suite › resta', '', '    Expected: 5', ...relleno(20)].join('\n'));
+  assert.match(r.texto, /● suite › suma[\s\S]*Expected: 1\n {4}Received: 2[\s\S]*● suite › resta[\s\S]*Expected: 5/u);
+});
+
+test('ESLint: cada error va con su archivo y no se juntan los de archivos distintos', () => {
+  const r = resumir([...relleno(40), '/repo/a.js', "  3:5  error  'x' is not defined", '', '/repo/b.js', "  3:5  error  'x' is not defined", '', ...relleno(20)].join('\n'));
+  assert.match(r.texto, /\/repo\/a\.js\n {2}3:5 {2}error/u);
+  assert.match(r.texto, /\/repo\/b\.js\n {2}3:5 {2}error/u);
+  assert.doesNotMatch(r.texto, /×2/u);
+});
+
+test('un nombre de archivo con «error» no es un error; un tipo o una constante sí', () => {
+  const r = resumir([...relleno(40), '✓ src/error.test.ts', 'dist/MyError.js 3 kB', 'java.lang.NullPointerException: nulo', 'código NETWORK_ERROR', ...relleno(20)].join('\n'));
+  assert.doesNotMatch(r.texto, /error\.test|MyError/u);
+  assert.match(r.texto, /NullPointerException[\s\S]*NETWORK_ERROR/u);
+});
+
+test('si falló, un aviso del compilador con archivo y línea cuenta como error', () => {
+  const t = [...relleno(40), './x.go:3:2: undefined: foo', './x.c:4:1: warning: sin uso', ...relleno(40), 'FAIL pkg [build failed]'].join('\n');
+  assert.match(resumir(t, 2000, true).texto, /x\.go:3:2: undefined: foo/u);
+  assert.doesNotMatch(resumir(t, 2000, true).texto, /sin uso/u);
+  assert.doesNotMatch(resumir(t).texto, /x\.go/u);
+});
+
+test('tapa contraseñas de variables cortas y de opciones, y deja el código normal', () => {
+  const v = `abcd${'1234'}efgh`;
+  for (const t of [`SMTP_PASS=${v}`, `DB_PASS=${v}`, `Server=x;Pwd=${v};`, `passphrase: ${v}`, `mysql --password ${v}`, `cli --token "${v}"`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['const token = session.accessToken;', 'password: body.password,', 'PWD=/srv/app/web', 'tests_passed: 200123', 'usá --token <tu-token>']) assert.equal(tapar(t), t);
+});

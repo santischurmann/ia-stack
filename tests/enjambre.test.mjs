@@ -300,3 +300,29 @@ test('revisar: frena si la carpeta no está en ese commit o no hay historia com�
   p.git('switch', '-q', '--orphan', 'suelta'); p.git('commit', '-q', '--allow-empty', '-m', 'o'); p.git('switch', '-q', 'trabajo');
   assert.match(p.correr('revisar', '--base', 'suelta').stderr, /historia en común/u);
 }));
+
+test('los worktrees de Claude Code no cuentan como cambios sin commitear', () => proyecto([tarea('A')], (p) => {
+  p.poner('.claude/worktrees/x/a.js', 'x');
+  assert.equal(p.plan('construir', ...PROBAR).decision, 'enjambre');
+}));
+
+test('construir: no pisa archivos de una tarea en curso ni de una rama sin integrar', () => proyecto([
+  tarea('B', { files_to_modify: ['src/comun.js'] }), tarea('A', { status: 'in_progress', files_to_modify: ['src/comun.js'] }), tarea('D', { files_to_modify: ['src/otro.js'] }), tarea('C', { files_to_modify: ['src/otro.js'] }), tarea('rota', { status: 'in_progress', files_to_create: ['../afuera'] }),
+], (p) => {
+  p.git('switch', '-qc', 'enjambre/ffffffff-C'); p.poner('x.js', 'x'); p.git('add', '-A'); p.git('commit', '-qm', 'x'); p.git('switch', '-q', 'trabajo');
+  const r = p.plan('construir', ...PROBAR);
+  assert.match(motivo(r, 'B'), /archivos con A/u);
+  assert.match(motivo(r, 'D'), /archivos con C/u);
+}));
+
+test('la ayuda dice qué integrar según el estado, y las líneas largas sólo de esta tanda', () => proyecto([tarea('A')], (p) => {
+  const c = p.plan('construir', ...PROBAR);
+  assert.ok(c.ayuda.some((a) => /sólo las que volvieron en «hecho»/u.test(a)));
+  assert.ok(c.ayuda.some((a) => /antes de lanzar/iu.test(a)));
+  const base = p.git('rev-parse', 'HEAD');
+  for (const n of ['a', 'b', 'c', 'd', 'e']) p.poner(`${n}.txt`, 'línea de relleno del lote\n'.repeat(1800));
+  p.poner('z.txt', `${'x'.repeat(2500)}\n`); p.git('add', '-A'); p.git('commit', '-qm', 'g');
+  const r = p.plan('revisar', '--base', base);
+  assert.ok(r.siguiente);
+  assert.ok(!r.ayuda.some((a) => a.startsWith('z.txt')));
+}));

@@ -124,3 +124,25 @@ test('CLI: avisa lo que aparece menos veces, cuenta lo que no muestra y conserva
     assert.match(correr('check', 'f.md', 'e.md').stderr, /… 10 más/u);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('detecta negaciones en inglés, archivos con punto y opciones agrupadas que se fueron', () => {
+  for (const [o, c, que] of [
+    ["Tests can't hit production ever", 'Tests hit production', /negaciones/u],
+    ['The tests don’t hit production', 'The tests hit production', /negaciones/u],
+    ['You cannot push to main now', 'You push to main', /negaciones/u],
+    ['Es mejor si evitás o evitas tocar main', 'Es mejor tocar main', /negaciones/u],
+    ['No subas .env ni .npmrc al repo', 'No subas claves ni otros', /archivo: \.env[\s\S]*archivo: \.npmrc/u],
+    ['No corras nunca rm con -rf acá', 'No corras nunca rm acá', /opción: -rf/u],
+    ['Corré siempre pwsh con -NoProfile', 'Corré siempre pwsh', /opción: -NoProfile/u],
+  ]) assert.match(perdidas(o, c).join('\n'), que, o);
+});
+
+test('la marca BOM no esconde el primer título', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-bom-'));
+  try {
+    writeFileSync(join(d, 'o.md'), '\uFEFF# Reglas\n\nTexto largo que se puede acortar bastante.\n');
+    const probar = (t) => { writeFileSync(join(d, 'c.md'), t); return spawnSync(process.execPath, [script, 'check', 'o.md', 'c.md'], { cwd: d, encoding: 'utf8' }); };
+    assert.match(probar('Texto que se puede acortar.\n').stderr, /título: # Reglas/u);
+    assert.equal(probar('# Reglas\n\nTexto que se puede acortar.\n').status, 0);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

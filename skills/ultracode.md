@@ -21,22 +21,24 @@ trading) van de a una, por la fase 7, y marca, spec, plan y diseño, en su propi
 
 ## Construir varias tareas
 Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama de trabajo; el push sigue siendo uno, al final.
-1. Todo commiteado y las tareas en `docs/tasks.json`. Corré `node scripts/enjambre.mjs construir --probar "<suite>"`
+1. Todo commiteado, la suite en verde y las tareas en `docs/tasks.json`. Corré `node scripts/enjambre.mjs construir --probar "<suite>"`
    (`--preparar "npm ci"` si cada copia necesita instalar; `--max 1` si las suites comparten puerto, base o archivos). Imprime un JSON con:
    `decision`, `workflow` (qué lanzar), `integrar` (los `comandos` de cada tarea), `al_final`, `ayuda` y `afuera` (qué no va y por qué).
 2. Decile a la persona en una línea cuántos agentes van y qué quedó `afuera`. Si la decisión es `nada`, no se lanza nada.
    Con ultracode apagado y sin que lo haya pedido, esperá su sí.
 3. Lanzá `Workflow` con `scriptPath` y `args` **tal cual** los imprimió. Un intento por agente.
-4. Integrá de a una tarea. Primero mirá la evidencia del rojo: la salida en el reporte o el recibo en `.ia-stack/red-receipts/` de su rama; sin
-   ninguna, no la integres y seguí por el paso 6. Después sus `comandos`, en orden. Si uno falla, esa tarea se frena y se sigue con las otras, que no comparten archivos:
+4. Integrá de a una las que volvieron en `hecho`; las de `no_integrar` van al paso 6. Primero mirá la evidencia del rojo: la salida en el reporte o el recibo en `.ia-stack/red-receipts/` de su rama; sin
+   ninguna, anotala para el paso 6 y seguí con la próxima. Después sus `comandos`, en orden. Si uno falla, esa tarea se frena y se sigue con las otras, que no comparten archivos:
    - el merge choca: `git merge --abort`; · la suite da rojo después del merge: `git revert -m 1 --no-edit HEAD`.
 5. Corré lo de `al_final`, una vez por ola. Se quitan sólo los worktrees de lo integrado: los otros pueden tener trabajo sin commitear.
 6. Lo que falló: escribí el bloque FALLA (`skills/encargo.md`) en `<carpeta de la ola>/<id>.falla.md` (git no la ve) y replanificá con
-   `--falla <id>:<nivel que falló>:<ese archivo>`; sube un nivel, en rama nueva. Anotá la escalada (`SKILL.md` § Modelos) y
+   `--falla <id>:<nivel que falló>:<ese archivo>`; sube un nivel, en rama nueva. Un
+   merge que choca no es culpa del modelo: apartá la rama como abajo y repetí la tarea sin `--falla`. Anotá la escalada (`SKILL.md` § Modelos) y
    commiteala antes de replanificar.
    `sin_respuesta` no es una falla: si dejó algo útil sin commitear, commitealo en su worktree; después apartá la rama sin borrarla,
    `git branch -m enjambre/<x> guardado/<x>`, y replanificá igual. Si falló el nivel fuerte, decide la persona.
-7. Si `al_final` dice que quedan tareas, mirá el cupo (§ Topes) y corré el comando que imprimió.
+7. Una sola replanificación por ola, después de mirar el cupo (§ Topes): el comando de `al_final` (si no hay, el del paso 1) más un `--falla` por
+   tarea caída. Cuando el reemplazo quedó integrado, quitá el worktree viejo; las ramas viejas se borran sólo con el sí de la persona.
 
 «Hecho» es lo que dice el agente; lo prueban los comandos del paso 4.
 
@@ -44,7 +46,7 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
 `node scripts/enjambre.mjs revisar --base <ref>` reparte el diff en lotes, tapa las claves y saca lo generado. Se lanza igual. Un solo agente
 de control juzga todos los hallazgos juntos. Con `--base todo` revisa el repo entero, sólo si la persona lo pide. Leé el resultado así:
 - `confirmado`: se arregla. `rechazado`: se descarta. `dudoso` o `sin_verificar`: se le muestra a la persona, no se da por cierto ni por falso.
-- `sin_revisar` lista los lotes que nadie terminó: no están limpios.
+- `sin_revisar` lista los lotes que nadie terminó: relanzalos una vez; si siguen así, nombráselos a la persona y no digas que está limpio.
 - Si trae `siguiente`, quedaron lotes: corré ese comando tal cual o decí cuáles no se miraron. Arreglá recién con todas las tandas
   leídas: si commiteás en el medio, frena, porque los revisores leerían otro código.
 
@@ -56,9 +58,9 @@ afirmación vuelve con su fuente. Lo que cambie una decisión se comprueba antes
 - Por ola: 4 agentes y, al revisar, 1 de control. Esfuerzo `medium`. Nada de paneles por hallazgo ni «hasta que no aparezca nada más».
 - Antes de cada ola, el ritmo de `SKILL.md` § Cupo: encima del ritmo no se abre; al 85 % de la ventana de 5 h se frena y se avisa la hora de
   reinicio. Con el cupo «desconocido», una ola y se pregunta.
-- Tras 3 olas en un mismo pedido: mostrá el gasto con `node scripts/rastro.mjs --ultimas 1` y preguntá.
+- Tras 3 olas en un mismo pedido, salvo que haya dicho «sin tope» o un número que pida más: mostrá el gasto con `node scripts/rastro.mjs --ultimas 1` y preguntá.
 - Si se corta en la misma sesión, se retoma con `resumeFromRunId` y los `args` de `plan.json` (en la `carpeta` de esos `args`). En una sesión nueva: la
-  rama `enjambre/<ola>-<id>` dice la carpeta, `.ia-stack/enjambre/<ola>/plan.json`; integrá lo que quedó por el paso 4 y replanificá el resto.
+  rama `enjambre/<ola>-<id>` dice la carpeta, `.ia-stack/enjambre/<ola>/plan.json`; integrá por el paso 4 sólo lo commiteado y con recibo del rojo; lo demás es `sin_respuesta`.
 
 ## Sin la herramienta Workflow
 Los mismos encargos (`<carpeta>/<id>.md`) y agentes con la herramienta de subagentes, hasta 4 a la vez, cada constructor con `isolation:
