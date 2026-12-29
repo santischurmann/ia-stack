@@ -22,7 +22,7 @@ const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.
 const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
 const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
-const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|deploy|public(?:ar|á|al)|instal)/iu;
+const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|soluci[oó]n|resolv|despleg|deploy|public(?:ar|á|al)|instal)/iu;
 // Lista cerrada: después de un enlace (y, una coma, `&&`…) sólo puede venir otra lectura o algo que se lee. Lo que no se reconoce no es mecánica.
 const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,.:]\s+)(?!`
   + String.raw`(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|dime|ver|inform|report|explic|coment)(?:[aeiáéí]r?)?(?:me|nos)?(?:l[oae]s?)?(?!\p{L})`
@@ -36,7 +36,10 @@ const ENCADENA = /[;\n]|&&|\||hasta que/iu;
 // Infinitivo, imperativo con tilde o voseo con pronombre (mandale, ejecutalo), en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
 const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|usan?) \S+|`[^`]*`|\S*[/\\]\S*|\S+\.\w+/gu;
 const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
-const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
+const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
+// «Mostrar X en la tarjeta» es construir interfaz, no leer.
+const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz)s?(?!\p{L})/iu;
+const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
@@ -47,8 +50,10 @@ const ANTES = [
 export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
-  if (porRiesgo || ALTO.test(texto)) clase = 'alto_requisito';
-  else if (MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA].every((re) => !re.test(texto)) && (LEE.test(texto) || !Y_ARTICULO.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '))) clase = 'mecanica';
+  const mecanica = MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA, EN_PANTALLA].every((re) => !re.test(texto)) && (LEE.test(texto) || !Y_ARTICULO.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '));
+  if (porRiesgo || ALTO.test(mecanica ? texto.replace(PLAN_O_SPEC, ' ') : texto)) clase = 'alto_requisito';
+  // Leer una spec o un plan no pide el nivel fuerte, pero tampoco el barato.
+  else if (mecanica && !ALTO.test(texto)) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];
   const antes = ANTES.find(([re]) => re.test(texto))?.[1] ?? null;

@@ -142,12 +142,12 @@ export async function main(argv) {
     const k = resto[i].slice(2);
     const valores = [];
     for (i++; i < resto.length && !resto[i].startsWith('--'); i++) valores.push(resto[i]);
-    // PowerShell parte `id,id,id` sin comillas en varios argumentos.
+    // Con espacios después de las comas, la consola parte la lista en varios argumentos.
     const lista = k === 'antes' || k === 'despues';
     if (!['home', 'proyecto', ...(orden === 'comparar' ? ['antes', 'despues'] : ['ultimas'])].includes(k) || valores.length === 0 || (valores.length > 1 && !lista)) { console.error(USO); return 2; }
     o[k] = valores.join(',');
   }
-  const ids = [o.antes, o.despues].map((x) => x?.split(',') ?? []);
+  const ids = [o.antes, o.despues].map((x) => x?.split(/,+/u) ?? []);
   const vale = orden === 'sesiones' ? /^[1-9]\d*$/u.test(o.ultimas) : orden === 'comparar' && ids.every((l) => l.length > 0 && l.every((x) => /^[\w-]+$/u.test(x)));
   if (!vale) { console.error(USO); return 2; }
   const dir = join(o.home, '.claude', 'projects', slug(resolve(o.proyecto)));
@@ -177,7 +177,7 @@ export async function main(argv) {
     console.log(`SESIÓN ${id} · arranque ${num(s.arranque)} · ${s.respuestas.length} respuestas propias${s.agentes.length > 0 ? '; abajo, tokens con subagentes' : ''}`);
     for (const [m, u] of s.por) console.log(`  ${m}: nuevos ${num(u.nuevos)} · escritos ${num(u.escritos)} · releídos ${num(u.releidos)} · salida ${num(u.salida)}`);
     if (s.agentes.length > 0) console.log(`  ${s.agentes.length} ${s.agentes.length === 1 ? 'subagente' : 'subagentes'}, arranque mediano ${num(mediana(s.agentes.map((a) => a.arranque)))}`);
-    if (s.raros > 0) console.log(`  ${s.raros} sin medir: formato no reconocido, el total queda corto`);
+    if (s.raros > 0) console.log(`  ${s.raros} subagente(s) sin medir: formato no reconocido, el total queda corto`);
     const f = fugas([s, ...s.agentes].map((x) => x.usos), resolve(o.proyecto));
     if (f.length > 0) console.log(f.join('\n'));
   }

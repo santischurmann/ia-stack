@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENTES, estadoDe } from './agentes.mjs';
 import { clasificarTarea, siguienteNivel } from './clasificar-tarea.mjs';
@@ -211,7 +211,7 @@ function revisar(o) {
     const motivo = PRIVADO.test(ruta) ? 'guarda claves: no se lee' : noAbrir(ruta, 0);
     if (motivo) { afuera.push({ id: ruta, motivo }); continue; }
     // Con la ruta vieja git traería también lo de adentro, que pasa por el filtro archivo por archivo.
-    if (rutas.some((r) => r.startsWith(`${ruta}/`))) { afuera.push({ id: ruta, motivo: 'pasó de archivo a carpeta: su borrado no se revisó' }); continue; }
+    if (rutas.some((r) => r.startsWith(`${ruta}/`))) { afuera.push({ id: ruta, motivo: 'cambió entre archivo y carpeta: esa ruta no se revisó, lo de adentro sí' }); continue; }
     // Una ruta por vez: git puede dar dos bloques para un archivo que cambió de tipo, y emparejar por posición mezclaría nombres.
     const diff = tapar(git(raiz, '--literal-pathspecs', 'diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', base, hasta, '--', ruta));
     if (diff === '') { afuera.push({ id: ruta, motivo: 'git no devolvió su diff: no se revisó' }); continue; }
@@ -248,7 +248,8 @@ function leerOpciones([orden, ...resto]) {
   for (let i = 0; i < resto.length; i += 2) {
     const k = resto[i].replace(/^--/u, '');
     if (!resto[i].startsWith('--') || !Object.hasOwn(o, k) || !resto[i + 1]) return null;
-    if (k === 'falla') o.falla.push(resto[i + 1]); else o[k] = resto[i + 1];
+    // Absoluta: `siguiente` la repite desde la raíz.
+    if (k === 'falla') o.falla.push(resto[i + 1].replace(PEDIDO_FALLA, (_, id, nivel, ruta) => `${id}:${nivel}:${resolve(ruta).replaceAll('\\', '/')}`)); else o[k] = resto[i + 1];
   }
   const vale = orden === 'construir' ? o.probar && /^[1-9]$/u.test(o.max) && Number(o.max) <= TOPES.por_ola && o.falla.every((f) => PEDIDO_FALLA.test(f)) : o.base && /^[1-9]\d*$/u.test(o.desde);
   return vale ? [orden === 'construir' ? construir : revisar, o] : null;

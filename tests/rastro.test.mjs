@@ -179,8 +179,15 @@ test('saltea el cambio de carpeta y el «&» de PowerShell, y no aconseja correr
   assert.equal(comando('& "C:/x/node.exe" a.mjs'), 'node');
 });
 
-test('comparar acepta la lista partida, como la pasa PowerShell sin comillas', () => {
+test('comparar acepta la lista con espacios después de las comas, que la consola parte', () => {
   assert.equal(correr('comparar', '--antes', 'k1', 'k2', 'k3', '--despues', 'k4', 'k5', 'k6').stdout, correr('comparar', '--antes', 'k1,k2,k3', '--despues', 'k4,k5,k6').stdout);
-  assert.match(correr('comparar', '--antes', 'k1', 'k2', 'k3', '--despues', 'k4', 'k5', 'k6').stdout, /^peso mediano/u);
+  assert.match(correr('comparar', '--antes', 'k1,', 'k2,', 'k3', '--despues', 'k4,', 'k5,', 'k6').stdout, /^peso mediano/u);
   assert.equal(correr('sesiones', '--ultimas', '3', '4').status, 2);
+});
+
+test('dice qué es lo que quedó sin medir', () => {
+  guardar('zz-raro', [uso('1', 'claude-opus', 1, 1, 1, 1)]);
+  mkdirSync(join(dir, 'zz-raro', 'subagents'), { recursive: true });
+  writeFileSync(join(dir, 'zz-raro', 'subagents', 'agent-1.jsonl'), JSON.stringify({ type: 'assistant', message: { id: 'q', model: 'm' } }));
+  assert.match(correr('sesiones', '--ultimas', '99').stdout, /1 subagente\(s\) sin medir: formato no reconocido/u);
 });

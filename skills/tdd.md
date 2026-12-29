@@ -58,5 +58,5 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
 ## Si falla
 - Ver Escalada en `SKILL.md`; si sos subagente, devolvé el bloque FALLA de `skills/encargo.md`. El rojo buscado del paso 1 no cuenta como falla.
 - Si la sesión se corta, retomá así: leé `.ia-stack/ESTADO.md`, corré las pruebas de la tarea
-  (fallan: repetí `verify-red` y `emit`, y seguí con el verde; pasan: mirá qué bordes faltan y después el limpio, salvo con el hook puesto y el recibo vencido: ahí salteá el limpio y anotalo) y revisá las pruebas con `git status --short` y
+  (fallan por la conducta: repetí `verify-red` y `emit`, y seguí con el verde; pasan: mirá qué bordes faltan y después el limpio, salvo con el hook puesto y el recibo vencido: ahí salteá el limpio y anotalo; no cargan porque quedó código a medio escribir: `git stash push -u -- <archivo>`, `verify-red`, `emit` y `git stash pop`) y revisá las pruebas con `git status --short` y
   `git diff HEAD`: las nuevas sin seguimiento no salen en el diff, se leen enteras.

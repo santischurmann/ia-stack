@@ -189,3 +189,9 @@ test('describir algo que anda mal es diagnóstico, y el voseo con pronombre tamb
   for (const t of ['ver qué pasa con el botón que no funciona', 'ver el botón que no anda', 'buscar lo que se rompe al guardar', 'leé el informe y con eso mandale el resumen al cliente', 'leé el plan y con eso ejecutalo']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['leé el README y contame qué dice', 'listar los modelos', 'buscá el modelo y mostramelo']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('buscar un problema o una solución no es leer, ni mostrar algo en una pantalla; leer una spec no pide el nivel fuerte', () => {
+  for (const t of ['buscar una solución al problema de memoria', 'buscá una alternativa a Redux', 'buscar fugas de memoria en el servidor', 'buscar cuellos de botella en el listado', 'mostrar el stock disponible en la tarjeta del producto', 'listar los productos en la página de inicio']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['leé la spec', 'resumí el plan de trabajo']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['leé la spec y escribí el código', 'escribir el plan de trabajo']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+});

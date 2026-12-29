@@ -33,7 +33,7 @@ const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
 const TIPO_ADENTRO = new RegExp(`^\\s+${ANTES}(?:class|interface|enum|struct|trait|record)\\s+[\\p{L}_$][\\p{L}\\p{N}_$]*\\s*(?:[<({:]|extends\\b|implements\\b|$)`, 'u');
 const ABRE = /^\s+(?:(?:async|static|get|set)\s+)*(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*(?=\()/u;
-const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?`;
+const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+){0,4}`;
 const CON_TIPO = new RegExp(`^\\s+${MODIFICADO}[\\p{L}_$][\\p{L}\\p{N}_$]*(?:<[^>]*>)?\\s*\\(`, 'u');
 /** Un método cuyos parámetros traen paréntesis o siguen en otras líneas: `nombre(…) {`. */
 function metodoLargo(l, i) {

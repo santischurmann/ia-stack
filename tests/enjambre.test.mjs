@@ -340,7 +340,7 @@ test('revisar: un archivo que pasó a ser carpeta no mete lo privado de adentro'
   const base = p.git('rev-parse', 'HEAD');
   p.git('rm', '-q', 'config'); p.poner('config/.env', 'VALOR=zzPrivado\n'); p.poner('config/a.js', 'const a = 1;\n'); p.git('add', '-A', '-f'); p.git('commit', '-qm', 'dos');
   const r = p.plan('revisar', '--base', base);
-  assert.match(motivo(r, 'config'), /pasó de archivo a carpeta/u);
+  assert.match(motivo(r, 'config'), /cambió entre archivo y carpeta/u);
   assert.doesNotMatch(readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /zzPrivado/u);
 }));
 
@@ -383,4 +383,13 @@ test('con todo hecho lo dice, y revisar avisa qué leer antes de commitear', () 
   p.poner('z.js', 'const z = 1;\n'); p.git('add', '-A'); p.git('commit', '-qm', 'z');
   const ayuda = p.plan('revisar', '--base', base).ayuda.join('\n');
   for (const re of [/no_revisado/u, /sin_verificar/u, /antes de commitear/u]) assert.match(ayuda, re);
+}));
+
+test('una carpeta que pasa a archivo también se avisa, y la falla se repite con ruta absoluta', () => proyecto([tarea('A'), tarea('B', { depends_on: ['A'] })], (p) => {
+  p.poner('lib/x/uno.js', 'const uno = 1;\n'); p.git('add', '-A'); p.git('commit', '-qm', 'x');
+  const base = p.git('rev-parse', 'HEAD');
+  p.git('rm', '-rq', 'lib/x'); p.poner('lib/x', 'ahora archivo\n'); p.git('add', '-A'); p.git('commit', '-qm', 'y');
+  assert.match(motivo(p.plan('revisar', '--base', base), 'lib/x'), /cambió entre archivo y carpeta/u);
+  p.poner('.ia-stack/enjambre/.gitignore', '*\n'); p.poner('.ia-stack/enjambre/f.log', 'rompe');
+  assert.match(p.plan('construir', ...PROBAR, '--falla', 'B:medio:.ia-stack/enjambre/f.log').siguiente, /--falla '?B:medio:(?:[A-Za-z]:|\/)/u);
 }));

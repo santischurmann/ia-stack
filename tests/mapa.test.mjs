@@ -382,3 +382,11 @@ test('esquema de Markdown: bloques anidados y código cerrado en el mismo rengl�
   poner('docs/anidado.md', `# Uno\n${c4}md\n${c3}sh\n# comentario\n${c3}\n# otro\n${c4}\n## Dos\n${c3}npm test${c3}\n## Tres\n~~~\n# no\n${c3}\n# tampoco\n~~~\n## Cuatro\n`);
   assert.equal(correr('esquema', 'docs/anidado.md').stdout, '16 líneas\n1 # Uno\n8 ## Dos\n10 ## Tres\n16 ## Cuatro\n');
 });
+
+test('un tipo con espacios (Java, C#) no esconde el método', () => {
+  poner('src/Datos.java', 'class Datos {\n    public Map<String, Object> getDatos() {\n    }\n    public <T> List<T> listarTodo(int a) {\n    }\n    private x = f(1);\n}\n');
+  const r = correr('esquema', 'src/Datos.java').stdout;
+  assert.match(r, /^2 .*getDatos/mu);
+  assert.match(r, /^4 .*listarTodo/mu);
+  assert.doesNotMatch(r, /private x/u);
+});
