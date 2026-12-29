@@ -58,3 +58,5 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
   comparar --antes <ids> --despues <ids>`. Si los rangos se pisan, no hay ahorro que contar. Un cambio hecho sólo para
   ahorrar y que no baja el gasto se saca. Medir también cuesta: sólo para lo que se va a reusar, con una tarea chica.
 - Nunca digas un porcentaje de ahorro que no salga de ahí.
+
+Las ideas vienen de Token Architect, Caveman y Ponytail, con texto y código propios. El detalle está en `docs/ahorro-cobertura.md`, en el repositorio de IA Stack.

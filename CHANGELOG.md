@@ -1,5 +1,15 @@
 # Cambios
 
+## [3.7.0] - 29-12-2026
+
+Ahorro de tokens, mejor elección de modelo y trabajo en paralelo con topes. Etiquetada como `v3.7.0` en git.
+
+- Ahorro (`skills/ahorro.md`): buscar sin abrir archivos enteros (`mapa.mjs`), salidas cortas con las claves tapadas (`salida-corta.mjs`), acortar instrucciones sin perder reglas (`comprimir.mjs`), ver en qué se fueron los tokens (`rastro.mjs`) y listar atajos pendientes (`atajos.mjs`).
+- Incorpora funciones de Token Architect, Caveman y Ponytail con código propio, sin llamarlos en uso. Qué quedó completo, parcial o afuera, y los créditos: `docs/ahorro-cobertura.md`.
+- Elección de modelo: `clasificar-tarea.mjs` reconoce mejor qué es sólo leer y qué es construir o diagnosticar, y ante la duda sube al nivel medio.
+- Ultracode (`skills/ultracode.md`): `enjambre.mjs` arma sin IA olas de hasta 4 agentes, más 1 de control al revisar, con cuatro agentes livianos (`agentes.mjs`). Los topes cuentan agentes, no tokens.
+- Límites: el ahorro no está medido en proyectos reales. El planificador está probado con repos de prueba, pero una ola real con la herramienta Workflow no. Las rondas de revisión llegaron al máximo de 10 sin una limpia: la última dio 0 hallazgos altos, 4 medios y 15 bajos, todos corregidos, y esos arreglos no pasaron por otra ronda.
+
 ## [3.6.1] - 29-12-2026
 
 El protocolo no lleva datos ni proyectos de quien lo escribe. Etiquetada como `v3.6.1` en git.

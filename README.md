@@ -1,6 +1,6 @@
 # IA Stack
 
-Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.6.1**. <!-- respaldo: SKILL.md "3.6.1"; SKILL.md "gastando lo mínimo" -->
+Un método de trabajo para construir software con un agente de IA gastando lo mínimo del cupo de tu plan. Versión **3.7.0**. <!-- respaldo: SKILL.md "3.7.0"; SKILL.md "gastando lo mínimo" -->
 
 ## Para quién es
 
@@ -325,6 +325,22 @@ cupo queda «desconocido»: nunca se estima. <!-- respaldo: contracts/planes.jso
 Si el host informa el cupo, al 85 % del límite de 5 horas frena lo que no sea la tarea en curso y
 te avisa la hora de reinicio. <!-- respaldo: SKILL.md "85"; SKILL.md "hora de reinicio" -->
 
+## Gastar menos tokens
+
+Lo que más suele gastar es lo que el agente lee, porque se vuelve a pagar en cada turno. El orden es siempre el mismo: leer menos,
+menos turnos, escribir menos código, hablar menos. <!-- respaldo: skills/ahorro.md "se vuelve a pagar en cada turno"; skills/ahorro.md "leer menos, menos turnos, escribir menos código, hablar menos" -->
+
+- **Buscar sin leer de más:** `scripts/mapa.mjs` ubica dónde se define algo, quién lo usa o qué tiene un archivo grande, sin gastar IA. <!-- respaldo: skills/ahorro.md "dónde se define algo"; skills/ahorro.md "qué tiene un archivo grande" -->
+- **Salidas cortas:** `scripts/salida-corta.mjs` corre un comando, muestra lo importante, tapa claves y dice dónde quedó la salida completa. <!-- respaldo: skills/ahorro.md "tapa claves y dice dónde quedó la salida completa" -->
+- **El modelo justo:** `scripts/clasificar-tarea.mjs` sugiere qué nivel de modelo lleva una tarea. <!-- respaldo: skills/ahorro.md "qué nivel de modelo lleva una tarea" -->
+- **Medir, no prometer:** `scripts/rastro.mjs` muestra en qué se fueron los tokens. El ahorro no está medido en proyectos reales: medilo en el tuyo. <!-- respaldo: skills/ahorro.md "Medir, no prometer" -->
+- **Con ultracode:** el trabajo en paralelo va en olas de hasta 4 agentes y, al revisar, 1 de control; los topes cuentan agentes, no tokens. <!-- respaldo: skills/ultracode.md "4 agentes y, al revisar, 1 de control"; skills/ultracode.md "los topes cuentan agentes, no tokens" -->
+
+Nunca se ahorra en pruebas, evidencia, seguridad ni en lo que la persona pidió. <!-- respaldo: skills/ahorro.md "evidencia, seguridad ni en lo que la persona pidió" -->
+
+Las ideas vienen de Token Architect, Caveman y Ponytail, sin descargarlos ni ejecutarlos. Qué quedó completo, parcial o afuera está en
+[`docs/ahorro-cobertura.md`](docs/ahorro-cobertura.md). <!-- respaldo: skills/ahorro.md "Las ideas vienen de Token Architect, Caveman y Ponytail" -->
+
 ## Qué archivos crea en tu proyecto
 
 - `.ia-stack/runtime/`: la copia del protocolo y sus scripts; queda fuera de git. <!-- respaldo: INSTALL.md ".ia-stack/runtime/" -->
@@ -475,9 +491,9 @@ especializada (ver [`SECURITY.md`](SECURITY.md)). <!-- respaldo: skills/recibo-y
 ```text
 SKILL.md      el núcleo: se lee siempre
 phases/       las fases, una por archivo
-skills/       apoyos: auditoria-skills, brainstorm-egm, encargo,
-              modo-breve, modo-continuo, recibo-y-seguridad,
-              stack, tdd
+skills/       apoyos: ahorro, auditoria-skills, brainstorm-egm,
+              encargo, modo-breve, modo-continuo,
+              recibo-y-seguridad, stack, tdd, ultracode
 contracts/    ruteo de modelos, gates, planes, matriz de stack,
               entre otros
 templates/    pedido, caio, research, marca, spec, plan y estado,
