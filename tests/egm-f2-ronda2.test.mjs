@@ -53,3 +53,17 @@ test('sesiones.json · test que falla primero, recibos y niveles', () => {
   assert.match(s.glosario, /recibo = .*verify-receipt/u);
   assert.match(s.glosario, /barato = haiku.*medio = sonnet.*fuerte = opus/u);
 });
+
+test('ronda 12 · las guías dicen qué recibe cada paso, quién lo guarda, qué agente lee y cómo salir de un registro mal cargado', () => {
+  const guia = leer('skills/brainstorm-egm.md');
+  assert.match(guia, /en 3 y 5, dos rutas: la última propuesta y las fallas/u);
+  assert.match(guia, /la sesión principal guarda cada salida en `\.ia-stack\/handoffs\/<pieza>-paso-<n>\.md`/u);
+  assert.match(guia, /Lectores por ronda \(`ia-revisor`\)/u);
+  assert.match(guia, /`publicar` no llega a chico/u);
+  assert.match(guia, /contracts\/model-routing\.json/u);
+  assert.match(guia, /repetida o mal cargada se corrige en `\.ia-stack\/metricas\.jsonl`/u);
+  const spec = leer('phases/05-spec.md');
+  assert.match(spec, /las del radar, en `docs\/research\.md`/u);
+  assert.match(spec, /^10\. Corré el Gate; si pasa,/mu);
+  assert.match(leer('skills/ultracode.md'), /`bloqueado`[^\n]*Mientras esperás la respuesta, ponela en `blocked`/u);
+});

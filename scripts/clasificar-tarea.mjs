@@ -36,11 +36,11 @@ const ENCADENA = /[;\n]|&&|\||\s[-–—]\s|\s\((?=\p{L})|hasta que/iu;
 // Infinitivo, imperativo con tilde o voseo con pronombre (mandale, ejecutalo), en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
 const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|usan?) \S+|`[^`]*`|\S*[/\\]\S*|\S+\.\w+/gu;
 const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
-const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
+const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:mejor(?:es)?|conviene|estrategias?|opci[oó]n(?:es)?|motivos?|raz[oó]n(?:es)?|origen|demoras?|problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
 // «Mostrar X en la tarjeta» es construir interfaz, no leer.
 const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz)s?(?!\p{L})/iu;
-// «Ver que mande el mail» es lograrlo; «ver qué manda», leer.
-const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})/iu;
+// «Ver que mande el mail» o «buscar una forma de que cargue rápido» es lograrlo; «ver qué manda», leer.
+const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})|(?<!\p{L})(?:formas?|maneras?|modos?) de(?!\p{L})/iu;
 const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [

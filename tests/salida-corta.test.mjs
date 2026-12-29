@@ -290,3 +290,13 @@ test('una cantidad de tokens en JSON pegado no se lleva el error que sigue, y un
   tapar('"token":null,"relleno":"aaaaaaaaaaaaaaaaaaaa",'.repeat(40000));
   assert.ok(Date.now() - antes < 4000, `${Date.now() - antes} ms`);
 });
+
+test('una clave pasada como opción se tapa aunque el nombre tenga prefijo o venga en una lista de argumentos', () => {
+  const v = `zz${'99'}clave88`;
+  for (const t of [`> deploy --access-token ${v}`, `--client-secret ${v}`, `--db-password "${v}"`, `spawnargs: [ '--password', '${v}' ]`, `["--auth-token","${v}"]`, `[\n  '--api-key',\n  '${v}'\n]`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['--max-tokens 4096000', 'usá `--token`, después seguí', '--password-file /etc/archivo', "[ '--token', '--verbose' ]"]) assert.equal(tapar(t), t);
+  const antes = Date.now();
+  tapar('--a-b-c-d-e-f-g-h '.repeat(20000));
+  tapar(`--${'a-'.repeat(100000)}`);
+  assert.ok(Date.now() - antes < 4000, `${Date.now() - antes} ms`);
+});

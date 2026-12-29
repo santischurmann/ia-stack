@@ -15,7 +15,7 @@ pueda implementarlo.
 2. Escribí `docs/spec.md` con `templates/spec.md`, en una página:
    - qué se construye;
    - qué no se construye;
-   - tecnología con versiones fijadas (las del radar);
+   - tecnología con versiones fijadas (las del radar, en `docs/research.md`);
    - criterios de aceptación numerados y medibles, los del pedido más los técnicos.
 3. Marcala como borrador. No se congela hasta que la persona apruebe el preview (fase 6).
 4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte.
@@ -27,7 +27,7 @@ pueda implementarlo.
    --altos <n> --medios <n> --bajos <n>` (todos los hallazgos, salvo los que comprobaste que son falsos).
 8. No hay máximo de rondas: si la última trajo algún hallazgo verdadero, resolvelo y corré otra, hasta una con 0 altos, 0 medios y 0 bajos.
 9. Actualizá `.ia-stack/ESTADO.md`.
-10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
+10. Corré el Gate; si pasa, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 `docs/spec.md` en borrador, con la última ronda de EGM limpia.

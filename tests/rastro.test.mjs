@@ -40,7 +40,7 @@ after(() => rmSync(home, { recursive: true, force: true }));
 
 test('cuenta cada respuesta una vez y separa por modelo y por subagentes', () => {
   const s = correr('sesiones').stdout;
-  assert.match(s, /arranque 1\.000/u);
+  assert.match(s, /arranque 1\.000 \(incluye el primer mensaje\)/u);
   assert.match(s, /claude-opus: nuevos 10 · escritos 900 · releídos 90 · salida 50/u);
   assert.match(s, /claude-haiku: nuevos 101 · escritos 400 · releídos 1\.000 · salida 10/u);
   assert.match(s, /2 subagentes, arranque mediano 400/u);

@@ -142,7 +142,7 @@ function donde(args) {
   const terminos = args.flatMap((a) => a.split(/\s+/u)).filter(Boolean);
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
-  const mejor = new Map(archivos().filter((a) => cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: a.motivo === 'binario chico' && /\.(?:docx|pptx|xlsx|pdf)$/iu.test(a.ruta) ? 'no busco adentro: usá `esquema`' : a.motivo && a.motivo !== ENORME ? `no se lee: ${a.motivo}` : 'coincide el nombre', puntos: cuantos(a.ruta) * 4 }]));
+  const mejor = new Map(archivos().filter((a) => cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: a.motivo?.startsWith('binario') && /\.(?:docx|pptx|xlsx|pdf)$/iu.test(a.ruta) ? 'no busco adentro: usá `esquema`' : a.motivo && a.motivo !== ENORME ? `no se lee: ${a.motivo}` : 'coincide el nombre', puntos: cuantos(a.ruta) * 4 }]));
   const veces = new Map();
   for (const x of lineas()) {
     const enLinea = cuantos(x.l);
@@ -235,7 +235,7 @@ function esquema([ruta]) {
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
-    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n'); } catch { /* no es JSON válido: se trata como texto */ }
+    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n') || 'JSON sin claves'; } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';

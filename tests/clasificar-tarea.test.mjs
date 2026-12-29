@@ -214,3 +214,8 @@ test('una segunda orden después de un guion o entre paréntesis no es sólo lee
   assert.equal(clasificarTarea('listar los archivos viejos').clase, 'mecanica');
   for (const t of ['diseña el sistema de avisos', 'diseñame el sistema de avisos']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
 });
+
+test('buscar la mejor opción, el motivo de algo o una forma de lograrlo pide criterio, no el nivel barato', () => {
+  for (const t of ['buscar la mejor librería de gráficos', 'encontrar la mejor estrategia de precios', 'buscar una forma de que la web cargue más rápido', 'encontrar una manera de que las consultas tarden menos', 'encontrar el motivo de la demora en el listado', 'buscar la razón del salto en el listado', 'encontrar el origen del salto en el listado']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['buscar dónde se usa formatDate', 'listar los archivos de src']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

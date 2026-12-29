@@ -5,7 +5,7 @@
 //        node scripts/rastro.mjs comparar --antes <id,id,id> --despues <id,id,id>
 //
 // POR QUE EXISTE. El gasto grande casi nunca es lo que el agente escribe: es lo que lee y se vuelve a pagar en cada turno. Muestra por
-// sesión el arranque fijo, los tokens por modelo (cada respuesta una sola vez, aunque el registro la repita), los subagentes,
+// sesión el arranque (la entrada de la primera respuesta: lo fijo más el primer mensaje), los tokens por modelo (cada respuesta una sola vez, aunque el registro la repita), los subagentes,
 // el mismo rango de un archivo releído 3 veces o más sin un Edit o Write en ese mismo contexto, las salidas de más de 20.000 caracteres y los comandos que devuelven mucho más de una vez.
 // `comparar` mide si un cambio ahorró: la misma tarea, tres veces antes y tres después.
 //
@@ -175,7 +175,7 @@ export async function main(argv) {
     const s = await sesion(dir, id);
     if (typeof s === 'string') { console.log(`SESIÓN ${id}: ${s}`); continue; }
     medidas++;
-    console.log(`SESIÓN ${id} · arranque ${num(s.arranque)} · ${s.respuestas.length} respuestas propias${s.agentes.length > 0 ? '; abajo, tokens con subagentes' : ''}`);
+    console.log(`SESIÓN ${id} · arranque ${num(s.arranque)} (incluye el primer mensaje) · ${s.respuestas.length} respuestas propias${s.agentes.length > 0 ? '; abajo, tokens con subagentes' : ''}`);
     for (const [m, u] of s.por) console.log(`  ${m}: nuevos ${num(u.nuevos)} · escritos ${num(u.escritos)} · releídos ${num(u.releidos)} · salida ${num(u.salida)}`);
     if (s.agentes.length > 0) console.log(`  ${s.agentes.length} ${s.agentes.length === 1 ? 'subagente' : 'subagentes'}, arranque mediano ${num(mediana(s.agentes.map((a) => a.arranque)))}`);
     if (s.raros > 0) console.log(`  ${s.raros} subagente(s) sin medir: formato no reconocido, el total queda corto`);

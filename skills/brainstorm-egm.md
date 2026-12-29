@@ -13,14 +13,14 @@ es obvia, se dice en una línea y se sigue.
 
 ## Ronda de brainstormings: 5 pasos fijos
 
-Regla fija. Siempre nivel fuerte (Opus, `medium`), excepción al modelo más barato (contrato § rondas).
+Regla fija. Siempre nivel fuerte (Opus, `medium`), excepción al modelo más barato (el contrato es `contracts/model-routing.json`, § rondas).
 
 **Cuándo:** sola, en las fases de `rondas.fases` del contrato (2, 4 y 5; 7 por cada tarea de alto
-requisito o en área de riesgo; la 8 corre sólo EGM), al cambiar el propio protocolo y cuando la
+requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 8 corre sólo EGM), al cambiar el propio protocolo y cuando la
 persona la pide. Chico no la corre, salvo la de una tarea de alto requisito y la del protocolo.
 
 **Cómo:** un subagente por paso, en este orden y sin saltear. Cada paso recibe la salida del
-anterior. Los pasos 2 y 4 atacan y no elogian. Se aplica lo hallado; no se resume.
+anterior; la sesión principal guarda cada salida en `.ia-stack/handoffs/<pieza>-paso-<n>.md`. Los pasos 2 y 4 atacan y no elogian. Se aplica lo hallado; no se resume.
 
 ```
 paso: 1 brainstorming
@@ -34,7 +34,7 @@ paso: 5 brainstorming final
 
 ```
 paso: <n y nombre, de la lista de arriba>
-entrada: <ruta del documento, o de la salida del paso anterior en `.ia-stack/handoffs/`; nunca pegada>
+entrada: <ruta del documento, o de la salida del paso anterior en `.ia-stack/handoffs/`; en 3 y 5, dos rutas: la última propuesta y las fallas; nunca pegada>
 entrega: <brainstorming: propuesta completa y corregida | adversarial: fallas, una por línea,
          con severidad, lugar y arreglo concreto; sin elogios>
 ```
@@ -44,8 +44,8 @@ entrega: <brainstorming: propuesta completa y corregida | adversarial: fallas, u
 Elephant Goldfish Model. El autor (elefante) recuerda todo el contexto y no ve lo que falta en el
 papel. Los lectores (goldfish) reciben **sólo el documento**, ya corregido por la ronda anterior.
 
-**Lectores por ronda:** medio 2 (comprensión y alcance; implementación y diseño); grande 4 (uno por
-rol); chico (alto requisito o `protocolo`), 2. Siempre nuevos en cada ronda.
+**Lectores por ronda (`ia-revisor`):** medio 2 (comprensión y alcance; implementación y diseño); grande 4 (uno por
+rol); chico (alto requisito o `protocolo`; `publicar` no llega a chico), 2. Siempre nuevos en cada ronda.
 - **Comprensión:** términos sin explicar, pasos donde no sabría qué hacer, cifras que no cierran.
 - **Alcance:** qué sobra, qué se puede fusionar, qué promete de más.
 - **Implementación:** decisiones sin definir, criterios que no se pueden medir, dependencias dudosas.
@@ -73,7 +73,7 @@ El cupo (`SKILL.md` § Cupo) sólo la pausa: al renovarse, se sigue con la ronda
 
 **Registro:** por ronda, `node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n>
 --altos <n> --medios <n> --bajos <n>`, contando todos los hallazgos salvo los que se comprobó que son falsos.
-Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`.
+Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`. Una línea repetida o mal cargada se corrige en `.ia-stack/metricas.jsonl` (borrá la repetida o poné el dato real, nunca menos hallazgos verdaderos).
 
 **Comprobación:** `node scripts/verify-egm-convergencia.mjs check --pieza <nombre> --tamano
 <chico|medio|grande>` (el del cambio, también en `protocolo`) lee ese registro; no sabe si el

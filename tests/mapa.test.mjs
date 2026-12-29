@@ -415,3 +415,13 @@ test('esquema y simbolo: tablas de MySQL, métodos privados y genéricos, y susp
   assert.match(correr('esquema', 'src/Corrutina.kt').stdout, /^2 .*cargarLento/mu);
   assert.match(correr('simbolo', 'cargarLento').stdout, /Corrutina\.kt:2 define/u);
 });
+
+test('un documento de más de 1 MB también se abre con esquema, y un JSON sin claves lo dice', () => {
+  poner('grande/ventas.pptx', 'x');
+  truncateSync(join(d, 'grande/ventas.pptx'), 2 * 1024 * 1024);
+  assert.match(correr('donde', 'ventas').stdout, /ventas\.pptx · no busco adentro: usá .esquema./u);
+  for (const [i, t] of ['{}', 'null', '5'].entries()) {
+    poner(`vacio${i}.json`, t);
+    assert.equal(correr('esquema', `vacio${i}.json`).stdout, 'JSON sin claves\n');
+  }
+});

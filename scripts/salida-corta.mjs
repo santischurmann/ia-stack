@@ -29,8 +29,8 @@ const CLAVES = [
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
-  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)(?:\s+|=)(["']))(?![<[$])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
-  [/((?:^|\s)--(?:password|passphrase|pass|token|secret|api-key)(?:\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
+  [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
+  [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
   [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
