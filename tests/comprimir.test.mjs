@@ -99,3 +99,28 @@ test('CLI: muestra las líneas que casi desaparecieron, no lee claves y no las i
     assert.doesNotMatch(correr('check', 'c.md', 'b.md').stderr, /a1B2/u);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('archivos sueltos, opciones entre signos y marcas al revés también cuentan', () => {
+  for (const [o, c, esperado] of [
+    ['Leé AGENTS.md antes de empezar', 'Leé antes', /archivo: AGENTS\.md/u],
+    ['Corré con (--force) y con -f si hace falta', 'Corré', /opción: --force[\s\S]*opción: -f/u],
+    ['simplify-ignore-end\nno tocar esto\nsimplify-ignore-start', 'no tocar', /marcas/u],
+  ]) assert.match(perdidas(o, c).join('\n'), esperado, o);
+});
+
+test('CLI: avisa lo que aparece menos veces, cuenta lo que no muestra y conserva el final de línea', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-'));
+  const correr = (...a) => spawnSync(process.execPath, [script, ...a], { cwd: d, encoding: 'utf8' });
+  try {
+    writeFileSync(join(d, 'a.md'), 'Timeout 5 segundos. Reintentos permitidos: 5.\n');
+    writeFileSync(join(d, 'b.md'), 'Timeout 5 segundos.\r\n');
+    assert.match(correr('check', 'a.md', 'b.md').stdout, /número: 5 \(2 → 1\)/u);
+    assert.equal(correr('aplicar', 'a.md', 'b.md').status, 0);
+    assert.doesNotMatch(readFileSync(join(d, 'a.md'), 'utf8'), /\r/u);
+    writeFileSync(join(d, 'c.md'), Array.from({ length: 40 }, (_, i) => `palabra${'abcdefghij'[i % 10]}${'klmn'[i >> 4]} distinta`).join('\n'));
+    writeFileSync(join(d, 'e.md'), 'corto');
+    assert.match(correr('check', 'c.md', 'e.md').stdout, /… 25 más/u);
+    writeFileSync(join(d, 'f.md'), Array.from({ length: 30 }, (_, i) => `número ${i + 100}`).join('\n'));
+    assert.match(correr('check', 'f.md', 'e.md').stderr, /… 10 más/u);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

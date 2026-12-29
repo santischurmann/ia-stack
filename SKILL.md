@@ -68,7 +68,7 @@ donde se pueda o se espera, nunca el esfuerzo. Modelo y esfuerzo nunca se le pre
   y lo ya probado; si falla el fuerte, se frena y se pregunta a la persona. Un error de cupo no es
   falla: se espera. Se anota con `node scripts/leccion.mjs anotar --tipo escalada --desde <barato|medio|fuerte> --hasta
   <barato|medio|fuerte> --sintoma <t> --causa <t> --archivo <ruta>`.
-- **Revisor:** otra sesión de nivel fuerte (puede ser el mismo modelo), sin la conversación de quien
+- **Revisor:** subagente u otra sesión de nivel fuerte (puede ser el mismo modelo), sin la conversación de quien
   construyó; si no hay, fase 8 paso 4: sesión nueva de nivel fuerte; la persona sólo si sabe leer código; si no, se publica sin revisión anotado en `limits`. Si el host no deja elegir modelo, se avisa una vez.
 
 ## Cupo

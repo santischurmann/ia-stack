@@ -1,0 +1,6 @@
+{
+  "por_que": "Para comparar corridas hechas con modelos distintos (scripts/rastro.mjs). No elige modelos: eso lo hace model-routing.json.",
+  "fuente": "Precios públicos de la API de Claude, https://platform.claude.com/docs/en/about-claude/pricing, vistos en diciembre de 2026. Si cambian, se actualiza acá.",
+  "modelos": { "fable": 2, "opus": 1, "sonnet": 0.5, "haiku": 0.025 },
+  "tokens": { "nuevos": 1, "escritos": 1.25, "escritos_una_hora": 2, "releidos": 0.05, "salida": 5 }
+}

@@ -2,8 +2,8 @@
 //
 // POR QUE EXISTE. El contrato dice qué modelo hay en cada nivel, pero cada sesión elegía a ojo en
 // cuál arrancar. Esto clasifica el texto de la tarea en mecánica (barato), patrón conocido (medio)
-// o alto requisito (fuerte), con el piso por riesgo de contracts/model-routing.json, y dice si un
-// esfuerzo está permitido (sólo el `esfuerzo` del contrato) y si el gasto va al ritmo.
+// o alto requisito (fuerte), con el piso por riesgo de contracts/model-routing.json. Exporta además
+// dos funciones para otros scripts: si un esfuerzo está permitido y si el gasto va al ritmo.
 //
 // LIMITE HONESTO. Son palabras clave, no un modelo: una tarea de riesgo descrita sin ninguna de las
 // palabras del piso puede salir como patrón conocido, o como mecánica si empieza leyendo. Sólo puede SUBIR el nivel por riesgo, nunca bajarlo;
@@ -21,20 +21,21 @@ const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
 const ALTO = /adversari|arquitect|diseñ|dise[nñ]o profundo|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
-const MECANICO = /^\s*(?:le(?:er|é)|resum(?:ir|í)|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
-const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á)|mov(?:er|é|em)|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
+const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr|renombr)(?:ar|á)|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
+const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|á|al|e)|elimin|quit(?:ar|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|solucion|resolv|despleg|public(?:ar|á|al)|instal)/iu;
+const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})bugs?(?!\p{L})/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
-  [/(?:corr(?:er|é)|ejecut\p{L}*) .*(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
-  [/d[oó]nde|qui[eé]n (?:llama|usa)|buscar|encontrar/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
+  [/(?<!\p{L})(?:corr(?:er|é|e)|ejecut\p{L}*) .*(?<!\p{L})(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
+  [/dónde|donde (?:est[aá]|se )|qui[eé]n (?:llama|usa)|busc(?:ar|á|a)(?!\p{L})|encontr(?:ar|á)/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
 ];
 
 export function clasificarTarea(texto) {
   const porRiesgo = RIESGO.test(texto);
   let clase = 'patron_conocido';
   if (porRiesgo || ALTO.test(texto)) clase = 'alto_requisito';
-  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto)) clase = 'mecanica';
+  else if (MECANICO.test(texto) && !CONSTRUYE.test(texto) && !DIAGNOSTICO.test(texto)) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];
   const antes = ANTES.find(([re]) => re.test(texto))?.[1] ?? null;
@@ -60,12 +61,14 @@ export function esfuerzoPermitido({ esfuerzo }) {
 export function ritmoPresupuesto({ semanal, dias, ventana, horas }) {
   const p = contrato.presupuesto;
   for (const [k, v] of Object.entries({ semanal, dias, ventana, horas })) if (!Number.isFinite(v)) throw new Error(`falta ${k}: con el cupo desconocido no se calcula el ritmo`);
+  for (const [k, v] of Object.entries({ semanal, ventana })) if (v < 0 || v > 1.5) throw new Error(`${k} va de 0 a 1, no en porcentaje: ${v}`);
+  for (const [k, v] of Object.entries({ dias, horas })) if (v < 0) throw new Error(`${k} no puede ser negativo: ${v}`);
   if (ventana >= p.freno_ventana_5h || semanal >= 1) return { estado: 'freno' };
   const encima = semanal > p.por_dia * dias || ventana > p.por_hora_ventana_5h * horas;
   return { estado: encima ? 'encima' : 'ok' };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1]?.endsWith('clasificar-tarea.mjs')) {
   const texto = process.argv.slice(2).join(' ').trim();
   if (!texto) {
     process.stderr.write('uso: node scripts/clasificar-tarea.mjs "<tarea>"\n');

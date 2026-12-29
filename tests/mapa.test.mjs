@@ -221,3 +221,45 @@ test('un JSON con muchas claves dice cuántas faltan', () => {
   poner('muchas.json', JSON.stringify(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, 1]))));
   assert.match(correr('esquema', 'muchas.json').stdout, /… 20 claves más/u);
 });
+
+test('definiciones de otros lenguajes, y métodos con tipo de retorno', () => {
+  poner('src/v.go', 'package v\nfunc (s *Server) Arrancar() {\n}\n');
+  poner('src/V.java', 'class V {\n  public String getNombre() {\n  }\n  private List<String> otros()\n  {\n  }\n}\n');
+  poner('src/v.ts', 'class W {\n  async buscarTodo(id: string): Promise<X> {\n  }\n}\n');
+  poner('src/v.sql', 'CREATE TABLE IF NOT EXISTS usuarios (id int);\n');
+  poner('src/v.kt', 'fun saludar() {}\n');
+  for (const [n, donde] of [['Arrancar', 'v.go:2'], ['getNombre', 'V.java:2'], ['buscarTodo', 'v.ts:2'], ['usuarios', 'v.sql:1'], ['saludar', 'v.kt:1']]) assert.match(correr('simbolo', n).stdout, new RegExp(`${donde} define`, 'u'), n);
+  assert.match(correr('esquema', 'src/v.go').stdout, /2 func/u);
+  assert.match(correr('esquema', 'src/V.java').stdout, /getNombre[\s\S]*otros/u);
+});
+
+test('busca en archivos enormes, centra el recorte en lo encontrado y avisa si no vio la definición', () => {
+  poner('src/enorme.ts', `${'// relleno\n'.repeat(12000)}export function escondida() {}\n`);
+  assert.match(correr('simbolo', 'escondida').stdout, /enorme\.ts:12001 define/u);
+  poner('src/larga.js', `const z = '${'a'.repeat(300)}AGUJA${'b'.repeat(300)}';\n`);
+  assert.match(correr('texto', 'AGUJA').stdout, / · ….*AGUJA.*…\n/u);
+  poner('src/build/gen.js', 'function soloGenerada() {}\n');
+  poner('src/usa.js', 'soloGenerada();\n');
+  assert.match(correr('simbolo', 'soloGenerada').stdout, /sin leer/u);
+});
+
+test('Office: orden real de las láminas, sin texto borrado, con espacios; y rango que se pasa', () => {
+  const lamina = (t) => `<a:p><a:t>${t}</a:t></a:p>`;
+  poner('o.pptx', zip({ 'ppt/presentation.xml': '<p:sldIdLst><p:sldId id="1" r:id="r3"/><p:sldId id="2" r:id="r1"/></p:sldIdLst>',
+    'ppt/_rels/presentation.xml.rels': '<Relationship Id="r1" Target="slides/slide1.xml"/><Relationship Target="slides/slide3.xml" Id="r3"/>', 'ppt/slides/slide1.xml': lamina('uno'), 'ppt/slides/slide3.xml': lamina('tres') }));
+  assert.match(correr('leer', 'o.pptx', '1-1').stdout, /^1 tres/u);
+  poner('c.docx', zip({ 'word/document.xml': '<w:p><w:t>Nombre</w:t><w:tab/><w:t>Juan</w:t><w:delText>viejo</w:delText><w:instrText xml:space="preserve">PAGEREF</w:instrText></w:p>' }));
+  const s = correr('leer', 'c.docx', '1-9').stdout;
+  assert.match(s, /^1 Nombre Juan\n.*tiene 1 párrafo/u);
+  assert.doesNotMatch(s, /viejo|PAGEREF/u);
+});
+
+test('esquema: desde una subcarpeta con ruta de la raíz, JSON con BOM y títulos fuera de los bloques', () => {
+  assert.equal(spawnSync(process.execPath, [script, 'esquema', 'docs/guia.md'], { cwd: join(d, 'src'), encoding: 'utf8' }).status, 0);
+  poner('bom.json', '\ufeff{"clave1": 1}');
+  assert.match(correr('esquema', 'bom.json').stdout, /clave1: number/u);
+  poner('cerca.md', '# Real\n```sh\n# instalar\n```\n## Otro\n');
+  const s = correr('esquema', 'cerca.md').stdout;
+  assert.doesNotMatch(s, /instalar/u);
+  assert.match(s, /1 # Real\n5 ## Otro/u);
+});

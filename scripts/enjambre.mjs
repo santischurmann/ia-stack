@@ -42,7 +42,7 @@ const node = (script, ...args) => ['node', `${AQUI}/${script}`, ...args].map(q).
 
 function git(raiz, ...args) {
   const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: raiz, input: '', encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (r.status !== 0) throw falla(`git ${args[0]}: ${r.stderr.trim()}`);
+  if (r.status !== 0) throw falla(args[0] === 'merge-base' && r.stderr === '' ? `${args[1]} no tiene historia en común con lo que se revisa: usá --base todo o, en un clon parcial, git fetch --unshallow` : `git ${args[0]}: ${r.stderr.trim()}`);
   return r.stdout.trimEnd();
 }
 
@@ -100,9 +100,10 @@ function elegir(t, { plan, elegidas, fallas, ramas, sello, base, slug, o }) {
   const conComa = [...planned].find((p) => p.includes(','));
   if (conComa) return `${conComa} tiene una coma en el nombre y los controles separan por comas`;
   if (planned.size > encargo.brief_max_archivos) return `toca ${planned.size} archivos: partila`;
-  const vieja = ramas.find((r) => r.nombre.slice('enjambre/'.length + 9) === t.id);
-  if (vieja && !fallas.has(t.id)) return vieja.pendiente ? `la rama ${vieja.nombre} quedó sin integrar: integrala, borrala o reintentá con --falla`
-    : `la rama ${vieja.nombre} no tiene commits sin integrar: si el trabajo ya está, marcala done; si no, mirá si quedó algo en su worktree y borrá la rama`;
+  const viejas = ramas.filter((r) => r.nombre.slice('enjambre/'.length + 9) === t.id);
+  const vieja = viejas.find((r) => r.pendiente) ?? viejas[0];
+  if (vieja && !fallas.has(t.id)) return vieja.pendiente ? `la rama ${vieja.nombre} quedó sin integrar: integrala, reintentá con --falla o, para repetirla sin perder nada, git branch -m ${vieja.nombre} guardado/${vieja.nombre.slice('enjambre/'.length)}`
+    : `la rama ${vieja.nombre} no tiene commits sin integrar: si el trabajo ya está, marcala done; si no, mirá si quedó algo en su worktree y corré git branch -m ${vieja.nombre} guardado/${vieja.nombre.slice('enjambre/'.length)}`;
   if (fallas.has(t.id) && nivelDe(t, fallas.get(t.id)) === null) return 'falló el nivel fuerte: preguntale a la persona';
   const mismo = elegidas.find((e) => e.t.id.toLowerCase() === t.id.toLowerCase());
   if (mismo) return `tiene el mismo nombre que ${mismo.t.id} salvo mayúsculas, y en Windows se pisan: próxima ola`;
@@ -137,6 +138,7 @@ function encargoDe({ t, i, nivel, rama, base, slug, o, previa }) {
 function construir(o) {
   const raiz = preparar('ia-constructor');
   if (spawnSync('git', ['symbolic-ref', '-q', 'HEAD'], { cwd: raiz }).status !== 0) throw falla('no estás en una rama con nombre: no hay dónde integrar');
+  if (git(raiz, 'for-each-ref', 'refs/heads/enjambre').split('\n').some((l) => l.endsWith('\trefs/heads/enjambre'))) throw falla('hay una rama llamada enjambre y git no deja crear enjambre/<tarea>: renombrala');
   const estado = join(raiz, '.ia-stack', 'ESTADO.md');
   const slug = existsSync(estado) ? slugDe(readFileSync(estado, 'utf8')) : null;
   if (!slug) throw falla('falta el Feature slug en .ia-stack/ESTADO.md');
@@ -152,7 +154,8 @@ function construir(o) {
   const abiertas = new Set(listar('--no-merged=HEAD'));
   const ramas = listar().map((nombre) => ({ nombre, pendiente: abiertas.has(nombre) }));
   const sello = randomBytes(4).toString('hex');
-  const [elegidas, afuera] = [[], []];
+  const elegidas = [];
+  const afuera = plan.tasks.filter((x) => !['pending', 'done'].includes(x.status)).map((x) => ({ id: x.id, motivo: `está en ${x.status}: sólo van las pending` }));
   for (const cruda of pendientes) {
     const t = { depends_on: [], files_to_create: [], files_to_modify: [], test_files: [], ...cruda };
     const motivo = elegir(t, { plan, elegidas, fallas, ramas, sello, base, slug, o });
@@ -162,13 +165,16 @@ function construir(o) {
   const carpeta = carpetaNueva(raiz, sello);
   for (const e of elegidas) writeFileSync(join(carpeta, `${e.t.id}.md`), e.texto);
   const items = elegidas.map((e) => ({ id: e.t.id, modelo: niveles[e.nivel].modelo }));
+  const va = (id) => elegidas.some((e) => e.t.id === id);
+  const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || plan.tasks.find((x) => x.id === a.id).depends_on?.some(va));
+  const repetir = node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
   const integrar = elegidas.map(({ t, rama }) => ({ id: t.id, rama, comandos: ['test -z "$(git -C "<wt>" status --porcelain)"', `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
     'cd "<wt>"', node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`),
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
     al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', 'git worktree remove "<wt>" (sin --force), sólo de las integradas',
-      ...(afuera.some((a) => /próxima ola/u.test(a.motivo)) ? ['volvé a correr este mismo construir: quedaron tareas para otra ola'] : [])],
-    ayuda: ['<wt> es la carpeta de esa rama en: git worktree list', 'si el merge choca: git merge --abort; es una falla de esa tarea', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: null };
+      ...(otraOla ? [`quedaron tareas para otra ola; mirá el cupo y corré: ${repetir}`] : [])],
+    ayuda: ['<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir`, 'si el merge choca: git merge --abort; es una falla de esa tarea', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: null };
 }
 
 /** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */
@@ -188,15 +194,17 @@ function partir(diff, tope) {
 function revisar(o) {
   const raiz = preparar('ia-revisor');
   const hasta = git(raiz, 'rev-parse', '--verify', `${o.hasta}^{commit}`);
+  if (hasta !== git(raiz, 'rev-parse', 'HEAD')) throw falla('--hasta es otro commit que el de la carpeta: los revisores leerían otro código. Volvé a ese commit o empezá de nuevo con revisar --base <ref>');
   const base = o.base === 'todo' ? git(raiz, 'hash-object', '-t', 'tree', '--stdin') : git(raiz, 'merge-base', o.base, hasta);
   const rutas = git(raiz, 'diff', '--no-renames', '--name-only', '-z', base, hasta).split('\0').filter(Boolean);
-  const [afuera, lotes] = [[], []];
+  const [afuera, lotes, cortados] = [[], [], []];
   for (const ruta of rutas) {
     const motivo = PRIVADO.test(ruta) ? 'guarda claves: no se lee' : noAbrir(ruta, 0);
     if (motivo) { afuera.push({ id: ruta, motivo }); continue; }
     // Una ruta por vez: git puede dar dos bloques para un archivo que cambió de tipo, y emparejar por posición mezclaría nombres.
     const diff = tapar(git(raiz, '--literal-pathspecs', 'diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short', base, hasta, '--', ruta));
-    if (/^.{2001}/mu.test(diff)) afuera.push({ id: ruta, motivo: 'se revisa, pero tiene líneas muy largas que van cortadas' });
+    if (/^Binary files .* differ$/mu.test(diff)) { afuera.push({ id: ruta, motivo: 'git lo trata como binario: no se revisó' }); continue; }
+    if (diff.split('\n').some((l) => l.length > 2000)) cortados.push(ruta);
     for (const parte of partir(diff, TOPES.lote_caracteres)) {
       const ultimo = lotes.at(-1);
       if (ultimo && ultimo.texto.length + parte.length <= TOPES.lote_caracteres) { ultimo.texto += parte; ultimo.rutas.add(ruta); } else lotes.push({ texto: parte, rutas: new Set([ruta]) });
@@ -219,7 +227,7 @@ function revisar(o) {
   const resto = lotes.slice(desde - 1 + tanda.length);
   for (const [k, l] of resto.entries()) afuera.push({ id: `L${desde + tanda.length + k}`, motivo: `próxima tanda: ${[...l.rutas].join(', ')}` });
   return { decision: 'enjambre', motivo: `${rutas.length} archivo(s) cambiados, ${lotes.length} lote(s)`, base, agentes_max: items.length + TOPES.control_por_ola, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'revisar', carpeta, items } },
-    integrar: [], al_final: [], ayuda: [], afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
+    integrar: [], al_final: [], ayuda: cortados.map((r) => `${r} se revisa, pero tiene líneas muy largas que van cortadas`), afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
 }
 
 function leerOpciones([orden, ...resto]) {

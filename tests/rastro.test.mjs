@@ -73,7 +73,7 @@ test('comando: a lo sumo programa y subcomando', () => {
 });
 
 test('comparar: ahorro sólo si los rangos no se pisan', () => {
-  assert.match(comparar([100, 110, 120], [50, 60, 70]), /mediana 110 → 60 \(-45 %\): indicio de ahorro/u);
+  assert.match(comparar([100, 110, 120], [50, 60, 70]), /mediano 110 → 60 .*\(-45 %\): indicio de ahorro/u);
   assert.match(comparar([50, 60, 70], [100, 110, 120]), /indicio de gasto mayor/u);
   assert.match(comparar([100, 110, 120], [90, 105, 130]), /no concluyente/u);
   assert.match(comparar([100, 110], [50, 60, 70]), /hacen falta 3 corridas/u);
@@ -101,7 +101,7 @@ test('CLI comparar: pesa cada modelo por su precio y no compara lo que no conoce
   mkdirSync(join(dir, 'd3', 'subagents'), { recursive: true });
   writeFileSync(join(dir, 'd3', 'subagents', 'agent-1.jsonl'), JSON.stringify({ type: 'assistant', message: { id: 'q', model: 'm' } }));
   assert.match(correr('comparar', '--antes', 'a1,a2,a3', '--despues', 'd1,d2,d3').stderr, /formato no reconocido/u, 'un subagente sin medir no es ahorro');
-  assert.match(correr('comparar', '--antes', 'a1,a2,vacia', '--despues', 'd1,d2,d3').stderr, /formato no reconocido/u);
+  assert.match(correr('comparar', '--antes', 'a1,a2,vacia', '--despues', 'd1,d2,d3').stderr, /vacia: sin respuestas/u);
   assert.equal(correr('comparar', '--antes', 'a1').status, 2);
   assert.equal(correr('comparar', '--antes', '../x', '--despues', 'd1').status, 2);
   assert.equal(correr('comparar', '--antes', 'falta', '--despues', 'd1').status, 1);
@@ -150,4 +150,26 @@ test('un solo subagente se nombra en singular', () => {
   mkdirSync(join(dir, 'uno', 'subagents'), { recursive: true });
   writeFileSync(join(dir, 'uno', 'subagents', 'agent-1.jsonl'), JSON.stringify(uso('2', 'claude-opus', 5, 0, 0, 1)));
   assert.match(correr('--ultimas', '1').stdout, /1 subagente, arranque mediano 5/u);
+});
+
+test('releer tras editar, o por otras páginas, no es una fuga; lo de afuera cuenta sin su ruta; una salida enorme se avisa', () => {
+  const leer = (id, extra) => [llamada(id, 'Read', { file_path: join(proyecto, 'b.js'), ...extra }), resultado(id, 'x')];
+  guardar('editada', [1, 2, 3].flatMap((i) => [...leer(`e${i}`), llamada(`w${i}`, 'Edit', { file_path: join(proyecto, 'b.js') }), resultado(`w${i}`, 'ok')]));
+  assert.doesNotMatch(correr('--ultimas', '1').stdout, /releído ×/u);
+  guardar('paginas', ['1-5', '6-10', '11-15'].flatMap((pages, i) => leer(`p${i}`, { pages })));
+  assert.doesNotMatch(correr('--ultimas', '1').stdout, /releído ×/u);
+  guardar('afuera', [1, 2, 3].flatMap((i) => [llamada(`f${i}`, 'Read', { file_path: join(home, 'privado', 'q.js') }), resultado(`f${i}`, 'x')]));
+  assert.match(correr('--ultimas', '1').stdout, /releído ×3: \(fuera del proyecto\) → puede que ya/u);
+  guardar('enorme', [llamada('g1', 'Grep', { pattern: 'x' }), resultado('g1', 'y'.repeat(25000)), llamada('m1', 'mcp__cliente-privado__leer', {}), resultado('m1', 'y'.repeat(26000)), llamada('c1', 'Bash', { command: 'cat x' }), resultado('c1', 'y'.repeat(27000))]);
+  const s = correr('--ultimas', '1').stdout;
+  for (const parte of [/25\.000 caracteres\): Grep/u, /26\.000 caracteres\): \(herramienta externa\)/u, /27\.000 caracteres\): cat/u]) assert.match(s, parte);
+  assert.doesNotMatch(s, /cliente-privado/u);
+});
+
+test('comparar dice la unidad y qué sesión no sirve; cada orden acepta sólo lo suyo', () => {
+  for (const n of ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']) guardar(n, [uso('1', 'claude-opus', 100, 0, 0, 0)]);
+  assert.match(correr('comparar', '--antes', 'k1,k2,k3', '--despues', 'k4,k5,k6').stdout, /^peso mediano .*no son tokens/u);
+  assert.match(correr('comparar', '--antes', 'k1,k2,vacia', '--despues', 'k4,k5,k6').stderr, /vacia: sin respuestas/u);
+  assert.equal(correr('sesiones', '--antes', 'k1').status, 2);
+  assert.equal(correr('comparar', '--antes', 'k1', '--despues', 'k2', '--ultimas', '3').status, 2);
 });

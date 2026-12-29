@@ -102,13 +102,6 @@
     "sesiones": "subagentes con contexto nuevo; hasta 4 en paralelo; un dueño por tarea",
     "suites_en_paralelo": "cada worktree con su puerto y su base de prueba; si el proyecto no lo permite, de a una. Nada se frena ni se mide por recursos de la máquina"
   },
-  "precio_relativo": {
-    "por_que": "Para comparar corridas con modelos distintos (scripts/rastro.mjs). Entrada nueva frente a Opus, según los precios públicos de diciembre de 2026; si cambian, se actualiza acá.",
-    "fable": 2,
-    "opus": 1,
-    "sonnet": 0.5,
-    "haiku": 0.025
-  },
   "enjambre": {
     "por_que": "Con ultracode el host lanza agentes sin mirar el costo. Estos topes valen también ahí (skills/ultracode.md): el planificador no usa IA y el flujo es fijo.",
     "gate": "scripts/enjambre.mjs",

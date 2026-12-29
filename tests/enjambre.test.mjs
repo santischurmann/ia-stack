@@ -193,7 +193,7 @@ test('revisar: corta lo grande, toma 4 lotes y dice cómo seguir', () => proyect
   const r = p.plan('revisar', '--base', base);
   assert.equal(r.workflow.args.items.length, 4);
   assert.match(r.siguiente, /revisar --base [0-9a-f]{40} --desde 5 --hasta [0-9a-f]{40}$/u);
-  assert.match(motivo(r, 'src/a.js'), /líneas? muy larga/u);
+  assert.ok(r.ayuda.some((x) => x.startsWith('src/a.js') && /líneas muy largas/u.test(x)));
   assert.match(r.afuera.at(-1).motivo, /próxima tanda/u);
   for (let i = 1; i <= 4; i++) assert.ok(readFileSync(join(r.workflow.args.carpeta, `lote-${i}.diff`), 'utf8').length <= 61000);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'lote-1.diff'), 'utf8'), /línea cortada/u);
@@ -233,7 +233,7 @@ test('construir: lo que no cabe no ocupa el lugar de otra, y dos ids iguales sal
   assert.deepEqual(r.workflow.args.items.map((i) => i.id), ['B']);
   assert.match(motivo(r, 'A'), /tokens/u);
   assert.match(motivo(r, 'b'), /mismo nombre que B/u);
-  assert.ok(r.al_final.some((x) => /volvé a correr/u.test(x)));
+  assert.ok(r.al_final.some((x) => /otra ola/u.test(x)));
   assert.match(r.ayuda.join('\n'), /git worktree list[\s\S]*git merge --abort[\s\S]*git revert -m 1 --no-edit HEAD/u);
 }));
 
@@ -260,12 +260,43 @@ test('revisar: cada ruta lleva su propio diff aunque un archivo cambie de tipo',
   assert.doesNotMatch(d, /UNICO_PRIVADO/u);
 }));
 
-test('revisar: todo privado no se informa como «sin cambios», y --hasta fija lo que se mira', () => proyecto([tarea('A')], (p) => {
+test('revisar: todo privado no se informa como «sin cambios», y --hasta no deja revisar otro commit', () => proyecto([tarea('A')], (p) => {
   const base = p.git('rev-parse', 'HEAD');
   p.poner('.env', 'x'); p.git('add', '-A', '-f'); p.git('commit', '-qm', 'env');
   assert.match(p.plan('revisar', '--base', base).motivo, /quedó afuera/u);
   const hasta = p.git('rev-parse', 'HEAD');
   p.poner('nuevo.js', 'NUEVO\n'); p.git('add', '-A'); p.git('commit', '-qm', 'n');
-  assert.equal(p.plan('revisar', '--base', base, '--hasta', hasta).decision, 'nada');
+  assert.match(p.correr('revisar', '--base', base, '--hasta', hasta).stderr, /otro commit/u);
   assert.equal(p.plan('revisar', '--base', base).decision, 'enjambre');
+}));
+
+test('construir: avisa que sigue otra ola con el comando exacto, sin las fallas ya usadas', () => proyecto([tarea('T1'), tarea('T2', { depends_on: ['T1'] }), tarea('T3', { status: 'in_progress' })], (p) => {
+  p.poner('.ia-stack/enjambre/.gitignore', '*\n'); p.poner('.ia-stack/enjambre/f.log', 'rompe');
+  const r = p.plan('construir', ...PROBAR, '--falla', 'T1:medio:.ia-stack/enjambre/f.log', '--max', '2');
+  const sigue = r.al_final.at(-1);
+  assert.match(sigue, /enjambre\.mjs construir --probar 'node --test' --max 2/u);
+  assert.doesNotMatch(sigue, /--falla/u);
+  assert.match(motivo(r, 'T3'), /in_progress/u);
+  assert.ok(r.ayuda.some((a) => /no mergees/u.test(a) && /--falla/u.test(a)));
+}));
+
+test('construir: entre dos ramas viejas manda la que tiene trabajo; una rama «enjambre» frena antes de gastar', () => proyecto([tarea('A')], (p) => {
+  p.git('branch', 'enjambre/00000000-A');
+  p.git('switch', '-qc', 'enjambre/ffffffff-A'); p.poner('x.js', 'x'); p.git('add', '-A'); p.git('commit', '-qm', 'x'); p.git('switch', '-q', 'trabajo');
+  assert.match(motivo(p.plan('construir', ...PROBAR), 'A'), /ffffffff-A quedó sin integrar.*git branch -m enjambre\/ffffffff-A guardado\//u);
+  p.git('branch', '-m', 'enjambre/00000000-A', 'g1'); p.git('branch', '-m', 'enjambre/ffffffff-A', 'g2'); p.git('branch', 'enjambre');
+  assert.match(p.correr('construir', ...PROBAR).stderr, /rama llamada enjambre/u);
+}));
+
+test('revisar: frena si la carpeta no está en ese commit o no hay historia común; lo binario queda afuera', () => proyecto([tarea('A')], (p) => {
+  const base = p.git('rev-parse', 'HEAD');
+  p.poner('.gitattributes', '*.sql -diff\n'); p.poner('t.sql', 'select 1;\n'); p.poner('largo.txt', `${'x'.repeat(2500)}\n`);
+  p.git('add', '-A'); p.git('commit', '-qm', 'sql');
+  const r = p.plan('revisar', '--base', base);
+  assert.match(motivo(r, 't.sql'), /binario/u);
+  assert.equal(motivo(r, 'largo.txt'), undefined);
+  assert.ok(r.ayuda.some((a) => /largo\.txt/u.test(a)));
+  assert.match(p.correr('revisar', '--base', base, '--hasta', base).stderr, /otro commit/u);
+  p.git('switch', '-q', '--orphan', 'suelta'); p.git('commit', '-q', '--allow-empty', '-m', 'o'); p.git('switch', '-q', 'trabajo');
+  assert.match(p.correr('revisar', '--base', 'suelta').stderr, /historia en común/u);
 }));

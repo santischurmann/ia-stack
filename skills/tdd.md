@@ -1,7 +1,8 @@
 # TDD: rojo, verde, limpio
 
 Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, ordenar, documentar) no tiene rojo posible: las pruebas que ya
-existen, en verde antes y después, y el área cubierta antes de tocar.
+existen, en verde antes y después, y el área cubierta antes de tocar. Con el hook puesto, renombrar sí tiene rojo (la prueba ya usa el
+nombre nuevo); para ordenar sin cambiar nada, frená y preguntale a la persona: el hook no lo distingue y no se inventa un rojo.
 
 Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`.
 
@@ -49,10 +50,12 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
 - Medí la cobertura de lo que el runner mida (líneas, ramas, funciones). Si no mide una, anotá la
   limitación real: no la declares cubierta.
 - Antes del commit, comprobá el alcance (después, `HEAD` ya lo contiene y no compara nada; en un worktree, `skills/encargo.md`):
-  `node scripts/verify-scope-diff.mjs check --tasks docs/tasks.json --task <id> --base HEAD`.
+  `node scripts/verify-scope-diff.mjs check --tasks docs/tasks.json --task <id> --base HEAD
+  --ignore .ia-stack/red-receipts/<slug>/<id>.json` (el recibo de `emit` no es alcance; ESTADO.md se commitea aparte).
 - Reproducir antes de diagnosticar: un bug empieza con una prueba roja que lo reproduce.
 
 ## Si falla
 - Ver Escalada en `SKILL.md`; si sos subagente, devolvé el bloque FALLA de `skills/encargo.md`. El rojo buscado del paso 1 no cuenta como falla.
 - Si la sesión se corta, retomá así: leé `.ia-stack/ESTADO.md`, corré las pruebas de la tarea
-  (fallan: falta el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá `git diff` de las pruebas.
+  (fallan: falta el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá las pruebas con `git status --short` y
+  `git diff HEAD`: las nuevas sin seguimiento no salen en el diff, se leen enteras.

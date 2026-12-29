@@ -22,24 +22,31 @@ const DIR = '.ia-stack/salidas';
 const [FINAL, TRAZA, ANCHO, CORTA, QUEDAN] = [6, 30, 300, 30, 20];
 const T = '[clave tapada]';
 /** Clave privada: hasta su cierre o, si no lo tiene, sólo las líneas que parecen parte de ella. */
-export const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?:(?!-----BEGIN)[\s\S]){0,20000}?-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{20,})*)/gu;
+export const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\s\S]){0,20000}?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{20,})*)/gu;
 const CLAVES = [
   [PEM, T],
-  [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|rk_live_|xox[abprs]-|glpat-|npm_|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
+  [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|sk_test_|rk_live_|whsec_|sb_secret_|xox[abprs]-|glpat-|npm_(?=[A-Za-z0-9]{36})|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
-  // No tapa una llamada (`token = leer()`), un tipo (`password: string`) ni «Unexpected token: archivo:línea».
-  [/((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)[\w-]*\\?["']?[ \t]*[:=][ \t]*\\?["']?)(?!\[clave|(?:string|number|boolean|null|undefined|true|false)\b|[A-Za-z_$][\w$.]*\(|process\.env|os\.environ)[^\s"',;\\]{6,}/giu, `$1${T}`],
 ];
-const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|\b\w*(?:Error|Exception)\b|\b(?:error|fatal|panic|traceback|failed|failing|failures?|segmentation fault|falla|falló)\b/iu;
-const EN_CERO = /\b(?:0|no) (?:errors?|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
+// Clave con nombre: `clave = valor`, con tipo en el medio, `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio.
+const CON_NOMBRE = /((?<!(?:unexpected|invalid|missing) )(?:api[_-]?key|secret|passw(?:or)?d|token|private[_-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[\w<>|[\] ]+?(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)[^\n])+)|([^\s"'\\]\S{5,}))/giu;
+/** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
+const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ)/u;
+const taparConNombre = (t) => t.replace(CON_NOMBRE, (todo, antes, cola, comilla, dentro, suelto, pos) => {
+  const valor = dentro ?? suelto;
+  if (valor.length < 6 || INOCENTE.test(dentro ?? t.slice(pos + antes.length, pos + antes.length + 300)) || (/^(?:s|_?count|_?limit)$/iu.test(cola) && /^[\d.,_]+$/u.test(valor))) return todo;
+  return `${antes}${comilla ?? ''}${T}`;
+});
+const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|\b\w*(?:Error|Exception)\b|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
+const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
 const esError = (l) => ERROR.test(l.replace(EN_CERO, ''));
 const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
-export const tapar = (texto) => CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, ''));
+export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, '')));
 
 /** Lo que hay que mostrar de una salida. `recortado`: algo con forma de error no entró en el tope. */
 export function resumir(texto, tope = 2000, fallo = false) {
@@ -109,7 +116,7 @@ export function main(argv, { lanzar = spawnSync, escribir = (s) => process.stdou
   const tope = antes.length === 0 ? 2000 : Number(antes[1]);
   if (!comando || (antes.length > 0 && (antes.length !== 2 || antes[0] !== '--tope')) || !(tope >= 500 && tope <= 20000)) { avisar(`${USAGE}\n`); return 2; }
   const r = lanzar(...ejecutable(comando, args), { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true });
-  if (r.error && r.status === null && !r.stdout) { avisar(`no se pudo correr ${comando}: ${r.error.code}. ${/^np[mx]$/u.test(comando) ? 'No está su script junto a node' : 'Sin shell sólo arranca un programa real; npm y npx sí andan'}\n`); return 127; }
+  if (r.error && r.status === null && !r.stdout && r.error.code !== 'ENOBUFS') { avisar(`no se pudo correr ${comando}: ${r.error.code}. ${/^np[mx]$/u.test(comando) ? 'No está su script junto a node' : 'Sin shell sólo arranca un programa real; npm y npx sí andan'}\n`); return 127; }
   // Al final va lo que decide: el resumen de stdout si salió bien, stderr si falló.
   const [a, b] = r.status === 0 ? [r.stderr, r.stdout] : [r.stdout, r.stderr];
   const texto = tapar(`${a}${a && !a.endsWith('\n') ? '\n' : ''}${b}`);

@@ -168,3 +168,31 @@ test('npm sin su script junto a node: lo dice', () => {
   assert.equal(main(['--', 'npm', 'test'], { lanzar: () => ({ status: null, error: { code: 'ENOENT' }, stdout: null }), avisar: (t) => { s += t; } }), 127);
   assert.doesNotMatch(s, /sí andan/u);
 });
+
+test('tapa claves tipadas, con := y =>, con espacios o comas; no tapa cantidades de tokens', () => {
+  const v = 'hunter2secret';
+  for (const t of [`const apiKey: string = "${v}"`, `password := "${v}"`, `'password' => '${v}'`, `password="mi ${v} larga"`, `PASSWORD=ab,${v}`,
+    `password=Ab(${v}`, `password=true-${v}`, `whsec_${v}`, `sk_test_${v}`, `sb_secret_${v}`,
+    `-----BEGIN PGP PRIVATE${' '}KEY BLOCK-----\n${v}\n-----END PGP PRIVATE${' '}KEY BLOCK-----`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['max_tokens=200000', 'total_tokens: 128000', 'npm_lifecycle_event=test:unit', 'password: string | null;', 'const token = leer(a, b)']) assert.equal(tapar(t), t);
+  assert.equal(tapar(tapar(`password="mi ${v}"`)), 'password="[clave tapada]"');
+});
+
+test('reconoce errores en plural, en español, de Rust y de npm', () => {
+  const ruido = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
+  for (const l of ['La conexión falló al iniciar', 'Found 3 errors in 2 files', "thread 'main' panicked at src/main.rs", 'npm ERR! code E404', 'hay 3 errores']) assert.ok(resumir([l, ...ruido].join('\n')).texto.startsWith(l), l);
+  for (const l of ['0 errores', 'ok src/errors.test.js']) assert.ok(!resumir([l, ...ruido].join('\n')).texto.includes(l), l);
+});
+
+test('pasarse de tamaño sólo por stderr no es «no se pudo correr»', () => enCarpeta((d) => {
+  const antes = process.cwd(); let s = ''; process.chdir(d);
+  try { assert.equal(main(['--', 'x'], { lanzar: () => ({ status: null, signal: 'SIGTERM', error: { code: 'ENOBUFS' }, stdout: '', stderr: 'e\n'.repeat(99) }), escribir: (t) => { s += t; }, avisar: () => {} }), 1); } finally { process.chdir(antes); }
+  assert.match(s, /incompleta/u);
+}));
+
+test('tapar no se cuelga con texto repetido', () => {
+  const inicio = performance.now();
+  tapar('token-'.repeat(50000));
+  tapar(`token: ${'a '.repeat(100000)}`);
+  assert.ok(performance.now() - inicio < 2000);
+});

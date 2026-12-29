@@ -12,21 +12,24 @@
 // resultados de 160 caracteres como máximo y dicen cuántos quedaron afuera. Todo se calcula en el momento sobre lo que
 // git sigue o seguiría: no hay índice que mantener ni que pueda quedar viejo.
 //
-// LIMITES HONESTOS. Reconoce definiciones por la forma de la línea, no compila: una definición rara puede salir como uso. No
+// LIMITES HONESTOS. Reconoce definiciones por la forma de la línea (JS, TS, Python, Go, Rust, Java, C#, Kotlin y SQL), no compila: una
+// definición rara puede salir como uso o faltar en `esquema`. No
 // busca en lo que figura en «no abrir» ni en archivos de claves. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { leerZip } from './auditoria/contenedores.mjs';
 import { PEM, tapar } from './salida-corta.mjs';
 
 const [MAXIMO, ANCHO, TOPE_ZONAS, CLAVES_JSON] = [8, 160, 3000, 40];
 export const PRIVADO = /(?:^|\/)(?:\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|p12|pfx|env)|\.(?:npmrc|netrc|pgpass)|secrets?\.(?:ya?ml|json|toml|txt)|credentials?(?:\.\w+)?|id_(?:rsa|ed25519|ecdsa))$/iu;
-const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|struct|trait|module|const|let|var|val|CREATE TABLE|create table)`;
+const DEFINE = String.raw`(?:function\*?|class|interface|type|enum|def|fn|func|fun|struct|trait|module|const|let|var|val|CREATE TABLE|create table)(?:\s+(?:IF NOT EXISTS|if not exists))?(?:\s*\((?=[^)]*\)\s*[\p{L}_])[^)]*\))?`; // el paréntesis es el receptor de Go
 const ANTES = String.raw`(?:export\s+|default\s+|async\s+|public\s+|private\s+|protected\s+|static\s+|abstract\s+|final\s+|pub(?:\([^)]*\))?\s+)*`;
 const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
 const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)[\p{L}_$][\p{L}\p{N}_$]*\([^)]*\)\s*(?::[^{]+)?\{)/u;
+const CON_TIPO = /^\s+(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+)?[\p{L}_$][\p{L}\p{N}_$]*\s*\(/u;
+const ENORME = 'más de 100 KB';
 const AVISO = Symbol('aviso');
 const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
 const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
@@ -37,7 +40,7 @@ export function noAbrir(ruta, bytes) {
   if (/(?:^|\/)(?:dist|build|out|coverage|\.next|graphify-out)\/|\.min\.\w+$|\.map$|(?:^|\/)(?:package-lock\.json|[\w-]+-lock\.yaml|\w+\.lock)$/u.test(ruta)) return 'generado';
   if (/\.log$/iu.test(ruta)) return 'registro';
   if (/\.(?:png|jpe?g|gif|webp|ico|mp[34]|mov|zip|gz|7z|pdf|docx|pptx|xlsx|exe|dll|woff2?|ttf|sqlite|db)$/iu.test(ruta)) return bytes > 1024 * 1024 ? 'binario' : 'binario chico';
-  return bytes > 100 * 1024 ? 'más de 100 KB' : null;
+  return bytes > 100 * 1024 ? ENORME : null;
 }
 
 function git(...args) {
@@ -57,7 +60,7 @@ export function archivos() {
 
 function* lineas() {
   for (const { ruta, motivo } of archivos()) {
-    if (motivo) continue;
+    if (motivo && motivo !== ENORME) continue; // enorme no se abre entero, pero buscar adentro no gasta
     const crudo = readFileSync(ruta, 'utf8');
     if (crudo.includes('\0')) continue;
     const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
@@ -65,9 +68,19 @@ function* lineas() {
   }
 }
 
-function mostrar(lista) {
-  if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${plural(archivos().filter((a) => a.motivo).length, 'archivo')} sin leer (generados, binarios o enormes).`;
-  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${tapar(x.l.trim()).slice(0, ANCHO)}`);
+const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length, 'archivo')} sin leer (generados, de terceros, registros o binarios)`;
+
+/** La línea recortada alrededor de lo que se buscó, con «…» donde se cortó. */
+function recorte(l, buscados) {
+  const t = tapar(l.trim());
+  const en = Math.max(0, ...buscados.map((b) => t.toLowerCase().indexOf(b.toLowerCase())));
+  const desde = en + 40 < ANCHO ? 0 : en - 60;
+  return `${desde > 0 ? '…' : ''}${t.slice(desde, desde + ANCHO)}${desde + ANCHO < t.length ? '…' : ''}`;
+}
+
+function mostrar(lista, buscados) {
+  if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${sinLeer()}.`;
+  const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${recorte(x.l, buscados)}`);
   if (lista.length > MAXIMO) s.push(`… ${lista.length - MAXIMO} más: afiná la búsqueda`);
   return s.join('\n');
 }
@@ -76,15 +89,16 @@ function simbolo([nombre]) {
   const n = nombre.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const borde = String.raw`(?![\p{L}\p{N}_$])`;
   const usa = new RegExp(`(?<![\\p{L}\\p{N}_$])${n}${borde}`, 'u');
-  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}${n}\\s*\\([^)]*\\)\\s*\\{`, 'u');
+  const define = new RegExp(`^\\s*${ANTES}${DEFINE}\\s+${n}${borde}|^\\s*${ANTES}(?:(?!(?:return|new|await|else|throw)\\b)[\\p{L}\\p{N}_$<>[\\],.?]+\\s+)?${n}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`, 'u');
   const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) ? 'define' : 'usa' }));
-  return mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)));
+  const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre]);
+  return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: hay ${sinLeer()}` : s;
 }
 
 function donde(terminos) {
   const buscados = terminos.map((t) => t.toLowerCase());
   const cuantos = (t) => buscados.filter((b) => t.toLowerCase().includes(b)).length;
-  const mejor = new Map(archivos().filter((a) => a.motivo && cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: `no se lee: ${a.motivo}`, puntos: cuantos(a.ruta) * 4 }]));
+  const mejor = new Map(archivos().filter((a) => a.motivo && a.motivo !== ENORME && cuantos(a.ruta) > 0).map((a) => [a.ruta, { ruta: a.ruta, l: `no se lee: ${a.motivo}`, puntos: cuantos(a.ruta) * 4 }]));
   for (const x of lineas()) {
     const enLinea = cuantos(x.l);
     const enRuta = cuantos(x.ruta);
@@ -92,7 +106,7 @@ function donde(terminos) {
     const puntos = enRuta * 4 + enLinea * (DEFINICION.test(x.l) || /^#+ /u.test(x.l) ? 3 : 1);
     if (puntos > (mejor.get(x.ruta)?.puntos ?? 0)) mejor.set(x.ruta, { ...x, puntos });
   }
-  return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos));
+  return mostrar([...mejor.values()].sort((a, b) => b.puntos - a.puntos), terminos);
 }
 
 function zonas() {
@@ -113,7 +127,7 @@ function zonas() {
   return [...s.slice(0, n), ...(n < s.length ? [`… ${s.length - n} líneas más`] : [])].join('\n');
 }
 
-const texto = (xml) => xml.replace(/<[^>]+>/gu, '').replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
+const texto = (xml) => xml.replace(/<w:(delText|instrText)\b[^>]*>[\s\S]*?<\/w:\1>/gu, '').replace(/<w:(?:tab|br|cr)\b[^>]*>|<a:br\b[^>]*>/gu, ' ').replace(/<[^>]+>/gu, '').trim().replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
 
 function office(ruta, tipo) {
   let m;
@@ -123,6 +137,10 @@ function office(ruta, tipo) {
   }
   if (tipo === 'pptx') {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
+    // El orden que ve la persona está en presentation.xml; el número del archivo sólo dice cuál se creó antes.
+    const destino = new Map((m.get('ppt/_rels/presentation.xml.rels') ?? '').match(/<Relationship [^>]*>/gu)?.map((r) => [/ Id="([^"]*)"/u.exec(r)?.[1], Number(/slides\/slide(\d+)\.xml"/u.exec(r)?.[1])]));
+    const orden = [...(m.get('ppt/presentation.xml') ?? '').matchAll(/<p:sldId [^>]*r:id="([^"]*)"/gu)].map((x) => destino.get(x[1])).filter((n) => laminas.includes(n));
+    if (orden.length === laminas.length) laminas.splice(0, laminas.length, ...orden);
     if (laminas.length > 0) return { unidad: 'diapositiva', partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
   }
   if (tipo === 'xlsx' && m.has('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
@@ -155,27 +173,30 @@ function esquema([ruta]) {
     const { unidad, partes } = office(ruta, tipo);
     return [plural(partes.length, unidad), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${tapar(p.t.split(' / ')[0]).slice(0, ANCHO)}`] : []))].join('\n');
   }
-  const t = readFileSync(ruta, 'utf8');
+  const t = readFileSync(ruta, 'utf8').replace(/^\uFEFF/u, '');
   if (tipo === 'json') {
     try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n'); } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
-  const es = /\.(?:md|mdx|markdown)$/iu.test(ruta) ? [/^#{1,6} /u] : [DEFINICION, METODO];
-  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (es.some((re) => re.test(x)) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
+  const md = /\.(?:md|mdx|markdown)$/iu.test(ruta);
+  const es = md ? [/^#{1,6} /u] : [DEFINICION, METODO, CON_TIPO];
+  let cerca = false;
+  const cuenta = (x) => { if (md && /^\s*(?:```|~~~)/u.test(x)) cerca = !cerca; return !cerca && es.some((re) => re.test(x)); };
+  return [plural(l.length, 'línea'), ...l.flatMap((x, i) => (cuenta(x) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []))].join('\n');
 }
 
 function leer([ruta, rango]) {
   const [desde, hasta] = rango.split('-').map(Number);
   const { unidad, partes } = office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase());
   if (desde > hasta || desde > partes.length) throw falla(`rango ${rango} imposible: tiene ${plural(partes.length, unidad)}`);
-  return partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`).join('\n');
+  return [...partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`), ...(hasta > partes.length ? [`(termina ahí: tiene ${plural(partes.length, unidad)})`] : [])].join('\n');
 }
 
 const ORDENES = {
   zonas: [(a) => a.length === 0, zonas],
   donde: [(a) => a.length > 0, donde],
   simbolo: [(a) => a.length === 1, simbolo],
-  texto: [(a) => a.length > 0, (a) => mostrar([...lineas()].filter((x) => x.l.includes(a.join(' '))))],
+  texto: [(a) => a.length > 0, (a) => mostrar([...lineas()].filter((x) => x.l.includes(a.join(' '))), [a.join(' ')])],
   esquema: [(a) => a.length === 1, esquema],
   leer: [(a) => a.length === 2 && /\.(?:docx|pptx)$/iu.test(a[0]) && /^[1-9]\d*-[1-9]\d*$/u.test(a[1]), leer],
 };
@@ -185,6 +206,8 @@ export function main([orden = 'zonas', ...args]) {
   if (!vale(args)) { console.error('uso: mapa.mjs [zonas | donde <términos> | simbolo <nombre> | texto <literal> | esquema <archivo> | leer <docx|pptx> <a-b>]'); return 2; }
   try {
     if ((orden === 'esquema' || orden === 'leer') && PRIVADO.test(args[0].replaceAll('\\', '/'))) throw falla(`${args[0]} guarda claves: no se lee`);
+    // Las búsquedas dan rutas desde la raíz: que sirvan también parado en una subcarpeta.
+    if ((orden === 'esquema' || orden === 'leer') && !existsSync(args[0])) process.chdir(git('rev-parse', '--show-toplevel').trim());
     console.log(hacer(args));
     return 0;
   } catch (e) {

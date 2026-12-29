@@ -4,7 +4,7 @@ Un encargo le pasa a otro agente una tarea chica con todo lo que necesita y nada
 manda la conversación entera.
 
 ## Topes
-Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`).
+Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`); lo mismo con `contracts/`, `skills/` y `phases/`.
 - Hasta 4.000 tokens y 3 archivos (`contracts/model-routing.json`, sección `encargo`).
 - Comprobalo: `node scripts/verify-brief-size.mjs check <encargo.md>`. El archivo declara sus
   archivos en una sola línea `ARCHIVOS: a, b, c` (`ARCHIVOS: ninguno` si no hay).
@@ -16,13 +16,13 @@ Copiala y completá. Modo breve (`skills/modo-breve.md`).
 
 ```
 TAREA: <una frase: qué hay que lograr>
-ARCHIVOS: <hasta 3 rutas>
+ARCHIVOS: <hasta 3 rutas, contando lo que lee, lo que toca y las pruebas>
 NO TOCAR: <rutas o áreas prohibidas; por defecto también `.ia-stack/ESTADO.md` y `docs/tasks.json`, que edita el orquestador en el checkout principal>
-CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento del código>
+CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento que trajo un lector; en un worktree, la ruta absoluta del checkout principal, `<raíz>`>
 VERIFICAR: <comando exacto y salida esperada>
 CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea, cada uno con el comando que lo verifica>
 NIVEL: barato | medio | fuerte
-REPORTE: <pegá acá el bloque de «Formato del reporte» de abajo>
+REPORTE: <pegá acá los bloques «Formato del reporte» y FALLA de abajo; FALLA va al final, sólo si algo falló>
 ```
 
 ## Elegir el nivel
@@ -52,11 +52,11 @@ ya probado: <qué se intentó y por qué no alcanzó>
 - Subagente: `model` y `effort` iguales al contrato; `maxTurns` sólo con el tope que fije la persona
   (el contrato no trae uno); `isolation: worktree` si escribe en paralelo con otro (con su puerto y
   su base de prueba). Al terminar, con el worktree como carpeta actual: `node <raíz>/scripts/verify-scope-diff.mjs check --tasks <raíz>/docs/tasks.json --task <id> --base $(git merge-base HEAD <rama de trabajo>) --ignore .ia-stack/red-receipts/<feature>/<id>.json`.
-  Lo corre el orquestador (o quien mergea) y mira sólo la salida: correr un gate no es leer código. `--ignore` saca el recibo del gate 1, que no es alcance de la tarea (lo escribe `pretooluse-red.mjs emit` en la carpeta actual; `<feature>` = el slug de la feature activa). `emit` y el hook leen el Feature slug del `.ia-stack/ESTADO.md` de la carpeta actual (`emit` rechaza si no coincide; el hook sin slug niega escrituras) y en el worktree ESTADO.md es el del último commit: antes de crear los worktrees, el orquestador commitea `.ia-stack/ESTADO.md` (con el Feature slug) en la rama de trabajo (así entra en el merge-base y verify-scope-diff no lo cuenta).
+  Lo corre el orquestador (o quien mergea) y mira sólo la salida: correr un gate no es leer código. `--ignore` saca el recibo del gate 1 (el del test rojo), que no es alcance de la tarea (lo escribe `pretooluse-red.mjs emit` en la carpeta actual; `<feature>` = el slug de la feature activa). `emit` y el hook leen el Feature slug del `.ia-stack/ESTADO.md` de la carpeta actual (`emit` rechaza si no coincide; el hook sin slug niega escrituras) y en el worktree ESTADO.md es el del último commit: antes de crear los worktrees, el orquestador commitea `.ia-stack/ESTADO.md` (con el Feature slug) en la rama de trabajo (así entra en el merge-base y verify-scope-diff no lo cuenta).
   `emit` corre con el worktree como carpeta actual: `node <raíz>/.ia-stack/runtime/scripts/pretooluse-red.mjs emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"` en un proyecto instalado (en el repo de IA Stack, `<raíz>/scripts/...`); si el host lo corre en el checkout principal, el recibo queda ahí: no se commitea en la rama y entra en el `git add` de la fase 8 paso 5. Si no, sin seguimiento, `git merge` no lo lleva y `git worktree remove` rechaza el worktree: el subagente hace `git add -- .ia-stack/red-receipts/<feature>/<id>.json` y lo commitea en la rama de su tarea (`--ignore` lo saca igual, versionado o no).
   `<raíz>` = la carpeta del checkout principal (en un proyecto instalado, `<raíz>/.ia-stack/runtime/scripts/verify-scope-diff.mjs`: `.ia-stack/runtime/` está en `.gitignore` y no llega al worktree, y el plan puede no estar versionado).
   rama de trabajo = la rama donde se integran las tareas, la del checkout principal; el merge-base evita contar lo que otra tarea ya mergeó.
-  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo, se repite la suite y se quita el worktree. Si algo no pasa o el merge choca (`git merge --abort`), no se mergea, el worktree queda y la tarea vuelve con el bloque FALLA.
+  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo, se repite la suite y se quita el worktree; la revisión independiente mira el conjunto antes de publicar. Si algo no pasa o el merge choca (`git merge --abort`), no se mergea; si la suite falla ya mergeada, `git revert -m 1 --no-edit HEAD`; el worktree queda y la tarea vuelve con el bloque FALLA.
 - Workflows, ultracode y varios agentes a la vez: `skills/ultracode.md`. Subagentes livianos: `skills/ahorro.md` § Al delegar.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
 - Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el
@@ -67,7 +67,7 @@ ya probado: <qué se intentó y por qué no alcanzó>
 ESTADO: hecho | parcial | bloqueado
 CAMBIOS: <archivo:línea, uno por línea>
 CHECKLIST: <cada ítem del encargo: cumple, no cumple o no aplica>
-EVIDENCIA: <comando y salida real, o `archivo:línea` si era sólo leer; si pasa del tope, la salida entera va a `.ia-stack/handoffs/` y acá su ruta>
+EVIDENCIA: <comando y salida real, o `archivo:línea` si era sólo leer; si pasa del tope, la salida entera va a `<raíz>/.ia-stack/handoffs/` y acá su ruta>
 NO REVISADO: <qué no miró; nunca vacío>
 SIGUE: <próximo paso o pregunta>
 ```
@@ -77,4 +77,4 @@ SIGUE: <próximo paso o pregunta>
   de la que construyó (puede ser el mismo modelo). Si no hay otra sesión, se abre una nueva de nivel
   fuerte; si no se puede, la persona revisa sólo si sabe leer código; si no, decide publicar sin
   revisión con eso anotado en `limits`. Las fallas del revisor las corrige el área que construyó y el
-  rechazo cuenta como un intento de su `max_intentos`.
+  rechazo cuenta como un intento de su `max_intentos`; si construyó el nivel fuerte, se frena y se pregunta.

@@ -6,15 +6,14 @@
 //
 // POR QUE EXISTE. El gasto grande casi nunca es lo que el agente escribe: es lo que lee y se vuelve a pagar en cada turno. Muestra por
 // sesión el arranque fijo, los tokens por modelo (cada respuesta una sola vez, aunque el registro la repita), los subagentes,
-// los archivos releídos 3 veces o más, las lecturas de más de 20.000 caracteres y los comandos que devuelven mucho más de una vez.
+// el mismo rango de un archivo releído 3 veces o más sin que nadie lo editara, las salidas de más de 20.000 caracteres y los comandos que devuelven mucho más de una vez.
 // `comparar` mide si un cambio ahorró: la misma tarea, tres veces antes y tres después.
 //
 // PRIVACIDAD. Lee los registros locales y no los manda a ningún lado. Imprime cantidades, rutas del proyecto y, de cada comando,
 // sólo el programa si es uno conocido y su subcomando; nunca contenido, argumentos ni rutas de afuera.
 //
 // LIMITES HONESTOS. El formato de los registros es interno de Claude Code: si cambia, dice «formato no reconocido» en vez de informar
-// cero. El peso usa proporciones aproximadas (escribir caché 1,25 o 2 si dura una hora;
-// releerla 0,05; salida 5; entrada nueva 1) por el precio relativo del modelo (contracts/model-routing.json): no es la factura. Que dos
+// cero. No mide imágenes. El peso usa las proporciones de contracts/precio-relativo.json: no es la factura. Que dos
 // grupos no se pisen con tres corridas es un indicio, no una prueba. Exit: 0 · 1 sin datos o no comparables · 2 uso.
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,7 +21,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { slug } from './medir-contexto.mjs';
 
-const PRECIO = JSON.parse(readFileSync(new URL('../contracts/model-routing.json', import.meta.url), 'utf8')).precio_relativo;
+const PRECIO = JSON.parse(readFileSync(new URL('../contracts/precio-relativo.json', import.meta.url), 'utf8'));
 const [RELECTURAS, PESADA, RUIDO, AVISOS] = [3, 20000, 2000, 8];
 const ASIGNACION = /^\s*(?:\$env:)?\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s;]*)\s*;?/u;
 const CON_SUBCOMANDO = /^(?:git|gh|npm|npx|pnpm|yarn|bun|cargo|go|dotnet|docker|uv|make)$/u;
@@ -36,7 +35,8 @@ export function mediana(l) {
 /** Peso en «entrada nueva de Opus», o null si no se conoce el precio relativo del modelo. */
 export function peso(u, modelo) {
   const familia = /(?:fable|opus|sonnet|haiku)/u.exec(modelo)?.[0];
-  return familia ? Math.round((u.nuevos + u.escritos * 1.25 + u.hora * 0.75 + u.releidos * 0.05 + u.salida * 5) * PRECIO[familia]) : null;
+  const t = PRECIO.tokens;
+  return familia ? Math.round((u.nuevos * t.nuevos + (u.escritos - u.hora) * t.escritos + u.hora * t.escritos_una_hora + u.releidos * t.releidos + u.salida * t.salida) * PRECIO.modelos[familia]) : null;
 }
 
 /** Programa y subcomando, sin argumentos: un argumento puede traer una clave. */
@@ -106,23 +106,21 @@ async function sesion(dir, id) {
 /** `contextos`: las llamadas de la sesión y de cada subagente por separado; releer sólo cuenta dentro del mismo contexto. */
 function fugas(contextos, proyecto) {
   const donde = (ruta) => { const r = relative(proyecto, resolve(proyecto, ruta)); return r.startsWith('..') || isAbsolute(r) ? '(fuera del proyecto)' : r.replaceAll('\\', '/'); };
-  const [leidos, comandos, s] = [new Map(), new Map(), []];
+  const [leidos, ediciones, comandos, s] = [new Map(), new Map(), new Map(), []];
+  const sumarA = (m, c, largo) => { const t = m.get(c) ?? { n: 0, largo: 0 }; m.set(c, { n: t.n + 1, largo: t.largo + largo }); };
   for (const [k, usos] of contextos.entries()) for (const u of usos) {
-    if (u.name === 'Read' && u.input?.file_path) {
+    const real = u.input?.file_path ? `${k} ${resolve(proyecto, u.input.file_path)}` : null;
+    if (real && /^(?:Edit|Write)$/u.test(u.name)) ediciones.set(real, (ediciones.get(real) ?? 0) + 1);
+    else if (u.name === 'Read' && real) {
       const r = donde(u.input.file_path);
-      const clave = JSON.stringify([k, r, u.input.offset, u.input.limit]);
-      const t = leidos.get(clave) ?? { r, n: 0, largo: 0 };
-      leidos.set(clave, { r, n: t.n + 1, largo: t.largo + u.largo });
+      sumarA(leidos, JSON.stringify([r, real, ediciones.get(real), u.input.offset, u.input.limit, u.input.pages]), u.largo);
       if (u.largo > PESADA) s.push([u.largo, `lectura de ${num(u.largo)} caracteres: ${r} → pedila por rango o usá mapa.mjs esquema`]);
-    }
-    if (/^(?:Bash|PowerShell)$/u.test(u.name) && u.largo > RUIDO) {
-      const c = comando(u.input?.command ?? '');
-      const t = comandos.get(c) ?? { n: 0, largo: 0 };
-      comandos.set(c, { n: t.n + 1, largo: t.largo + u.largo });
-    }
+    } else if (/^(?:Bash|PowerShell)$/u.test(u.name)) {
+      if (u.largo > RUIDO) sumarA(comandos, comando(u.input?.command ?? ''), u.largo);
+    } else if (u.largo > PESADA) s.push([u.largo, `ruidoso (${num(u.largo)} caracteres): ${/^[A-Z][A-Za-z]+$/u.test(u.name) ? u.name : '(herramienta externa)'} → pedí menos por vez`]);
   }
-  for (const { r, n, largo } of leidos.values()) if (n >= RELECTURAS && !r.startsWith('(')) s.push([largo, `releído ×${n}: ${r} → ya estaba en el contexto`]);
-  for (const [c, t] of comandos) if (t.n >= 2) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c} → ${LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
+  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto`]);
+  for (const [c, t] of comandos) if (t.n >= 2 || t.largo > PESADA) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c} → ${LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
   return [...s.sort((a, b) => b[0] - a[0]).slice(0, AVISOS).map((x) => `  ${x[1]}`), ...(s.length > AVISOS ? [`  … ${s.length - AVISOS} más`] : [])];
 }
 
@@ -131,7 +129,7 @@ export function comparar(antes, despues) {
   const [a, d] = [mediana(antes), mediana(despues)];
   const cambio = Math.round((d / a - 1) * 100);
   const veredicto = Math.max(...despues) < Math.min(...antes) ? 'indicio de ahorro' : Math.min(...despues) > Math.max(...antes) ? 'indicio de gasto mayor' : 'no concluyente, los rangos se pisan';
-  return `mediana ${num(a)} → ${num(d)} (${cambio > 0 ? '+' : ''}${cambio} %): ${veredicto}`;
+  return `peso mediano ${num(a)} → ${num(d)} (equivale a entrada nueva de Opus; no son tokens ni factura) (${cambio > 0 ? '+' : ''}${cambio} %): ${veredicto}`;
 }
 
 const USO = 'uso: rastro.mjs [sesiones] [--ultimas N] | comparar --antes <id,id,id> --despues <id,id,id> [--proyecto DIR] [--home DIR]';
@@ -142,7 +140,7 @@ export async function main(argv) {
   const o = { home: homedir(), proyecto: process.cwd(), ultimas: '5' };
   for (let i = 0; i < resto.length; i += 2) {
     const k = resto[i].slice(2);
-    if (!['home', 'proyecto', 'ultimas', 'antes', 'despues'].includes(k) || !resto[i + 1]) { console.error(USO); return 2; }
+    if (!['home', 'proyecto', ...(orden === 'comparar' ? ['antes', 'despues'] : ['ultimas'])].includes(k) || !resto[i + 1]) { console.error(USO); return 2; }
     o[k] = resto[i + 1];
   }
   const ids = [o.antes, o.despues].map((x) => x?.split(',') ?? []);
@@ -157,7 +155,8 @@ export async function main(argv) {
     if (falta) { console.error(`no existe la sesión ${falta}`); return 1; }
     const grupos = [];
     for (const l of ids) { const g = []; for (const id of l) g.push(await sesion(dir, id)); grupos.push(g); }
-    if (grupos.flat().some((s) => typeof s === 'string' || s.raros > 0)) { console.error('formato no reconocido en alguna sesión: no se compara'); return 1; }
+    const malas = grupos.flat().flatMap((s, i) => (typeof s === 'string' ? [`${ids.flat()[i]}: ${s}`] : s.raros > 0 ? [`${ids.flat()[i]}: un subagente con formato no reconocido`] : []));
+    if (malas.length > 0) { console.error(`no se compara. ${malas.join(' · ')}`); return 1; }
     const nuevo = grupos.flat().flatMap((s) => [...s.por.keys()]).find((m) => peso({}, m) === null);
     if (nuevo) { console.error(`no conozco el precio relativo de ${nuevo}: no se compara`); return 1; }
     console.log(comparar(...grupos.map((g) => g.map((s) => [...s.por].reduce((t, [m, u]) => t + peso(u, m), 0)))));
@@ -171,7 +170,7 @@ export async function main(argv) {
     const s = await sesion(dir, id);
     if (typeof s === 'string') { console.log(`SESIÓN ${id}: ${s}`); continue; }
     medidas++;
-    console.log(`SESIÓN ${id} · arranque ${num(s.arranque)} · ${s.respuestas.length} respuestas`);
+    console.log(`SESIÓN ${id} · arranque ${num(s.arranque)} · ${s.respuestas.length} respuestas propias${s.agentes.length > 0 ? '; abajo, tokens con subagentes' : ''}`);
     for (const [m, u] of s.por) console.log(`  ${m}: nuevos ${num(u.nuevos)} · escritos ${num(u.escritos)} · releídos ${num(u.releidos)} · salida ${num(u.salida)}`);
     if (s.agentes.length > 0) console.log(`  ${s.agentes.length} ${s.agentes.length === 1 ? 'subagente' : 'subagentes'}, arranque mediano ${num(mediana(s.agentes.map((a) => a.arranque)))}`);
     if (s.raros > 0) console.log(`  ${s.raros} sin medir: formato no reconocido, el total queda corto`);

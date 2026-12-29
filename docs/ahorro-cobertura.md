@@ -4,11 +4,12 @@ Qué función de cada proyecto quedó dentro de IA Stack, revisada el 29-12-2026
 Stack no descarga ni ejecuta esos proyectos: los programas están en `scripts/` y las reglas en `skills/`. El texto y el código son propios.
 
 ## Créditos
-- **Token Architect**, obra original de Enrique Rocha (@soyenriquerocha), licencia MIT: https://github.com/soyenriquerocha/token-architect
-- **Caveman**, de Julius Brussee, Apache-2.0 (MIT antes de la 3.0): https://github.com/juliusbrussee/caveman
-- **Ponytail**, de Dietrich Gebert, MIT: https://github.com/dietrichgebert/ponytail
+- **Token Architect**, obra original de Enrique Rocha (@soyenriquerocha), licencia MIT: https://github.com/soyenriquerocha/token-architect (versión `359c0df`)
+- **Caveman**, de Julius Brussee, Apache-2.0 (MIT antes de la 3.0): https://github.com/juliusbrussee/caveman (versión `95227c7`)
+- **Ponytail**, de Dietrich Gebert, MIT: https://github.com/dietrichgebert/ponytail (versión `c018488`)
 
-IA Stack no está afiliado a ellos ni lo respaldan.
+IA Stack no está afiliado a ellos ni lo respaldan. Las fases y los handoffs (notas de traspaso entre sesiones) están en `SKILL.md`; una ola es un
+lanzamiento de hasta 4 agentes (`skills/ultracode.md`).
 
 ## Token Architect
 
@@ -24,13 +25,13 @@ IA Stack no está afiliado a ellos ni lo respaldan.
 | salida-corta | `scripts/salida-corta.mjs` | completa; además tapa claves |
 | arranque-ligero | `scripts/medir-contexto.mjs` y `scripts/comprimir.mjs` | completa |
 | radiografia | `mapa.mjs zonas` y los avisos de `medir-contexto.mjs` | parcial: no busca datos personales |
-| rastro-de-lecturas | `scripts/rastro.mjs sesiones` | completa para Claude Code |
+| rastro-de-lecturas | `scripts/rastro.mjs sesiones` | completa para Claude Code, menos imágenes, que no tienen texto para medir |
 | antes-y-despues | `scripts/rastro.mjs comparar` | completa; pesa cada modelo por su precio relativo; las corridas las hace la persona |
 | evolucionar | `rastro.mjs` y `leccion.mjs` | completa por otro camino |
 | cerrar-sesion | `.ia-stack/ESTADO.md` y los handoffs | ya estaba |
 | exportar | el instalador deja todo dentro del proyecto | ya estaba |
 | revisar-lsp | una regla en `skills/ahorro.md` | parcial: no detecta ni instala servidores |
-| explorador, cartografo, podador y revisor | `ia-lector` e `ia-revisor`; el mapa y la poda los hace un script | completa por otro camino |
+| explorador, cartografo, podador y revisor | `ia-lector` e `ia-revisor`; el mapa lo hace `mapa.mjs` y la poda la comprueba `comprimir.mjs` | completa por otro camino |
 
 ## Caveman
 

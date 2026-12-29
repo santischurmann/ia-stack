@@ -22,7 +22,8 @@ const PARTES = [
   ['código', /`[^`\n]+`/gu],
   ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:]/gu],
   ['ruta', /(?<![\w/:.\\])(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\w.@~-]+[\\/])+(?:[\w.-]*\w)?/gu],
-  ['opción', /(?<!\S)--[a-z][\w-]*/gu],
+  ['archivo', /(?<![\w./\\@-])[\w-]+\.(?:mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])/gu],
+  ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-[a-zA-Z](?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
 ];
 const todas = (t, re) => [...t.matchAll(re)].map((m) => m[0]);
@@ -40,12 +41,21 @@ export function perdidas(original, comprimido) {
   const nuevo = extraer(c);
   const [antes, ahora] = [o, c].map((t) => todas(t, NEGACION).length);
   return [
-    ...(todas(o, /simplify-ignore-start/gu).length === todas(o, /simplify-ignore-end/gu).length ? [] : ['marcas simplify-ignore sin su par: no se sabe qué está protegido']),
+    ...(todas(o, /simplify-ignore-start/gu).length === todas(o, PROTEGIDO).length && todas(o, /simplify-ignore-start/gu).length === todas(o, /simplify-ignore-end/gu).length ? [] : ['marcas simplify-ignore sin su par: no se sabe qué está protegido']),
     ...[...extraer(o)].flatMap(([que, lista]) => [...new Set(lista)].filter((x) => !nuevo.get(que).includes(x)).map((x) => `${que}: ${x.split('\n').slice(0, 2).join(' ').replace(/^`|`$/gu, '')}`)),
     ...(ahora < antes ? [`negaciones: ${antes} → ${ahora}`] : []),
     ...(c.length < o.length ? [] : ['no es más corto que el original']),
   ];
 }
+
+/** Lo que sigue estando pero menos veces: puede ser un repetido que sobraba o una regla que se fue. Lo decide la persona. */
+function menosVeces(o, c) {
+  const nuevo = extraer(c);
+  const veces = (lista, x) => lista.filter((y) => y === x).length;
+  return [...extraer(o)].flatMap(([que, lista]) => [...new Set(lista)].flatMap((x) => { const [a, b] = [veces(lista, x), veces(nuevo.get(que), x)]; return b < a ? [`${que}: ${x.split('\n')[0].replace(/^`|`$/gu, '')} (${a} → ${b})`] : []; }));
+}
+
+const listar = (l, tope) => [...l.slice(0, tope).map((x) => `- ${tapar(x.trim()).slice(0, 160)}`), ...(l.length > tope ? [`… ${l.length - tope} más`] : [])].join('\n');
 
 /** Líneas del original de las que quedó menos de la mitad de sus palabras: no es un error, es lo que la persona tiene que mirar. */
 function casiPerdidas(o, c) {
@@ -60,17 +70,21 @@ export function main([orden, original, comprimido, ...resto]) {
   if (privado) { console.error(`${privado} parece guardar claves: no se lee`); return 1; }
   let o; let c;
   try { [o, c] = [original, comprimido].map((f) => readFileSync(f, 'utf8')); } catch (e) { console.error(`no se pudo leer: ${e.message}`); return 1; }
+  const crlf = o.includes('\r\n');
+  [o, c] = [o, c].map((t) => t.replaceAll('\r\n', '\n'));
   const faltan = perdidas(o, c);
-  if (faltan.length > 0) { console.error(`RECHAZADO, ${faltan.length} problema(s):\n${faltan.slice(0, 20).map((f) => `- ${tapar(f)}`).join('\n')}`); return 1; }
+  if (faltan.length > 0) { console.error(`RECHAZADO, ${faltan.length} problema(s):\n${listar(faltan, 20)}`); return 1; }
   console.log(`OK: ${o.length} → ${c.length} caracteres (-${Math.round((1 - c.length / o.length) * 100)} %)`);
   const dudosas = casiPerdidas(o, c);
-  console.log(`No prueba que estén todas las reglas: mirá el diff.${dudosas.length > 0 ? ` De estas ${dudosas.length} líneas quedó poco:\n${dudosas.slice(0, 15).map((l) => `- ${tapar(l.trim()).slice(0, 160)}`).join('\n')}` : ''}`);
+  console.log(`No prueba que estén todas las reglas: mirá el diff.${dudosas.length > 0 ? ` De estas ${dudosas.length} líneas quedó poco:\n${listar(dudosas, 15)}` : ''}`);
+  const menos = menosVeces(o, c);
+  if (menos.length > 0) console.log(`Aparecen menos veces:\n${listar(menos, 15)}`);
   if (orden === 'check') return 0;
   const dir = join('.ia-stack', 'archivo');
   mkdirSync(dir, { recursive: true });
   const copia = join(dir, `${new Date().toISOString().replace(/[:.]/gu, '-')}-${basename(original)}`);
   copyFileSync(original, copia);
-  writeFileSync(original, o.includes('\r\n') ? c.replace(/\r?\n/gu, '\r\n') : c);
+  writeFileSync(original, crlf ? c.replaceAll('\n', '\r\n') : c);
   console.log(`Reemplazado. El original quedó en ${copia}`);
   return 0;
 }

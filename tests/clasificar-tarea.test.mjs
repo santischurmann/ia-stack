@@ -142,3 +142,21 @@ test('skills/encargo.md trae la plantilla de falla para subir de nivel', () => {
   const texto = readFileSync(new URL('../skills/encargo.md', import.meta.url), 'utf8');
   for (const campo of ['comando:', 'salida:', 'archivo:línea:', 'ya probado:']) assert.ok(texto.includes(campo), `falta ${campo}`);
 });
+
+test('lo destructivo, lo que construye y el diagnóstico no salen como mecánica aunque empiecen leyendo', () => {
+  for (const t of ['git fetch y git reset --hard origin/main', 'git add . y git push --force', 'Buscá los registros viejos y quitalos', 'Listar las tablas y vaciarlas', 'Buscar el archivo y movelo',
+    'Leer el informe y actualizar el cálculo de horas', 'Leer el README y añadir una sección', 'Leer la guía y armar la pantalla', 'Ver por qué falla el cálculo']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['Lee el README', 'Busca los usos de medir', 'actualizar el changelog', 'Correr los tests']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});
+
+test('el script sugerido no se confunde con palabras parecidas', () => {
+  assert.equal(clasificarTarea('Recorrer los mails y contestar').antes, null);
+  assert.equal(clasificarTarea('Crear una página donde el usuario vea sus pedidos').antes, null);
+  assert.match(clasificarTarea('Buscá la función medir').antes, /mapa/u);
+  assert.match(clasificarTarea('Dónde se usa medir').antes, /mapa/u);
+});
+
+test('el ritmo pide fracciones', () => {
+  assert.throws(() => ritmoPresupuesto({ semanal: 45, dias: 3, ventana: 30, horas: 2 }), /de 0 a 1/u);
+  assert.throws(() => ritmoPresupuesto({ semanal: 0.1, dias: -1, ventana: 0.1, horas: 2 }), /dias/u);
+});
