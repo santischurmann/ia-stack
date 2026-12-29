@@ -279,3 +279,14 @@ test('se tapan --pass=valor, la clave de un aviso y la que parece una llamada en
   for (const t of [`--pass=${v}`, `--password="mi ${v} larga"`, `Invalid password: ${v}!`, `PASSWORD="Verano(${v})"`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['Unexpected token: src/archivo.js:10:5', 'const password = leer(entrada)', '--pass=$CLAVE_LOCAL']) assert.equal(tapar(t), t);
 });
+
+test('una cantidad de tokens en JSON pegado no se lleva el error que sigue, y una línea enorme no tarda', () => {
+  const t = '{"total_tokens":1200,"error":"timeout"}';
+  assert.equal(tapar(t), t);
+  const v = `zz${'99'}clave88`;
+  assert.ok(!tapar(`{"total_tokens":1200,"password":"${v}"}`).includes(v));
+  assert.equal(tapar(`password: ${v}${'x'.repeat(900)} sigue`), 'password: [clave tapada] sigue');
+  const antes = Date.now();
+  tapar('"token":null,"relleno":"aaaaaaaaaaaaaaaaaaaa",'.repeat(40000));
+  assert.ok(Date.now() - antes < 4000, `${Date.now() - antes} ms`);
+});

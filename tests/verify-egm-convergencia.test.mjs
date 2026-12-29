@@ -34,8 +34,8 @@ test('chico · pasa sin ningún registro', () => {
   assert.equal(checkConvergencia([], 'preview', 'chico').ok, true);
 });
 
-test('medio y grande · sin registro de la pieza no pasan', () => {
-  assert.match(checkConvergencia([], 'preview', 'medio').reason, /sin rondas/);
+test('simple · sin registro: grande no pasa; medio sí, porque las guías no lo piden', () => {
+  assert.deepEqual(checkConvergencia([], 'preview', 'medio'), { ok: true, rondas: 0 });
   assert.match(checkConvergencia([L(1, 0, { pieza: 'otra' })], 'preview', 'grande').reason, /sin rondas/);
 });
 
@@ -259,4 +259,10 @@ test('CLI · régimen ronda: 5 con la quinta limpia sale 0; 4 sale 1; una sucia 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('simple · una pieza rehecha no arrastra las rondas viejas', () => {
+  const viejas = [L(1, 3, { lectores: 1 }), L(2, 1)];
+  assert.equal(checkConvergencia([...viejas, L(1, 0)], 'preview', 'grande').ok, true);
+  assert.match(checkConvergencia([...viejas, L(1, 1)], 'preview', 'grande').reason, /la ronda 1 no es limpia .*corré la 2$/);
 });

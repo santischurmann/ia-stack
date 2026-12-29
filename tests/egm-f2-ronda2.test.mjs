@@ -29,6 +29,8 @@ test('fase 0 · dónde se prende, para qué, la ruta del runtime y qué hace cad
 
 test('fase 5 · las rondas de revisión siguen hasta una limpia', () => {
   assert.match(leer('phases/05-spec.md'), /No hay máximo de rondas/u);
+  assert.doesNotMatch(leer('phases/05-spec.md'), /máximo 10/u);
+  for (const f of ['phases/05-spec.md', 'skills/brainstorm-egm.md']) assert.match(leer(f), /sólo (?:se )?descarta uno falso/u, f);
 });
 
 test('arranque y ventana · mandan a la ruta del runtime', () => {

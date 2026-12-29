@@ -21,11 +21,11 @@ pueda implementarlo.
 4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte.
    EGM = revisión por lectores que no conocen el proyecto.
 5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en tamaño medio o 4 en tamaño grande; cada uno recibe sólo la
-   spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia; máximo 10.
-6. Resolvé cada hallazgo: aplicalo o descartalo con el motivo en una línea.
+   spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia.
+6. Resolvé cada hallazgo: aplicalo; sólo se descarta uno falso, con la comprobación en una línea.
 7. Registrá cada ronda (en un proyecto instalado: `.ia-stack/runtime/scripts/...`): `node scripts/metricas.mjs egm --pieza spec --lectores <n> --ronda <n>
-   --altos <n> --medios <n> --bajos <n>` (sólo los hallazgos aplicados).
-8. No hay máximo de rondas: si la última trajo algún hallazgo, resolvelo y corré otra, hasta una con 0 altos, 0 medios y 0 bajos.
+   --altos <n> --medios <n> --bajos <n>` (todos los hallazgos, salvo los que comprobaste que son falsos).
+8. No hay máximo de rondas: si la última trajo algún hallazgo verdadero, resolvelo y corré otra, hasta una con 0 altos, 0 medios y 0 bajos.
 9. Actualizá `.ia-stack/ESTADO.md`.
 10. Al terminar, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
@@ -33,7 +33,7 @@ pueda implementarlo.
 `docs/spec.md` en borrador, con la última ronda de EGM limpia.
 
 ## Gate
-`node scripts/verify-egm-convergencia.mjs check --pieza spec --tamano <medio|grande>`: pasa con 5
+`node scripts/verify-egm-convergencia.mjs check --pieza spec --tamano <medio|grande>` (instalado, con la ruta del paso 7): pasa con 5
 rondas o más y la última limpia.
 
 ## Modelo

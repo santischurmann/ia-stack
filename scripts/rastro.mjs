@@ -109,8 +109,9 @@ function fugas(contextos, proyecto) {
   const [leidos, ediciones, comandos, s] = [new Map(), new Map(), new Map(), []];
   const sumarA = (m, c, largo) => { const t = m.get(c) ?? { n: 0, largo: 0 }; m.set(c, { n: t.n + 1, largo: t.largo + largo }); };
   for (const [k, usos] of contextos.entries()) for (const u of usos) {
-    const real = u.input?.file_path ? `${k} ${resolve(proyecto, u.input.file_path)}` : null;
-    if (real && /^(?:Edit|Write)$/u.test(u.name)) ediciones.set(real, (ediciones.get(real) ?? 0) + 1);
+    const ruta = u.input?.file_path ?? u.input?.notebook_path;
+    const real = ruta ? `${k} ${resolve(proyecto, ruta)}` : null;
+    if (real && /^(?:Edit|Write|NotebookEdit)$/u.test(u.name)) ediciones.set(real, (ediciones.get(real) ?? 0) + 1);
     else if (u.name === 'Read' && real) {
       const r = donde(u.input.file_path);
       sumarA(leidos, JSON.stringify([r, real, ediciones.get(real), u.input.offset, u.input.limit, u.input.pages]), u.largo);

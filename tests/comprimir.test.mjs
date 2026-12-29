@@ -164,3 +164,8 @@ test('perder una importación @archivo.md se avisa; un correo no es un archivo',
   assert.match(perdidas(`Reglas del proyecto.\n${'@'}RTK.md\n`, 'Reglas RTK.md\n').join('\n'), /archivo: @RTK\.md/u);
   assert.deepEqual(perdidas(`Escribile a la persona ana@${'example'}.py ahora\n`, `Escribile a ana@${'example'}.py\n`), []);
 });
+
+test('se nota si se pierde un archivo con varios puntos, y sacar la negrita de un enlace no es perderlo', () => {
+  assert.match(JSON.stringify(perdidas('No toques vite.config.ts.', 'No toques eso.')), /vite\.config\.ts/u);
+  assert.deepEqual(perdidas('Mirá **https://example.com/a** hoy', 'Mirá https://example.com/a hoy'), []);
+});

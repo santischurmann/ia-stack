@@ -154,6 +154,8 @@ test('un solo subagente se nombra en singular', () => {
 
 test('releer tras editar, o por otras páginas, no es una fuga; lo de afuera cuenta sin su ruta; una salida enorme se avisa', () => {
   const leer = (id, extra) => [llamada(id, 'Read', { file_path: join(proyecto, 'b.js'), ...extra }), resultado(id, 'x')];
+  guardar('cuaderno', [1, 2, 3].flatMap((i) => [llamada(`c${i}`, 'Read', { file_path: join(proyecto, 'n.ipynb') }), resultado(`c${i}`, 'z'.repeat(900)), llamada(`d${i}`, 'NotebookEdit', { notebook_path: join(proyecto, 'n.ipynb') }), resultado(`d${i}`, 'ok')]));
+  assert.doesNotMatch(correr('sesiones').stdout, /releído ×3: n\.ipynb/u);
   guardar('editada', [1, 2, 3].flatMap((i) => [...leer(`e${i}`), llamada(`w${i}`, 'Edit', { file_path: join(proyecto, 'b.js') }), resultado(`w${i}`, 'ok')]));
   assert.doesNotMatch(correr('--ultimas', '1').stdout, /releído ×/u);
   guardar('paginas', ['1-5', '6-10', '11-15'].flatMap((pages, i) => leer(`p${i}`, { pages })));

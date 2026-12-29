@@ -8,8 +8,7 @@
 // La pieza decide el régimen; las listas viven en `contracts/model-routing.json`, `rondas.egm`.
 // Una pieza fuera de las dos listas falla: un nombre mal escrito nunca cae en el régimen simple.
 //
-// RÉGIMEN RONDA (`piezas`: spec, plan-<id>, publicar, protocolo). Mira sólo la última serie: los
-// registros desde el último con `ronda: 1`.
+// RÉGIMEN RONDA (`piezas`: spec, plan-<id>, publicar, protocolo).
 // - `spec` en chico pasa (en chico no hay spec).
 // - Rondas 1, 2, …, n contiguas; cada una con el mínimo de lectores (chico 2, medio 2, grande 4)
 //   y con `lectores`, `altos`, `medios` y `bajos` enteros no negativos (si no, `registro inválido`).
@@ -17,9 +16,10 @@
 // - `minimo` (5) rondas o más; el contrato sin ese entero falla.
 //
 // RÉGIMEN SIMPLE (`piezas_simples`: preview).
-// - chico: pasa sin registro. Medio exige 2 lectores por ronda; grande, 4. Sin mínimo de rondas.
+// - chico pasa siempre; medio, sin registro (las guías lo piden sólo en grande). Con registro, medio exige 2 lectores
+//   por ronda; grande, 4. Sin mínimo de rondas.
 //
-// EN LOS DOS: converge sólo si la última ronda es limpia: 0 altos, 0 medios y 0 bajos. No hay máximo de
+// EN LOS DOS: mira sólo la última serie, los registros desde el último con `ronda: 1`, y converge sólo si la última ronda es limpia: 0 altos, 0 medios y 0 bajos. No hay máximo de
 // rondas ni forma de aceptar una sucia (un `decide_persona` de un registro viejo se ignora).
 //
 // POR PEDIDO: si `.ia-stack/ESTADO.md` trae `**Feature slug:**`, sólo cuentan las rondas con ese `slug`
@@ -32,7 +32,7 @@
 // Exit 0 converge, 1 no converge o archivo ilegible, 2 uso incorrecto (incluye un `--tamano` que no
 // es chico, medio ni grande: el CLI lo corta antes; `tamaño inválido` lo devuelve sólo la función).
 // LÍMITE HONESTO: verifica el REGISTRO de las rondas, no que los lectores hayan leído el documento
-// ni qué modelo eran.
+// ni qué modelo eran, ni que haya habido uno por grupo de archivos y rol: sólo exige el mínimo del tamaño.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -80,6 +80,9 @@ export function regimenDe(pieza, egm) {
   return null;
 }
 
+/** Los registros desde el último con `ronda: 1`: una pieza rehecha no arrastra las rondas viejas. */
+const ultimaSerie = (todas) => todas.slice(Math.max(0, todas.findLastIndex((r) => r.ronda === 1)));
+
 /** El motivo si algún contador de hallazgos o de lectores no es un entero >= 0, o null. */
 function invalido(rondas) {
   for (const r of rondas) {
@@ -97,8 +100,9 @@ function limpia(rondas) {
   return { ok: false, reason: `la ronda ${rondas.length} no es limpia (${altos} altos, ${medios} medios, ${bajos} bajos): resolvelos y corré la ${rondas.length + 1}` };
 }
 
-function checkSimple(rondas, pieza, tamano) {
-  if (tamano === 'chico') return { ok: true, rondas: 0 };
+function checkSimple(todas, pieza, tamano) {
+  if (tamano === 'chico' || (tamano === 'medio' && todas.length === 0)) return { ok: true, rondas: 0 };
+  const rondas = ultimaSerie(todas);
   if (rondas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
   const malo = invalido(rondas);
   if (malo) return malo;
@@ -111,7 +115,7 @@ function checkSimple(rondas, pieza, tamano) {
 function checkRonda(todas, pieza, tamano, egm) {
   if (pieza === 'spec' && tamano === 'chico') return { ok: true, rondas: 0 };
   if (todas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
-  const serie = todas.slice(Math.max(0, todas.findLastIndex((r) => r.ronda === 1)));
+  const serie = ultimaSerie(todas);
   const minimo = LECTORES_RONDA[tamano];
   for (const [i, r] of serie.entries()) {
     if (!Number.isInteger(r.ronda) || r.ronda < 1) return { ok: false, reason: `registro inválido: ronda «${r.ronda}»` };
@@ -166,7 +170,7 @@ function main() {
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);
   }
-  console.log(r.rondas === 0 ? `OK: ${v.pieza} (chico) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas`);
+  console.log(r.rondas === 0 ? `OK: ${v.pieza} (${v.tamano}) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('verify-egm-convergencia.mjs')) main();

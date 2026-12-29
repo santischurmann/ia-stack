@@ -20,9 +20,9 @@ const PROTEGIDO = /^.*simplify-ignore-start[\s\S]*?simplify-ignore-end.*$/gmu;
 const PARTES = [
   ['título', /^#{1,6} .+?(?=[ \t]*$)/gmu],
   ['código', /`[^`\n]+`/gu],
-  ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:]/gu],
+  ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:*"'`]/gu],
   ['ruta', /(?<![\w/:.\\])(?!(?:y\/o|and\/or)(?![\w/]))(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\w.@~-]+[\\/])+(?:[\w.-]*\w)?/gu],
-  ['archivo', /(?<![\w./\\-]|\w@)@?[\w-]+\.(?:mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
+  ['archivo', /(?<![\w./\\-]|\w@)@?[\w-]+(?:\.[\w-]+)*\.(?:mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
   ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,2}|[A-Z][a-z]\w+)(?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
 ];

@@ -51,7 +51,7 @@ function preparar(nombreAgente) {
   if (r.status !== 0) throw falla('no es un repo git');
   const raiz = r.stdout.trim();
   if (git(raiz, 'branch', '--show-current').startsWith('enjambre/')) throw falla('esta carpeta está en la rama de una ola, no en la de trabajo: volvé a la carpeta principal');
-  if (git(raiz, 'status', '--porcelain', '--', '.', ':(exclude).claude/worktrees') !== '') throw falla(`el árbol tiene cambios sin commitear: ${nombreAgente === 'ia-revisor' ? 'los revisores leerían código que no está en el diff' : 'los agentes parten del último commit y no los verían'}`);
+  if (git(raiz, 'status', '--porcelain', '--untracked-files=normal', '--', '.', ':(exclude).claude/worktrees') !== '') throw falla(`el árbol tiene cambios sin commitear: ${nombreAgente === 'ia-revisor' ? 'los revisores leerían código que no está en el diff' : 'los agentes parten del último commit y no los verían'}`);
   const agente = AGENTES.find((a) => a.nombre === nombreAgente);
   const carpetas = [join(raiz, '.claude', 'agents'), join(homedir(), '.claude', 'agents')];
   // La del proyecto gana sobre la global, como en Claude Code.
@@ -164,8 +164,8 @@ function construir(o) {
   const sello = randomBytes(4).toString('hex');
   const elegidas = [];
   const afuera = plan.tasks.filter((x) => !['pending', 'done'].includes(x.status)).map((x) => ({ id: x.id, motivo: `está en ${x.status}: sólo van las pending` }));
-  // Lo que ya se está tocando: tareas en curso y ramas viejas sin integrar que no se reintentan ahora.
-  const ocupados = plan.tasks.filter((x) => x.status !== 'done' && !fallas.has(x.id) && (x.status !== 'pending' || ramas.some((r) => r.pendiente && r.nombre.slice('enjambre/'.length + 9) === x.id)))
+  // Lo que ya se está tocando: tareas en curso y las que tienen una rama vieja y no se reintentan ahora. Una rama sin commits también cuenta: puede haber trabajo sin commitear en su worktree.
+  const ocupados = plan.tasks.filter((x) => x.status !== 'done' && !fallas.has(x.id) && (x.status !== 'pending' || ramas.some((r) => r.nombre.slice('enjambre/'.length + 9) === x.id)))
     .flatMap((t) => { try { return [{ t, planned: taskWriterSet(plan, t.id).planned }]; } catch {
       // Mal escrita: igual cuenta lo que declara, para no pisarla.
       return [{ t, planned: new Set([t.files_to_create, t.files_to_modify, t.test_files].flat().filter(Boolean).map((x) => String(x).replaceAll('\\', '/').toLowerCase())) }];
@@ -182,12 +182,12 @@ function construir(o) {
   const va = (id) => elegidas.some((e) => e.t.id === id);
   const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || plan.tasks.find((x) => x.id === a.id).depends_on?.some(va));
   const repetir = `cd ${q(raiz)} && ` + node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
-  const integrar = elegidas.map(({ t, rama, nivel }) => ({ id: t.id, nivel, rama, comandos: [`s=$(git -C '<wt>' status --porcelain) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
-    `(cd '<wt>' && ${node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`)})`,
+  const integrar = elegidas.map(({ t, rama, nivel }) => ({ id: t.id, nivel, rama, comandos: [`s=$(git -C "<wt>" status --porcelain --untracked-files=normal) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
+    `(cd "<wt>" && ${node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`)})`,
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
-    al_final: [`cd ${q(raiz)} && ${node('enjambre.mjs', 'revisar', '--base', base)}`, 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
-    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'Vitest y Jest también corren las pruebas de las copias: hacé que ignoren <raíz>/.claude/worktrees; un rojo cuya ruta está ahí no es de la tarea integrada ni motivo para revertirla', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
+    al_final: [`cd ${q(raiz)} && ${node('enjambre.mjs', 'revisar', '--base', base)}`, 'marcá done en docs/tasks.json las que quedaron y commiteá', 'git -c status.showUntrackedFiles=normal worktree remove "<wt>" (sin --force), sólo de las integradas'],
+    ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'Vitest y Jest también corren las pruebas de las copias: hacé que ignoren <raíz>/.claude/worktrees; un rojo cuya ruta está ahí no es de la tarea integrada ni motivo para revertirla', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list (si la ruta tiene $ o acento grave, escapalos)', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
 }
 
 /** Corta el diff de un archivo en partes de hasta `tope` caracteres; cada una repite el nombre del archivo y el último `@@`. */

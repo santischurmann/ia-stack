@@ -208,3 +208,9 @@ test('«ver que pase algo» es lograrlo, no leer', () => {
   for (const t of ['ver que el formulario mande el mail', 'ver de sumar un filtro']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
   assert.equal(clasificarTarea('ver qué archivos hay').clase, 'mecanica');
 });
+
+test('una segunda orden después de un guion o entre paréntesis no es sólo leer, y «diseña» sin tilde también es diseño', () => {
+  for (const t of ['listar los archivos viejos - borra los de más de 30 días', 'listar los archivos viejos (quita los vacíos)']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  assert.equal(clasificarTarea('listar los archivos viejos').clase, 'mecanica');
+  for (const t of ['diseña el sistema de avisos', 'diseñame el sistema de avisos']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+});

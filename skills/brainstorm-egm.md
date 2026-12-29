@@ -1,6 +1,6 @@
 # Brainstorming y EGM
 
-Rondas nativas, sin plugins, con los encargos de abajo: `ia-revisor` lee y ataca, `ia-lector` propone; los dos en nivel fuerte explícito.
+Rondas nativas, sin plugins, con los encargos de abajo: `ia-revisor` lee y ataca, `ia-lector` propone; los dos en nivel fuerte explícito. En un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`.
 
 ## Brainstorming simple: abrir antes de elegir
 
@@ -59,7 +59,7 @@ y rol, todos contados en `--lectores`; la ronda es limpia sólo si lo son todos:
 > menos, una por hallazgo: severidad (alta, media, baja), sección, problema y arreglo concreto.
 > Sin elogios. Si no hay nada que corregir, decí «LIMPIA».
 
-**Qué hace el autor:** resuelve cada hallazgo. Lo aplica, o lo descarta con el motivo en una línea.
+**Qué hace el autor:** resuelve cada hallazgo. Lo aplica; sólo descarta uno falso, con la comprobación en una línea.
 
 **Cuándo termina**, según la pieza (`rondas.egm` del contrato):
 
@@ -68,13 +68,13 @@ y rol, todos contados en `--lectores`; la ronda es limpia sólo si lo son todos:
 | `spec`, `plan-<id>`, `publicar`, `protocolo` | nivel fuerte | mínimo 5 | una ronda limpia: 0 altos, 0 medios y 0 bajos |
 | piezas simples (`preview`, sólo en grande) | nivel fuerte | 1 o más | igual: una ronda limpia |
 
-Sin máximo: mientras una ronda traiga algo, se resuelve todo y va otra con lectores nuevos. Nadie acepta una ronda sucia.
+Sin máximo: mientras una ronda traiga algún hallazgo verdadero, se resuelve todo y va otra con lectores nuevos. Nadie acepta una ronda sucia.
 El cupo (`SKILL.md` § Cupo) sólo la pausa: al renovarse, se sigue con la ronda que tocaba.
 
 **Registro:** por ronda, `node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n>
---altos <n> --medios <n> --bajos <n>`, contando sólo los hallazgos aplicados.
+--altos <n> --medios <n> --bajos <n>`, contando todos los hallazgos salvo los que se comprobó que son falsos.
 Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`.
 
 **Comprobación:** `node scripts/verify-egm-convergencia.mjs check --pieza <nombre> --tamano
 <chico|medio|grande>` (el del cambio, también en `protocolo`) lee ese registro; no sabe si el
-lector leyó el documento ni qué modelo era.
+lector leyó el documento, qué modelo era ni si hubo uno por grupo y rol.

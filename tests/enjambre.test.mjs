@@ -370,8 +370,8 @@ test('dos migraciones no van juntas aunque una ya esté en curso', () => proyect
 test('un control que falla no deja la consola en la copia, y desde una rama de la ola no se planifica', () => proyecto([tarea('A'), tarea('B', { depends_on: ['A'] })], (p) => {
   const r = p.plan('construir', ...PROBAR);
   const { comandos, rama } = r.integrar[0];
-  assert.ok(comandos.every((c) => !/^cd '<wt>'/u.test(c)));
-  assert.ok(comandos.some((c) => /^\(cd '<wt>' && node .*verify-scope-diff\.mjs check .*\)$/u.test(c)));
+  assert.ok(comandos.every((c) => !/^cd "<wt>"/u.test(c)));
+  assert.ok(comandos.some((c) => /^\(cd "<wt>" && node .*verify-scope-diff\.mjs check .*\)$/u.test(c)));
   for (const c of [r.al_final[0], r.siguiente]) assert.match(c, /^cd \S.* && node /u);
   p.git('switch', '-qc', rama);
   assert.match(p.correr('construir', ...PROBAR).stderr, /rama de una ola/u);
@@ -410,4 +410,18 @@ test('una tarea que sólo agrega pruebas no pide un rojo imposible, y se avisa q
   assert.ok(r.ayuda.some((a) => /\.claude\/worktrees/u.test(a) && /Vitest y Jest/u.test(a)));
   p.poner('suelto.js', 'x\n');
   assert.match(p.correr('revisar', '--base', 'HEAD').stderr, /no está en el diff/u);
+}));
+
+test('construir: una rama vieja sin commits igual reserva sus archivos, y un archivo sin seguimiento se ve aunque git esté configurado para ocultarlo', () => proyecto([
+  tarea('A'), tarea('B', { files_to_modify: [], files_to_create: tarea('A').files_to_create, test_files: ['tests/b.test.js'] }),
+], (p) => {
+  p.git('branch', 'enjambre/00000000-A');
+  assert.match(p.plan('construir', ...PROBAR).motivo, /no hay tareas listas/u);
+  p.git('branch', '-m', 'enjambre/00000000-A', 'guardado/A');
+  const r = p.plan('construir', ...PROBAR);
+  assert.match(r.integrar[0].comandos[0], /git -C "<wt>" status --porcelain --untracked-files=normal/u);
+  assert.match(r.al_final[2], /^git -c status\.showUntrackedFiles=normal worktree remove "<wt>"/u);
+  p.git('config', 'status.showUntrackedFiles', 'no');
+  p.poner('suelto.js', 'x\n');
+  assert.match(p.correr('construir', ...PROBAR).stderr, /sin commitear/u);
 }));
