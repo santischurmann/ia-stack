@@ -158,3 +158,9 @@ test('«y/o» no es una ruta, el espacio al final de un título no cuenta, y lee
     assert.match(r.stderr, /negaciones|ruta/u);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('perder una importación @archivo.md se avisa; un correo no es un archivo', () => {
+  assert.match(perdidas('Reglas del proyecto.\n@RTK.md\n', 'Reglas.\n').join('\n'), /archivo: @RTK\.md/u);
+  assert.match(perdidas('Reglas del proyecto.\n@RTK.md\n', 'Reglas RTK.md\n').join('\n'), /archivo: @RTK\.md/u);
+  assert.deepEqual(perdidas('Escribile a la persona ana@example.py ahora\n', 'Escribile a ana@example.py\n'), []);
+});

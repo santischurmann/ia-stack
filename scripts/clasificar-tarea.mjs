@@ -33,10 +33,10 @@ const LEE = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr
 const Y_ARTICULO = /(?:(?<!\p{L})(?:y|e|o)|,)\s+(?:el|la|los|las|un|una|unos|unas|su|sus)(?!\p{L})/iu;
 // Encadenar comandos o renglones, o insistir hasta que algo pase, nunca es una sola lectura.
 const ENCADENA = /[;\n]|&&|\||hasta que/iu;
-// Infinitivo o imperativo con tilde, en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
+// Infinitivo, imperativo con tilde o voseo con pronombre (mandale, ejecutalo), en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
 const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|usan?) \S+|`[^`]*`|\S*[/\\]\S*|\S+\.\w+/gu;
-const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?(?!\p{L})|(?:qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?(?!\p{L})/iu;
-const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?)(?!\p{L})/iu;
+const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
+const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],

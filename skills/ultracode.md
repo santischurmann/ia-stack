@@ -36,7 +36,7 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    `--falla <id>:<nivel que falló>:<ese archivo>`; sube un nivel, en rama nueva. Un
    merge que choca no es culpa del modelo: se trata como `sin_respuesta`. Anotá la escalada (`SKILL.md` § Modelos) y
    commiteala antes de replanificar.
-   `bloqueado` porque falta un dato, un permiso o una decisión tampoco sube de nivel: resolvelo o preguntá, y repetila como `sin_respuesta`, con la respuesta en la tarea.
+   `bloqueado` porque falta un dato, un permiso o una decisión tampoco sube de nivel: resolvelo o preguntá, y repetila como `sin_respuesta`, con la respuesta en la tarea (`docs/tasks.json`), commiteada antes de replanificar.
    `sin_respuesta` no es una falla: si dejó algo útil sin commitear, commitealo en su worktree; después apartá la rama sin borrarla (si no llegó a crearla, nada que apartar),
    `git branch -m enjambre/<ola>-<id> guardado/<ola>-<id>`, y repetila con la misma `--falla` con la que se lanzó, si tenía. Si le pasa dos veces a
    la misma tarea, o si falló el nivel fuerte, decide la persona.
@@ -46,7 +46,7 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
 «Hecho» es lo que dice el agente; lo prueban los comandos del paso 4.
 
 ## Revisar un cambio grande
-`node scripts/enjambre.mjs revisar --base <ref>` reparte el diff en lotes, tapa las claves y saca lo generado. Se lanza igual. Un solo agente
+`node scripts/enjambre.mjs revisar --base <ref>` reparte el diff en lotes, tapa las claves y saca lo generado. Se lanza como en los pasos 2 y 3 de arriba, también con su sí si ultracode está apagado. Un solo agente
 de control juzga todos los hallazgos juntos. Con `--base todo` revisa el repo entero, sólo si la persona lo pide. Leé el resultado así:
 - `confirmado`: se arregla. `rechazado`: se descarta. `dudoso` o `sin_verificar`: se le muestra a la persona, no se da por cierto ni por falso.
 - `sin_revisar` lista los lotes que nadie terminó: relanzá una vez el mismo `Workflow` dejando en `args.items` sólo esos; si siguen así, nombráselos a la persona y no digas que está limpio.

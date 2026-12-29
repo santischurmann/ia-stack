@@ -184,3 +184,8 @@ test('encontrar un error es diagnóstico, y «y los…» sólo sigue siendo lect
     'corregir un typo y la validación del formulario']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['leer el README y los docs', 'correr los tests y decime si fallan']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('describir algo que anda mal es diagnóstico, y el voseo con pronombre también es un verbo', () => {
+  for (const t of ['ver qué pasa con el botón que no funciona', 'ver el botón que no anda', 'buscar lo que se rompe al guardar', 'leé el informe y con eso mandale el resumen al cliente', 'leé el plan y con eso ejecutalo']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['leé el README y contame qué dice', 'listar los modelos', 'buscá el modelo y mostramelo']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

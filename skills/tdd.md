@@ -12,9 +12,9 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
    registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
 3. **Bordes.** Si aparece un caso que faltaba, agregalo. Si falla, es un rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo
-   fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): dejalo y anotalo en el reporte.
+   fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): agregalo después del Limpio y anotalo en el reporte.
 4. **Limpio.** Simplificá sin cambiar la conducta. Las pruebas siguen en verde. Con el hook puesto, sólo mientras el recibo valga.
-5. **Alcance y commit local** de la tarea (el control de § Reglas va antes del commit), con el recibo de `emit` y un mensaje en español (`feat(...)`, `fix(...)`).
+5. **Alcance y commit local** de la tarea; si sos subagente en el checkout principal no commitees: reportá, y el orquestador hace las dos cosas (el control de § Reglas va antes del commit), con el recibo de `emit` y un mensaje en español (`feat(...)`, `fix(...)`).
 
 Al menos una prueba por criterio, con el id del criterio en el nombre. Un cambio de comportamiento
 siempre empieza por una prueba nueva o modificada.
@@ -42,21 +42,21 @@ node scripts/verify-red.mjs check --test <archivo-de-prueba> --command "<runner>
   menor que el nativo y así está declarado. Con otro runner, frená y proponé uno de estos o sumar el adaptador; el gate no se saltea.
 - El hook `scripts/pretooluse-red.mjs` bloquea escribir código de producción sin un rojo
   registrado para la tarea. Está puesto si figura en `.claude/settings.json` o `settings.local.json`; ante la duda, corré `emit`. Se emite con `node scripts/pretooluse-red.mjs emit --feature <slug>
-  --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`; `<slug>` es el Feature slug de `.ia-stack/ESTADO.md`. Un arreglo fuera del plan se agrega antes a `docs/tasks.json`, con id y archivos.
+  --task <id> --tests <a,b> --files <src/a.js> --command "node --test"`; `<slug>` es el Feature slug de `.ia-stack/ESTADO.md`. Un arreglo fuera del plan lo agrega antes el orquestador a `docs/tasks.json`, con id y archivos (si sos subagente, `ESTADO: bloqueado` y pedilo en SIGUE).
 
 ## Reglas
-- Después del rojo, los casos ya escritos no se tocan. Si hay que cambiarlos o se agregan bordes, se vuelve a mostrar el rojo y a correr `emit`
+- Después del rojo, los casos ya escritos no se tocan. Si hay que cambiarlos o se agregan bordes que fallan (los que nacen verdes, según el paso 3), se vuelve a mostrar el rojo y a correr `emit`
   (el recibo guarda la huella del archivo de prueba y vence a los 30 minutos).
 - Nunca aflojes una prueba, una compuerta ni la cobertura para que pase: la cobertura de lo tocado no baja de lo que era.
 - Medí la cobertura de lo que el runner mida (líneas, ramas, funciones). Si no mide una, anotá la
   limitación real: no la declares cubierta.
 - Antes del commit, comprobá el alcance (después, `HEAD` ya lo contiene y no compara nada; en un worktree no lo corrés vos: commiteá, y lo corre el orquestador antes de mergear, `skills/encargo.md`):
   `node scripts/verify-scope-diff.mjs check --tasks docs/tasks.json --task <id> --base HEAD
-  --ignore .ia-stack/red-receipts/<slug>/<id>.json` (el recibo de `emit` no es alcance; ESTADO.md se commitea antes, aparte).
+  --ignore .ia-stack/red-receipts/<slug>/<id>.json` (el recibo de `emit` no es alcance; ESTADO.md y, si cambió, `docs/tasks.json` los commitea antes, aparte, el orquestador).
 - Reproducir antes de diagnosticar: un bug empieza con una prueba roja que lo reproduce.
 
 ## Si falla
 - Ver Escalada en `SKILL.md`; si sos subagente, devolvé el bloque FALLA de `skills/encargo.md`. El rojo buscado del paso 1 no cuenta como falla.
 - Si la sesión se corta, retomá así: leé `.ia-stack/ESTADO.md`, corré las pruebas de la tarea
-  (fallan: repetí `verify-red` y `emit`, y seguí con el verde; pasan: mirá qué bordes faltan y después el limpio) y revisá las pruebas con `git status --short` y
+  (fallan: repetí `verify-red` y `emit`, y seguí con el verde; pasan: mirá qué bordes faltan y después el limpio, salvo con el hook puesto y el recibo vencido: ahí salteá el limpio y anotalo) y revisá las pruebas con `git status --short` y
   `git diff HEAD`: las nuevas sin seguimiento no salen en el diff, se leen enteras.

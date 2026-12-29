@@ -111,7 +111,7 @@ test('construir: --max, otro runner, encargo gigante y nada para hacer', () => p
   assert.match(motivo(p.plan('construir', ...PROBAR), 'C'), /tokens/u);
   p.poner('docs/tasks.json', JSON.stringify({ feature: 'demo', tasks: [tarea('A', { status: 'done' })] }));
   p.git('commit', '-qam', 'todo hecho');
-  assert.deepEqual(p.plan('construir', ...PROBAR), { decision: 'nada', motivo: 'no hay tareas listas para una ola', base: p.git('rev-parse', 'HEAD'), agentes_max: 0, workflow: null, integrar: [], al_final: [], ayuda: [], afuera: [], siguiente: null });
+  assert.deepEqual(p.plan('construir', ...PROBAR), { decision: 'nada', motivo: 'todas las tareas están done: no queda nada por construir', base: p.git('rev-parse', 'HEAD'), agentes_max: 0, workflow: null, integrar: [], al_final: [], ayuda: [], afuera: [], siguiente: null });
 }));
 
 test('construir: una rama anterior sin integrar frena esa tarea, salvo que vuelva con su falla', () => proyecto([tarea('A')], (p) => {
@@ -366,3 +366,21 @@ test('una falla demasiado larga se explica como tal', () => proyecto([tarea('A')
 test('dos migraciones no van juntas aunque una ya esté en curso', () => proyecto([
   tarea('A', { status: 'in_progress', files_to_create: ['migrations/004_a.sql'] }), tarea('B', { files_to_create: ['migrations/004_b.sql'] }),
 ], (p) => assert.match(motivo(p.plan('construir', ...PROBAR), 'B'), /dependencias o migraciones, como A.*cerrala primero/u)));
+
+test('un control que falla no deja la consola en la copia, y desde una rama de la ola no se planifica', () => proyecto([tarea('A'), tarea('B', { depends_on: ['A'] })], (p) => {
+  const r = p.plan('construir', ...PROBAR);
+  const { comandos, rama } = r.integrar[0];
+  assert.ok(comandos.every((c) => !/^cd '<wt>'/u.test(c)));
+  assert.ok(comandos.some((c) => /^\(cd '<wt>' && node .*verify-scope-diff\.mjs check .*\)$/u.test(c)));
+  for (const c of [r.al_final[0], r.siguiente]) assert.match(c, /^cd \S.* && node /u);
+  p.git('switch', '-qc', rama);
+  assert.match(p.correr('construir', ...PROBAR).stderr, /rama de una ola/u);
+}));
+
+test('con todo hecho lo dice, y revisar avisa qué leer antes de commitear', () => proyecto([tarea('A', { status: 'done' })], (p) => {
+  assert.match(p.plan('construir', ...PROBAR).motivo, /todas las tareas están done/u);
+  const base = p.git('rev-parse', 'HEAD');
+  p.poner('z.js', 'const z = 1;\n'); p.git('add', '-A'); p.git('commit', '-qm', 'z');
+  const ayuda = p.plan('revisar', '--base', base).ayuda.join('\n');
+  for (const re of [/no_revisado/u, /sin_verificar/u, /antes de commitear/u]) assert.match(ayuda, re);
+}));

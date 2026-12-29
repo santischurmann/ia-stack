@@ -9,7 +9,7 @@ Rutas: `scripts/...` (en un proyecto instalado: `.ia-stack/runtime/scripts/...`)
 - Comprobalo: `node scripts/verify-brief-size.mjs check <encargo.md>`. El archivo declara sus
   archivos en una sola línea `ARCHIVOS: a, b, c` (`ARCHIVOS: ninguno` si no hay).
 - Si no entra, partí la tarea.
-- Un dueño por tarea y un área por tarea (el tipo de trabajo, de `contracts/sesiones.json` § areas): antes de lanzar, mirá la cola de `.ia-stack/ESTADO.md`.
+- Un dueño por tarea y un área por tarea (el tipo de trabajo, de `contracts/sesiones.json` § areas): antes de lanzar, mirá la cola de `.ia-stack/ESTADO.md`; si la tarea ya tiene dueño, no la lances.
 
 ## Plantilla
 Copiala y completá. Modo breve (`skills/modo-breve.md`).
@@ -18,7 +18,7 @@ Copiala y completá. Modo breve (`skills/modo-breve.md`).
 TAREA: <una frase: qué hay que lograr; si viene del plan, su id y el Feature slug>
 ARCHIVOS: <hasta 3 rutas, contando lo que lee, lo que toca y las pruebas>
 NO TOCAR: <rutas o áreas prohibidas; por defecto también `.ia-stack/ESTADO.md` y `docs/tasks.json`, que edita el orquestador en el checkout principal>
-CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento que trajo un lector; en un worktree, la ruta absoluta del checkout principal (`<raíz>`) y, como primer paso, `git switch -c <rama> <commit de la rama de trabajo>` y el comando que instala dependencias (un worktree no trae lo ignorado por git); si escribe código, los comandos `verify-red` y `emit` completos. Si escribe en un worktree, antes de reportar commitea en su rama todo lo de la tarea, sea código o no, y el recibo; en el checkout principal commitea el orquestador. La ruta del handoff ya completa>
+CONTEXTO: <sólo lo necesario: criterio de aceptación, decisión tomada, fragmento que trajo un lector; en un worktree, la ruta absoluta del checkout principal (`<raíz>`) y, como primer paso, `git switch -c <rama> <commit de la rama de trabajo>` y el comando que instala dependencias (un worktree no trae lo ignorado por git); si escribe código, los comandos `verify-red` y `emit` completos. Si escribe en un worktree, antes de reportar commitea en su rama todo lo de la tarea, sea código o no, y el recibo; en el checkout principal, el orquestador corre el control de alcance y commitea. La ruta del handoff ya completa>
 VERIFICAR: <comando exacto y salida esperada>
 CHECKLIST: <los ítems de `checklist` del área en `contracts/sesiones.json`, uno por línea; sin área, los criterios de aceptación de la tarea, cada uno con el comando que lo verifica>
 NIVEL: barato | medio | fuerte
@@ -34,7 +34,7 @@ REPORTE: <pegá acá los bloques «Formato del reporte» y FALLA de abajo; FALLA
   contrato) y pegá la falla exacta al encargo nuevo. Si falla el fuerte, frená
   y preguntale a la persona, aunque queden intentos. Un error de cupo no es una falla: se espera, con la hora de reinicio anotada en ESTADO.md.
 - Tope por área: `max_intentos` en `contracts/sesiones.json` (sale de esa escalada; nunca más de 3).
-  Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone.
+  Al llegar, la tarea vuelve al orquestador con el reporte de escalada: qué se intentó, por qué falló y qué se propone; no se relanza: decide la persona.
 - Como el rechazo cuenta como intento, el rechazo del revisor cuenta como falla: el intento siguiente sube un nivel según `escalada.por_falla` y lleva el bloque FALLA con lo que objetó.
 - Sin área y sin código: la hace el orquestador. Sin área y con código (`contracts/sesiones.json` § sin_area): nivel medio y 2 intentos; si el piso por riesgo sube el nivel
   (`contracts/model-routing.json` § piso_por_riesgo), los intentos se cuentan desde el nivel nuevo.

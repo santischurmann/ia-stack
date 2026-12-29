@@ -257,3 +257,9 @@ test('tapa claves con espacio en el nombre, en español o con prefijo, y tambié
     `Error: invalid token: ${v}`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['Unexpected token: src/archivo.js:10:5', 'Error: missing token: revisar', 'lista.map((token) => token.value);', 'const token = accessToken;', 'OLDPWD=/srv/app/web']) assert.equal(tapar(t), t);
 });
+
+test('un valor inocente no esconde la clave que viene pegada después', () => {
+  const v = `abc${'123'}secreto`;
+  for (const t of [`{"access_token":null,"password":"${v}"}`, `{token:getToken(),password:"${v} con espacio"}`, `{"tokenError":false,"password":"${v}"}`, `auth: { user: 'a', pass: '${v}' }`]) assert.ok(!tapar(t).includes(v) && !tapar(t).includes('con espacio'), t);
+  assert.equal(tapar('pass: 120000 fail: 0'), 'pass: 120000 fail: 0');
+});

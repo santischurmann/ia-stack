@@ -37,7 +37,7 @@ Plata, seguridad, autenticación, migraciones de datos y trading nunca son «chi
 | grande | proyecto o módulo nuevo | 0 a 9 |
 
 Un chico con cambio visible aprueba un boceto en la fase 1 (`apruebo boceto v1`) y su tarea lo declara en el campo
-`preview` de `docs/tasks.json`. Las aprobaciones y las rondas EGM se atan al Feature slug del pedido. La fase 2 es sólo de tamaño grande.
+`preview` de `docs/tasks.json`. Las aprobaciones y las rondas EGM se atan al Feature slug del pedido (su nombre corto, en `.ia-stack/ESTADO.md`). La fase 2 es sólo de tamaño grande.
 
 | Fase | Archivo | Entrega | Modelo | Aprueba la persona |
 |---|---|---|---|---|
@@ -117,4 +117,4 @@ Un gate es un script que frena si algo no se cumple (lista y protegidos: `contra
 ## Automejora
 Cada escalada y cada retrabajo queda en `LECCIONES.md`; la fase 0 muestra las repetidas y la persona
 decide cuál pasa a regla. El protocolo no crece: un test falla si este archivo pasa de 120 líneas o
-una fase de 60. Las reglas viven en la doc viva del proyecto: sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con `Tope de la doc viva: <N> líneas` antes del primer `## R-`, con <N> reemplazado por un número (sin esa línea no hay tope).
+una fase de 60. Las reglas viven en la doc viva del proyecto (su `CLAUDE.md` o `AGENTS.md`): sólo se canjea una por otra si esa doc llegó a un tope que el proyecto declara en `.ia-stack/REGLAS.md` con `Tope de la doc viva: <N> líneas` antes del primer `## R-`, con <N> reemplazado por un número (sin esa línea no hay tope).

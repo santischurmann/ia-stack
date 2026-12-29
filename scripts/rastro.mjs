@@ -138,10 +138,14 @@ export async function main(argv) {
   const orden = argv[0]?.startsWith('--') === false ? argv[0] : 'sesiones';
   const resto = argv[0] === orden ? argv.slice(1) : argv;
   const o = { home: homedir(), proyecto: process.cwd(), ultimas: '5' };
-  for (let i = 0; i < resto.length; i += 2) {
+  for (let i = 0; i < resto.length;) {
     const k = resto[i].slice(2);
-    if (!['home', 'proyecto', ...(orden === 'comparar' ? ['antes', 'despues'] : ['ultimas'])].includes(k) || !resto[i + 1]) { console.error(USO); return 2; }
-    o[k] = resto[i + 1];
+    const valores = [];
+    for (i++; i < resto.length && !resto[i].startsWith('--'); i++) valores.push(resto[i]);
+    // PowerShell parte `id,id,id` sin comillas en varios argumentos.
+    const lista = k === 'antes' || k === 'despues';
+    if (!['home', 'proyecto', ...(orden === 'comparar' ? ['antes', 'despues'] : ['ultimas'])].includes(k) || valores.length === 0 || (valores.length > 1 && !lista)) { console.error(USO); return 2; }
+    o[k] = valores.join(',');
   }
   const ids = [o.antes, o.despues].map((x) => x?.split(',') ?? []);
   const vale = orden === 'sesiones' ? /^[1-9]\d*$/u.test(o.ultimas) : orden === 'comparar' && ids.every((l) => l.length > 0 && l.every((x) => /^[\w-]+$/u.test(x)));

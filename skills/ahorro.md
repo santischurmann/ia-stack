@@ -46,7 +46,7 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
 - `node scripts/medir-contexto.mjs` dice cuánto cuesta abrir una sesión y avisa instrucciones largas, con caracteres
   invisibles o skills repetidas. Apagá los conectores que el proyecto no usa.
 - Un `CLAUDE.md` largo se acorta con `node scripts/comprimir.mjs check <original> <corto>`: comprueba que no se perdió ninguna
-  regla con forma reconocible. Mostrale el diff a la persona y recién con su sí corré `aplicar`, que guarda el original.
+  regla con forma reconocible. Mostrale el diff a la persona y recién con su sí corré `node scripts/comprimir.mjs aplicar <original> <corto>`, que guarda el original.
 - No cambies instrucciones, herramientas ni modelo a mitad de una sesión: se vuelve a pagar todo lo ya leído. Subir o bajar de nivel se
   hace en un subagente o en una sesión nueva.
 - Al cambiar de tema, sesión nueva con el estado guardado (`SKILL.md` § Estado y sesiones).

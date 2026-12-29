@@ -235,8 +235,11 @@ function esquema([ruta]) {
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';
   const md = /\.(?:md|mdx|markdown)$/iu.test(ruta);
   const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO, TIPO_ADENTRO];
-  let cerca = false;
-  const cuenta = (x, i) => { if (md && /^\s*(?:```|~~~)/u.test(x)) cerca = !cerca; return !cerca && (es.some((re) => re.test(x)) || (!md && metodoLargo(l, i))); };
+  let cerca = null; // la marca que abrió el bloque de código
+  const cuenta = (x, i) => {
+    const marca = md && (cerca ? /^\s*(`{3,}|~{3,})\s*$/u : /^\s*(`{3,}(?=[^`]*$)|~{3,})/u).exec(x)?.[1];
+    if (marca && !cerca) cerca = marca; else if (marca && marca.startsWith(cerca)) cerca = null;
+    return !cerca && (es.some((re) => re.test(x)) || (!md && metodoLargo(l, i))); };
   const s = l.flatMap((x, i) => (cuenta(x, i) ? [`${i + 1} ${tapar(x).slice(0, ANCHO)}`] : []));
   return [plural(l.length, 'línea'), ...(s.length > 0 ? s : [nada])].join('\n');
 }

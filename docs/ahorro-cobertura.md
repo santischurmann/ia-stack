@@ -69,7 +69,7 @@ lanzamiento de hasta 4 agentes, más 1 de control al revisar (`skills/ultracode.
 | Qué | Dónde |
 |---|---|
 | Elegir sin IA qué va en paralelo, con qué modelo y qué no conviene | `scripts/enjambre.mjs` |
-| Un flujo fijo: 4 agentes y 1 control por ola, un intento cada uno | `scripts/enjambre-flujo.js` |
+| Un flujo fijo: hasta 4 agentes por ola, más 1 de control al revisar, un intento cada uno | `scripts/enjambre-flujo.js` |
 | Agentes que arrancan con pocas herramientas | `contracts/agentes.json` |
 | Qué manda cuando el programa pide gastar sin límite | `skills/ultracode.md` |
 

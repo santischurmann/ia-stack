@@ -376,3 +376,9 @@ test('PDF: cuenta por el total declarado, y avisa si una parte no se pudo leer',
   poner('medio.pdf', '%PDF-1.5\n<</Type /Page>>\n<</Type /ObjStm>>\nstream\nroto\nendstream');
   assert.match(correr('esquema', 'medio.pdf').stdout, /^al menos 1 página/u);
 });
+
+test('esquema de Markdown: bloques anidados y código cerrado en el mismo renglón', () => {
+  const [c3, c4] = ['`'.repeat(3), '`'.repeat(4)];
+  poner('docs/anidado.md', `# Uno\n${c4}md\n${c3}sh\n# comentario\n${c3}\n# otro\n${c4}\n## Dos\n${c3}npm test${c3}\n## Tres\n~~~\n# no\n${c3}\n# tampoco\n~~~\n## Cuatro\n`);
+  assert.equal(correr('esquema', 'docs/anidado.md').stdout, '16 líneas\n1 # Uno\n8 ## Dos\n10 ## Tres\n16 ## Cuatro\n');
+});

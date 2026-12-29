@@ -50,6 +50,7 @@ function preparar(nombreAgente) {
   const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
   if (r.status !== 0) throw falla('no es un repo git');
   const raiz = r.stdout.trim();
+  if (git(raiz, 'branch', '--show-current').startsWith('enjambre/')) throw falla('esta carpeta está en la rama de una ola, no en la de trabajo: volvé a la carpeta principal');
   if (git(raiz, 'status', '--porcelain', '--', '.', ':(exclude).claude/worktrees') !== '') throw falla('el árbol tiene cambios sin commitear: los agentes parten del último commit y no los verían');
   const agente = AGENTES.find((a) => a.nombre === nombreAgente);
   const carpetas = [join(raiz, '.claude', 'agents'), join(homedir(), '.claude', 'agents')];
@@ -170,18 +171,18 @@ function construir(o) {
     const motivo = elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug, o });
     if (motivo) afuera.push({ id: t.id, motivo });
   }
-  if (elegidas.length === 0) return nada('no hay tareas listas para una ola', base, afuera);
+  if (elegidas.length === 0) return nada(plan.tasks.length > 0 && plan.tasks.every((x) => x.status === 'done') ? 'todas las tareas están done: no queda nada por construir' : 'no hay tareas listas para una ola', base, afuera);
   const carpeta = carpetaNueva(raiz, sello);
   for (const e of elegidas) writeFileSync(join(carpeta, `${e.t.id}.md`), e.texto);
   const items = elegidas.map((e) => ({ id: e.t.id, modelo: niveles[e.nivel].modelo }));
   const va = (id) => elegidas.some((e) => e.t.id === id);
   const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || plan.tasks.find((x) => x.id === a.id).depends_on?.some(va));
-  const repetir = node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
+  const repetir = `cd ${q(raiz)} && ` + node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
   const integrar = elegidas.map(({ t, rama, nivel }) => ({ id: t.id, nivel, rama, comandos: [`s=$(git -C '<wt>' status --porcelain) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
-    "cd '<wt>'", node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`),
+    `(cd '<wt>' && ${node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`)})`,
     `cd ${q(raiz)}`, `git merge --no-ff --no-edit ${rama}`, ...(o.preparar ? [o.preparar] : []), o.probar] }));
   return { decision: 'enjambre', motivo: `${items.length} tarea(s) sin archivos en común`, base, agentes_max: items.length, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'construir', carpeta, items } }, integrar,
-    al_final: [node('enjambre.mjs', 'revisar', '--base', base), 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
+    al_final: [`cd ${q(raiz)} && ${node('enjambre.mjs', 'revisar', '--base', base)}`, 'marcá done en docs/tasks.json las que quedaron y commiteá', "git worktree remove '<wt>' (sin --force), sólo de las integradas"],
     ayuda: ['antes de lanzar, corré la suite en la base: si ya da rojo, no lances, porque cada merge parecería roto', 'integrá sólo las que volvieron en «hecho»; parcial o bloqueado es una falla de esa tarea, salvo que falte un dato, un permiso o una decisión: resolvelo y repetila como sin_respuesta; sin_respuesta no: esa se repite con la misma --falla con la que se lanzó, o sin ninguna si era su primer intento', '<wt> es la carpeta de esa rama en: git worktree list', `si un control antes del merge falla, no mergees: guardá la falla en ${carpeta}/<id>.falla.md (corta: qué falló, archivo:línea y lo ya probado) y sumá --falla <id>:<nivel>:<ese archivo> al próximo construir (el nivel está en integrar)`, 'si el merge choca: git merge --abort; no es falla del modelo: se repite como sin_respuesta', 'si la suite da rojo después del merge: git revert -m 1 --no-edit HEAD; es una falla de esa tarea'], afuera, siguiente: otraOla ? repetir : null };
 }
 
@@ -238,7 +239,7 @@ function revisar(o) {
   const resto = lotes.slice(desde - 1 + tanda.length);
   for (const [k, l] of resto.entries()) afuera.push({ id: `L${desde + tanda.length + k}`, motivo: `próxima tanda: ${[...l.rutas].join(', ')}` });
   return { decision: 'enjambre', motivo: `${rutas.length} archivo(s) cambiados, ${lotes.length} lote(s)`, base, agentes_max: items.length + TOPES.control_por_ola, workflow: { scriptPath: `${AQUI}/enjambre-flujo.js`, args: { modo: 'revisar', carpeta, items } },
-    integrar: [], al_final: [], ayuda: ['lo que vuelva en sin_revisar sigue sin mirar: relanzá una vez el mismo Workflow dejando en args.items sólo esos', ...cortados.filter((r) => tanda.some((l) => l.rutas.has(r))).map((r) => `${r} se revisa, pero tiene líneas muy largas que van cortadas`)], afuera, siguiente: resto.length > 0 ? node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta) : null };
+    integrar: [], al_final: [], ayuda: ['lo que vuelva en sin_revisar sigue sin mirar: relanzá una vez el mismo Workflow dejando en args.items sólo esos', 'leé también items[].no_revisado: un lote en «hecho» puede tener más hallazgos o partes sin mirar', 'sin_verificar y dudoso no están descartados: mostráselos a la persona; no se relanza la ola por eso', 'corré todas las tandas (siguiente) y los relanzamientos antes de commitear arreglos', ...cortados.filter((r) => tanda.some((l) => l.rutas.has(r))).map((r) => `${r} se revisa, pero tiene líneas muy largas que van cortadas`)], afuera, siguiente: resto.length > 0 ? `cd ${q(raiz)} && ${node('enjambre.mjs', 'revisar', '--base', o.base === 'todo' ? 'todo' : base, '--desde', String(desde + tanda.length), '--hasta', hasta)}` : null };
 }
 
 function leerOpciones([orden, ...resto]) {
