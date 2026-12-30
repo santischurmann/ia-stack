@@ -27,9 +27,9 @@ const CLAVES = [
   [PEM, T],
   [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|sk_test_|rk_live_|whsec_|sb_secret_|xox[abprs]-|glpat-|npm_(?=[A-Za-z0-9]{36})|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
-  [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
-  // Base de datos: la contraseña puede traer una barra sin codificar.
-  [/(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:/@]*:)[^\s@]+(?=@)/giu, `$1${T}`],
+  // Base de datos: la contraseña puede traer una barra o una arroba sin codificar.
+  [/(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:/@]*:)[^\s"'<>]+(?=@)/giu, `$1${T}`],
+  [/(:\/\/[^\s:/@]*:)[^\s/"'<>]+(?=@)/gu, `$1${T}`],
   // XML: <password>…</password> y <add key="ApiKey" value="…"/>.
   [/(<[\w.-]{0,40}(?:password|passphrase|secret|token|api-?key)>)(?![<[$])[^<\n]{6,}(?=<\/)/giu, `$1${T}`],
   [/(\bkey="[^"\n]{0,60}(?:password|secret|token|api-?key)[^"\n]{0,60}"\s+value=")(?![[$])[^"\n]{6,}/giu, `$1${T}`],
@@ -81,7 +81,7 @@ const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
 export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, '')));
 
-/** Lo que hay que mostrar de una salida. `recortado`: algo con forma de error no entró en el tope. */
+/** Lo que hay que mostrar de una salida. `recortado`: un error, o parte de su traza, no entró en el tope. */
 export function resumir(texto, tope = 2000, fallo = false) {
   const lineas = texto.replace(/\r\n?/gu, '\n').trimEnd().split('\n');
   if (lineas.length <= CORTA && texto.length <= tope) return { texto: lineas.join('\n'), total: lineas.length, recortado: false };
@@ -166,7 +166,7 @@ export function main(argv, { lanzar = spawnSync, escribir = (s) => process.stdou
   const donde = () => { try { return `${r.error?.code === 'ENOBUFS' ? 'incompleta, pasó los 256 MB,' : 'completa'} en ${guardar(texto, comando)}`; } catch (e) { return `no se pudo guardar la completa (${e.code})`; } };
   const cabeza = `${r.status === null ? `cortado por ${r.signal}` : `salida ${r.status}`} · ${texto.trim() === '' ? 'sin salida' : `${s.total} ${s.total === 1 ? 'línea' : 'líneas'}`}`;
   const entera = s.total <= CORTA && texto.length <= tope;
-  escribir(`${cabeza}${entera ? '' : ` · ${donde()}${s.recortado ? ' · hay más errores ahí: leelo por rango' : ''}`}\n${s.texto && `${s.texto}\n`}`);
+  escribir(`${cabeza}${entera ? '' : ` · ${donde()}${s.recortado ? ' · hay errores o trazas que no entraron: leelo por rango' : ''}`}\n${s.texto && `${s.texto}\n`}`);
   return r.status ?? 1;
 }
 

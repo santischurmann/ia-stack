@@ -27,7 +27,7 @@ pueda implementarlo.
    --altos <n> --medios <n> --bajos <n>` (todos los hallazgos, salvo los que comprobaste que son falsos).
 8. No hay máximo de rondas: si la última trajo algún hallazgo verdadero, resolvelo y corré otra, hasta una con 0 altos, 0 medios y 0 bajos.
 9. Actualizá `.ia-stack/ESTADO.md`.
-10. Corré el Gate; si pasa, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
+10. Corré el Gate; si pasa, reemplazá la línea del número de fase (no la del slug) de `## Fase` de ESTADO.md por el número y nombre de la fase siguiente del recorrido. Después, commit de la fase (`node scripts/cerrar-fase.mjs --fase 5`; instalado, con la ruta del paso 7) y seguí con esa fase sin preguntar (`skills/modo-continuo.md`).
 
 ## Entrega
 `docs/spec.md` en borrador, con la última ronda de EGM limpia.
@@ -40,4 +40,4 @@ rondas o más y la última limpia.
 Nivel fuerte para escribirla, para la ronda de brainstormings y para los lectores EGM.
 
 ## Preguntas
-- ¿Qué hacemos? Las rondas de revisión de la spec siguen encontrando problemas y no alcanza el cupo (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`) — seguir cuando se renueve (recomendada) | achicar el alcance y empezar la revisión de nuevo
+- ¿Qué hacemos? Las rondas de revisión de la spec siguen encontrando problemas y no alcanza el cupo (las cuenta la IA en `.ia-stack/metricas.jsonl`, con `metricas.mjs egm`; sin respuesta, se sigue al renovarse) — seguir cuando se renueve (recomendada) | achicar el alcance y empezar la revisión de nuevo

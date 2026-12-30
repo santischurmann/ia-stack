@@ -16,7 +16,7 @@ es obvia, se dice en una línea y se sigue.
 Regla fija. Siempre nivel fuerte (Opus, `medium`), excepción al modelo más barato (el contrato es `contracts/model-routing.json`, § rondas).
 
 **Cuándo:** sola, en las fases de `rondas.fases` del contrato (2, 4 y 5; 7 por cada tarea de alto
-requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 8 corre sólo EGM), al cambiar el propio protocolo y cuando la
+requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 8 corre sólo EGM; la 2 y la 4 corren sólo brainstormings, con `caio` y `marca` como `<pieza>`), al cambiar el propio protocolo y cuando la
 persona la pide. Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que pida la persona (un área de riesgo nunca es chico).
 
 **Cómo:** un subagente por paso, en este orden y sin saltear. Cada paso recibe la salida del

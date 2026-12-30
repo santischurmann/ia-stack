@@ -219,3 +219,9 @@ test('buscar la mejor opción, el motivo de algo o una forma de lograrlo pide cr
   for (const t of ['buscar la mejor librería de gráficos', 'encontrar la mejor estrategia de precios', 'buscar una forma de que la web cargue más rápido', 'encontrar una manera de que las consultas tarden menos', 'encontrar el motivo de la demora en el listado', 'buscar la razón del salto en el listado', 'encontrar el origen del salto en el listado']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['buscar dónde se usa formatDate', 'listar los archivos de src']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('mostrar algo en el perfil es construir interfaz, y leer un documento de arquitectura no pide el nivel fuerte ni el barato', () => {
+  for (const t of ['mostrar el historial de visitas en el perfil', 'mostrar el estado del envío en la cuenta']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['leer docs/arquitectura.md', 'resumir el diseño del sistema']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['definir la arquitectura del proyecto', 'escribir el diseño del sistema']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+});

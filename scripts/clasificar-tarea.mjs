@@ -38,10 +38,10 @@ const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|u
 const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:mejor(?:es)?|conviene|estrategias?|opci[oó]n(?:es)?|motivos?|raz[oó]n(?:es)?|origen|demoras?|problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
 // «Mostrar X en la tarjeta» es construir interfaz, no leer.
-const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz)s?(?!\p{L})/iu;
+const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz|perfil|cuenta|secci[oó]n|lista|tabla|ventana|vista)s?(?!\p{L})/iu;
 // «Ver que mande el mail» o «buscar una forma de que cargue rápido» es lograrlo; «ver qué manda», leer.
 const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})|(?<!\p{L})(?:formas?|maneras?|modos?) de(?!\p{L})/iu;
-const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de/giu;
+const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de|arquitect\p{L}*|dise[nñ]o/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
   [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
@@ -54,7 +54,7 @@ export function clasificarTarea(texto) {
   let clase = 'patron_conocido';
   const mecanica = MECANICO.test(texto) && [CONSTRUYE, DIAGNOSTICO, OTRA_COSA, ENCADENA, EN_PANTALLA, VER_QUE].every((re) => !re.test(texto)) && (LEE.test(texto) || !Y_ARTICULO.test(texto)) && !OTRO_VERBO.test(texto.replace(MECANICO, '').replace(CODIGO, ' '));
   if (porRiesgo || ALTO.test(mecanica ? texto.replace(PLAN_O_SPEC, ' ') : texto)) clase = 'alto_requisito';
-  // Leer una spec o un plan no pide el nivel fuerte, pero tampoco el barato.
+  // Leer una spec, un plan o un diseño no pide el nivel fuerte, pero tampoco el barato.
   else if (mecanica && !ALTO.test(texto)) clase = 'mecanica';
   const nivel = contrato.complejidad.clases[clase];
   const { modelo } = contrato.niveles[nivel];

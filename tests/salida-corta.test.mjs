@@ -118,7 +118,7 @@ test('npm y npx corren por node, sin .cmd; una señal da 1', () => {
 test('salida sin salto final, sólo de error, y con más errores que lugar', () => enCarpeta((d) => {
   assert.equal(correr(d, '--', process.execPath, '-e', "process.stdout.write('a')").stdout, 'salida 0 · 1 línea\na\n');
   const r = correr(d, '--tope', '500', '--', process.execPath, '-e', "for(let i=0;i<99;i++)console.error('Error: '+i+'x'.repeat(200));process.exitCode=1");
-  assert.match(r.stdout, /hay más errores ahí: leelo por rango/u);
+  assert.match(r.stdout, /hay errores o trazas que no entraron: leelo por rango/u);
 }));
 
 const PEM = `-----BEGIN PRIVATE${' '}KEY-----`;
@@ -305,4 +305,9 @@ test('se tapan una contraseña de base con barra y las claves en XML, sin tocar 
   const v = `zz${'99'}clave88`;
   for (const t of [`invalid URL: postgres://${'app'}:ab/${v}@db.example.com:5432/x`, `<password>${v}</password>`, `<add key="ApiKey" value="${v}"/>`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['http://localhost:5173/@vite/client', 'postgres://db.example.com:5432/x', 'useState<Token>(valorInicial)', '<password>${env.CLAVE}</password>', '<add key="Idioma" value="castellano"/>']) assert.equal(tapar(t), t);
+});
+
+test('una contraseña con arroba en una dirección se tapa entera', () => {
+  const v = `zz${'99'}@clave@88`;
+  for (const e of ['postgres', 'https']) assert.equal(tapar(`${e}://${'app'}:${v}@db.example.com:5432/x`), `${e}://app:[clave tapada]@db.example.com:5432/x`);
 });

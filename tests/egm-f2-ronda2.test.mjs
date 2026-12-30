@@ -75,3 +75,12 @@ test('ronda 13 · chico corre la ronda si la persona la pide, y el paso 5 se pas
   assert.match(guia, /[Aa]l terminar el 5, la sesión principal pasa esa propuesta al documento, antes del EGM/u);
   assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Volcá el resultado en `docs\/spec\.md` antes del paso 5/u);
 });
+
+test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumple con el hook, y las guías aclaran fases, cupo y ruta', () => {
+  assert.match(leer('skills/ultracode.md'), /El `estado` se perdió: compará el diff de la rama con los criterios de `<carpeta>\/<id>\.md`[^\n]*cambios sin commitear[^\n]*`sin_respuesta`/u);
+  assert.match(leer('skills/encargo.md'), /Con el hook puesto, el reintento va con `isolation: worktree`[^\n]*`git switch -c <rama nueva> <rama anterior>`/u);
+  assert.match(leer('skills/brainstorm-egm.md'), /la 2 y la 4 corren sólo brainstormings, con `caio` y `marca` como `<pieza>`/u);
+  const spec = leer('phases/05-spec.md');
+  assert.match(spec, /`node scripts\/cerrar-fase\.mjs --fase 5`; instalado, con la ruta del paso 7/u);
+  assert.match(spec, /sin respuesta, se sigue al renovarse/u);
+});

@@ -30,7 +30,10 @@ const SQL = String.raw`^\s*create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|uni
 const DEFINICION = new RegExp(`^${ANTES}${DEFINE}\\s+[\\p{L}_$]`, 'u');
 const DEFINE_SQL = new RegExp(`${SQL}[\\p{L}_]`, 'iu');
 // Métodos y funciones anidadas, sólo para `esquema`: con sangría y sin confundirlos con un `if (…) {`.
-const METODO = /^\s+(?:(?:async|static|public|private|protected|pub|get|set|suspend)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)#?[\p{L}_$][\p{L}\p{N}_$]*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
+const METODO = /^\s+(?:(?:async|static|public|private|protected|pub(?:\([^)]*\))?|get|set|suspend)\s+)*(?:(?:def|function|fn|func|fun)\s+[\p{L}_$]|(?!(?:if|for|while|switch|catch|function|return|with)\b)#?[\p{L}_$][\p{L}\p{N}_$]*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{]+)?\{|(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*(?::[^=]+)?=>|[\p{L}_$][\p{L}\p{N}_$]*\s*=>))/u;
+// Java, C# y C++ sin modificador (`void suma() {`), y propiedad de clase con flecha (`alTocar = () => {`).
+const TIPO_Y_NOMBRE = /^\s+(?!(?:return|new|await|else|throw|if|for|while|switch|match|case|go|defer|catch|do|try|yield|typeof)\b)[\p{L}_$][\p{L}\p{N}_$<>[\],.?]*\s+[\p{L}_$][\p{L}\p{N}_$]*\s*\([^()]*\)\s*(?:throws\s[^{]+)?\{/u;
+const PROPIEDAD = /^\s+(?:(?:static|public|private|protected|readonly)\s+)*#?[\p{L}_$][\p{L}\p{N}_$]*\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^()]*\)\s*(?::[^=]+)?|[\p{L}_$][\p{L}\p{N}_$]*\s*)=>/u;
 const TIPO_ADENTRO = new RegExp(`^\\s+${ANTES}(?:class|interface|enum|struct|trait|record)\\s+[\\p{L}_$][\\p{L}\\p{N}_$]*\\s*(?:[<({:]|extends\\b|implements\\b|$)`, 'u');
 const ABRE = /^\s+(?:(?:async|static|get|set)\s+)*(?!(?:if|for|while|switch|catch|function|return|with)\b)#?[\p{L}_$][\p{L}\p{N}_$]*(?:<[^>]*>)?(?=\()/u;
 const MODIFICADO = String.raw`(?:(?:public|private|protected|internal|static|override|virtual|abstract|final|async|synchronized)\s+)+(?:[\p{L}\p{N}_$<>[\],.?]+\s+){0,4}`;
@@ -241,7 +244,7 @@ function esquema([ruta]) {
   const l = t.trimEnd().split(/\r?\n/u);
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';
   const md = /\.(?:md|mdx|markdown)$/iu.test(ruta);
-  const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO, TIPO_ADENTRO];
+  const es = md ? [/^#{1,6} /u] : [DEFINICION, DEFINE_SQL, METODO, CON_TIPO, TIPO_Y_NOMBRE, PROPIEDAD, TIPO_ADENTRO];
   let cerca = null; // la marca que abrió el bloque de código
   const cuenta = (x, i) => {
     const marca = md && (cerca ? /^\s*(`{3,}|~{3,})\s*$/u : /^\s*(`{3,}(?=[^`]*$)|~{3,})/u).exec(x)?.[1];

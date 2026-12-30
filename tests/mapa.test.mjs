@@ -436,3 +436,13 @@ test('una diapositiva borrada que quedó dentro del archivo no se muestra; si el
   poner('b2.pptx', zip({ 'ppt/presentation.xml': lista, 'ppt/_rels/presentation.xml.rels': rels('slide9'), ...laminas }));
   assert.match(correr('esquema', 'b2.pptx').stdout, /^3 diapositivas\n1 uno/u);
 });
+
+test('esquema: métodos sin modificador, con visibilidad de Rust y propiedades con flecha; sin confundir lo que no define', () => {
+  poner('CasoTest.java', 'class CasoTest {\n    void suma() {\n        return calcular(1) ;\n    }\n    List<String> nombres() throws IOException {\n    }\n}\n');
+  assert.equal(correr('esquema', 'CasoTest.java').stdout, '7 líneas\n1 class CasoTest {\n2     void suma() {\n5     List<String> nombres() throws IOException {\n');
+  poner('caja.rs', 'impl Caja {\n    pub(crate) fn abrir(&self) {\n        if lista() {\n        }\n    }\n}\n');
+  assert.match(correr('esquema', 'caja.rs').stdout, /^2 +pub\(crate\) fn abrir/mu);
+  assert.doesNotMatch(correr('esquema', 'caja.rs').stdout, /lista/u);
+  poner('Boton.jsx', 'class Boton {\n  alTocar = () => {\n    this.x = 1;\n    total = sumar(1);\n  };\n  otro = async (e) => e;\n}\n');
+  assert.equal(correr('esquema', 'Boton.jsx').stdout, '7 líneas\n1 class Boton {\n2   alTocar = () => {\n6   otro = async (e) => e;\n');
+});
