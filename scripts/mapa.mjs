@@ -14,7 +14,7 @@
 //
 // LIMITES HONESTOS. Reconoce definiciones por la forma de la línea (JS, TS, Python, Go, Rust, Java, C#, Kotlin y SQL), no compila: una
 // definición rara puede salir como uso o faltar en `esquema`. No
-// busca en generados, de terceros, registros, binarios ni archivos de claves; en los de más de 100 KB sí. De un PDF sólo cuenta páginas. Exit: 0 · 1 no se pudo · 2 uso.
+// busca en generados, de terceros, registros, binarios ni archivos de claves; en los de más de 100 KB sí. De un PDF sólo cuenta páginas; de Word y PowerPoint no muestra encabezados, notas ni comentarios (si hay notas o comentarios, avisa). Exit: 0 · 1 no se pudo · 2 uso.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -83,10 +83,12 @@ export function archivos() {
   });
 }
 
-/** El texto de un archivo, también si PowerShell lo guardó en UTF-16. */
+/** El texto de un archivo, también si PowerShell lo guardó en UTF-16 o en ANSI. */
 export function leerTexto(ruta) {
   const b = readFileSync(ruta);
-  return b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8').replace(/^\uFEFF/u, '');
+  const t = b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8').replace(/^\uFEFF/u, '');
+  // ANSI: hay bytes que no son UTF-8 y ninguna tilde que sí lo sea. Con las dos cosas, es UTF-8 con un byte roto.
+  return t.includes('\uFFFD') && !/[^\0-\x7F\uFFFD]/u.test(t) ? new TextDecoder('windows-1252').decode(b) : t;
 }
 
 function* lineas() {
@@ -189,11 +191,16 @@ function parrafos(xml) {
   return todos.map((p) => p.x);
 }
 
+const AVISO_NOTAS = '(tiene notas o comentarios que no se muestran)';
+/** Hay texto en las notas o los comentarios; el número de diapositiva y los separadores no cuentan. */
+const conNotas = (m) => [...m].some(([k, x]) => /^(?:word\/(?:footnotes|endnotes|comments)|ppt\/notesSlides\/[^/]+)\.xml$/u.test(k) && /<[aw]:t(?: [^>]*)?>[^<]*\S/u.test(x.replace(/<a:fld[\s\S]*?<\/a:fld>/gu, '')));
+
 function office(ruta, tipo) {
   let m;
   try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
+  const aviso = conNotas(m) ? [AVISO_NOTAS] : [];
   if (tipo === 'docx' && m.get('word/document.xml')) {
-    return { unidad: 'párrafo', partes: parrafos(m.get('word/document.xml')).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
+    return { unidad: 'párrafo', aviso, partes: parrafos(m.get('word/document.xml')).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
   }
   if (tipo === 'pptx') {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
@@ -202,9 +209,9 @@ function office(ruta, tipo) {
     const orden = [...(m.get('ppt/presentation.xml') ?? '').matchAll(/<p:sldId [^>]*r:id="([^"]*)"/gu)].map((x) => destino.get(x[1]));
     // Una lámina borrada puede seguir dentro del archivo: manda la lista, si se entiende entera.
     if (orden.length > 0 && orden.every((n) => laminas.includes(n))) laminas.splice(0, laminas.length, ...orden);
-    if (laminas.length > 0) return { unidad: 'diapositiva', partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
+    if (laminas.length > 0) return { unidad: 'diapositiva', aviso, partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
   }
-  if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
+  if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', aviso, partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
   throw falla(`${ruta}: no tiene la forma de un ${tipo}`);
 }
 
@@ -234,8 +241,8 @@ function esquema([ruta]) {
   const tipo = /\.(docx|pptx|xlsx|pdf|json)$/iu.exec(ruta)?.[1].toLowerCase();
   if (tipo === 'pdf') return paginas(ruta);
   if (tipo && tipo !== 'json') {
-    const { unidad, partes } = office(ruta, tipo);
-    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${cortar(tapar(tipo === 'pptx' ? p.t.split(' / ')[0] : p.t))}`] : []))].join('\n');
+    const { unidad, partes, aviso } = office(ruta, tipo);
+    return [plural(partes.length, unidad), ...(partes.length === 0 || partes.some((p) => p.titulo) ? [] : ['sin títulos con estilo: usá `leer` por rango']), ...partes.flatMap((p, i) => (p.titulo ? [`${i + 1} ${cortar(tapar(tipo === 'pptx' ? p.t.split(' / ')[0] : p.t))}`] : [])), ...aviso].join('\n');
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
@@ -256,9 +263,9 @@ function esquema([ruta]) {
 
 function leer([ruta, rango]) {
   const [desde, hasta] = rango.split('-').map(Number);
-  const { unidad, partes } = office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase());
+  const { unidad, partes, aviso } = office(ruta, /\w+$/u.exec(ruta)[0].toLowerCase());
   if (desde > hasta || desde > partes.length) throw falla(`rango ${rango} imposible: tiene ${plural(partes.length, unidad)}`);
-  return [...partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`), ...(hasta > partes.length ? [`(termina ahí: tiene ${plural(partes.length, unidad)})`] : [])].join('\n');
+  return [...partes.slice(desde - 1, hasta).map((p, i) => `${desde + i} ${tapar(p.t)}`), ...(hasta > partes.length ? [`(termina ahí: tiene ${plural(partes.length, unidad)})`] : []), ...aviso].join('\n');
 }
 
 const ORDENES = {

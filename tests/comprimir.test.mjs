@@ -169,3 +169,19 @@ test('se nota si se pierde un archivo con varios puntos, y sacar la negrita de u
   assert.match(JSON.stringify(perdidas('No toques vite.config.ts.', 'No toques eso.')), /vite\.config\.ts/u);
   assert.deepEqual(perdidas('Mirá **https://example.com/a** hoy', 'Mirá https://example.com/a hoy'), []);
 });
+
+test('en ANSI se guarda con sus tildes; con letras rotas no se aplica', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-ansi-'));
+  const aplicar = () => spawnSync(process.execPath, [script, 'aplicar', 'A.md', 'B.md'], { cwd: d, encoding: 'utf8' });
+  try {
+    writeFileSync(join(d, 'A.md'), 'también hay que hacer más cosas\n');
+    writeFileSync(join(d, 'B.md'), Buffer.from('también más cosas\n', 'latin1'));
+    assert.equal(aplicar().status, 0);
+    assert.equal(readFileSync(join(d, 'A.md'), 'utf8'), 'también más cosas\n');
+    writeFileSync(join(d, 'B.md'), Buffer.concat([Buffer.from('también '), Buffer.from([0xff])]));
+    const r = aplicar();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /B\.md no está bien guardado en UTF-8/u);
+    assert.equal(readFileSync(join(d, 'A.md'), 'utf8'), 'también más cosas\n');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

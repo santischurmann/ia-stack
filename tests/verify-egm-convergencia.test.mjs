@@ -26,8 +26,8 @@ function run(args) {
 // ---- Régimen simple (pieza `preview`): sin mínimo de rondas ----
 const L = (ronda, altos, extra = {}) => ({ tipo: 'egm', ts: '2026-11-10T14:35:00.000Z', pieza: 'preview', lectores: 4, ronda, altos, medios: 0, bajos: 0, ...extra });
 
-test('lectores mínimos · chico 0, medio 2, grande 4', () => {
-  assert.deepEqual(LECTORES_MINIMOS, { chico: 0, medio: 2, grande: 4 });
+test('lectores mínimos · chico 2 (cuando se pide), medio 2, grande 4', () => {
+  assert.deepEqual(LECTORES_MINIMOS, { chico: 2, medio: 2, grande: 4 });
 });
 
 test('chico · pasa sin ningún registro', () => {
@@ -137,7 +137,7 @@ test('lectores que no es entero >= 0 es registro inválido, en los dos regímene
     assert.match(checkConvergencia(serie(5).map((f) => ({ ...f, lectores: malo })), 'spec', 'grande').reason, esperado);
     assert.match(checkConvergencia([L(1, 0, { lectores: malo })], 'preview', 'grande').reason, esperado);
   }
-  assert.equal(checkConvergencia([L(1, 0, { lectores: '4' })], 'preview', 'chico').ok, true, 'simple en chico no mira registros');
+  assert.equal(checkConvergencia([L(1, 0, { lectores: '4' })], 'preview', 'chico').ok, false, 'con registro, chico se mira igual que los demás');
   const orden = serie(5, [0, 0, 0], { lectores: 'x', altos: 'y' });
   assert.match(checkConvergencia(orden, 'spec', 'grande').reason, /^registro inválido: lectores «x»$/u, 'lectores va antes que los contadores');
 });
@@ -198,8 +198,8 @@ test('ronda · otra pieza intercalada no corta la serie; pieza en las dos listas
   assert.equal(regimenDe('spec', { ...EGM, piezas_simples: ['preview', 'spec'] }), 'ronda');
 });
 
-test('ronda · spec en chico pasa aun con registros malos; sin registros falla', () => {
-  assert.equal(checkConvergencia([R(3, [9, 9, 9])], 'spec', 'chico').ok, true);
+test('ronda · spec en chico pasa sólo sin registros; con registro se comprueba', () => {
+  assert.equal(checkConvergencia([R(3, [9, 9, 9])], 'spec', 'chico').ok, false);
   assert.deepEqual(checkConvergencia([], 'spec', 'chico'), { ok: true, rondas: 0 }, 'la regla 0 va antes que «sin rondas»');
   assert.match(checkConvergencia([], 'spec', 'medio').reason, /sin rondas EGM registradas para «spec»/);
   assert.match(checkConvergencia([], 'publicar', 'chico').reason, /sin rondas EGM registradas para «publicar»/);
@@ -265,4 +265,14 @@ test('simple · una pieza rehecha no arrastra las rondas viejas', () => {
   const viejas = [L(1, 3, { lectores: 1 }), L(2, 1)];
   assert.equal(checkConvergencia([...viejas, L(1, 0)], 'preview', 'grande').ok, true);
   assert.match(checkConvergencia([...viejas, L(1, 1)], 'preview', 'grande').reason, /la ronda 1 no es limpia .*corré la 2$/);
+});
+
+test('chico a pedido · una revisión registrada y sucia no pasa; limpia, sí', () => {
+  assert.match(checkConvergencia([L(1, 3, { lectores: 2 })], 'preview', 'chico').reason, /la ronda 1 no es limpia/u);
+  assert.equal(checkConvergencia([L(1, 0, { lectores: 2, medios: 0, bajos: 0 })], 'preview', 'chico').ok, true);
+  assert.match(checkConvergencia([L(1, 0, { lectores: 1 })], 'preview', 'chico').reason, /1 lectores y tamaño chico exige 2/u);
+});
+
+test('CLI · una opción desconocida es mal uso', () => {
+  assert.equal(run(['check', '--otra']).status, 2);
 });

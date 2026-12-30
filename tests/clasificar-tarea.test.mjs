@@ -225,3 +225,8 @@ test('mostrar algo en el perfil es construir interfaz, y leer un documento de ar
   for (const t of ['leer docs/arquitectura.md', 'resumir el diseño del sistema']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
   for (const t of ['definir la arquitectura del proyecto', 'escribir el diseño del sistema']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
 });
+
+test('«mostrar» es lectura sólo si lo que sigue es algo del repo y nada más', () => {
+  for (const t of ['mostrar el estado del envío al cliente', 'mostrar el historial de visitas del cliente', 'mostrar la versión nueva a cada persona', 'mostrar los archivos adjuntos']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['mostrar el estado de git', 'mostrá el contenido de src/a.js', 'mostrar el historial del archivo', 'mostrar el historial', 'mostrar `a b.md`', 'muestra los archivos de la carpeta docs/.']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

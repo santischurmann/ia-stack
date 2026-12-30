@@ -311,3 +311,10 @@ test('una contraseña con arroba en una dirección se tapa entera', () => {
   const v = `zz${'99'}@clave@88`;
   for (const e of ['postgres', 'https']) assert.equal(tapar(`${e}://${'app'}:${v}@db.example.com:5432/x`), `${e}://app:[clave tapada]@db.example.com:5432/x`);
 });
+
+test('claves entre corchetes, comparadas con espacios y en SQL', () => {
+  const v = `zz${'99'}clavelarga`;
+  for (const t of [`os.environ["API_KEY"] = "${v}"`, `app.config["SECRET_KEY"] = "${v}"`, `cfg['password'] = '${v}'`, `if (password === "${v}")`, `if token == "${v}":`, `password != '${v}'`,
+    `CREATE USER app WITH PASSWORD '${v}';`, `ALTER ROLE app password '${v}'`, `CREATE USER app IDENTIFIED BY '${v}'`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['if (password !== confirmPassword) {', 'if (token === esperado) {', "if (typeof token === 'function')", "typeof secret === 'object'", 'porToken[token] = usuario', "PASSWORD '$CLAVE_LOCAL'"]) assert.equal(tapar(t), t);
+});

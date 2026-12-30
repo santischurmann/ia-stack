@@ -70,6 +70,8 @@ export function main([orden, original, comprimido, ...resto]) {
   if (privado) { console.error(`${privado} parece guardar claves: no se lee`); return 1; }
   let o; let c;
   try { [o, c] = [original, comprimido].map((f) => leerTexto(f)); } catch (e) { console.error(`no se pudo leer: ${e.message}`); return 1; }
+  const roto = [o, c].findIndex((t) => t.includes('\uFFFD'));
+  if (roto >= 0) { console.error(`${[original, comprimido][roto]} no está bien guardado en UTF-8: tiene letras rotas (�). Guardalo en UTF-8 y repetí`); return 1; }
   const crlf = o.includes('\r\n');
   [o, c] = [o, c].map((t) => t.replaceAll('\r\n', '\n'));
   const faltan = perdidas(o, c);

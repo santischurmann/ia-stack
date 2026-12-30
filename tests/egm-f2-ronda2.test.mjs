@@ -73,7 +73,7 @@ test('ronda 13 · chico corre la ronda si la persona la pide, y el paso 5 se pas
   assert.match(guia, /Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que\s+pida la persona \(un área de riesgo nunca es chico\)/u);
   assert.match(guia, /chico \(alto requisito, `protocolo` o a pedido;/u);
   assert.match(guia, /[Aa]l terminar el 5, la sesión principal pasa esa propuesta al documento, antes del EGM/u);
-  assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Volcá el resultado en `docs\/spec\.md` antes del paso 5/u);
+  assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Al terminar el quinto brainstorming, volcá esa propuesta final en `docs\/spec\.md`, antes del paso 5/u);
 });
 
 test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumple con el hook, y las guías aclaran fases, cupo y ruta', () => {
@@ -83,4 +83,12 @@ test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumpl
   const spec = leer('phases/05-spec.md');
   assert.match(spec, /`node scripts\/cerrar-fase\.mjs --fase 5`; instalado, con la ruta del paso 7/u);
   assert.match(spec, /sin respuesta, se sigue al renovarse/u);
+});
+
+test('ronda 15 · no se pierde lo suelto de un worktree, no se saca el hook, el reintento no se contradice y la spec lleva la versión final', () => {
+  assert.match(leer('skills/ultracode.md'), /antes de quitar el worktree viejo, commiteá en su rama lo que quedó suelto \(nunca `--force`\)/u);
+  assert.match(leer('skills/tdd.md'), /sacá ese caso de la prueba \(no el hook\)/u);
+  const encargo = leer('skills/encargo.md');
+  assert.match(encargo, /la tarea se rehace en ese mismo worktree, sin `isolation` \(con el hook puesto, con `isolation: worktree`, como arriba\)/u);
+  assert.match(leer('phases/05-spec.md'), /Al terminar el quinto brainstorming, volcá esa propuesta final en `docs\/spec\.md`/u);
 });

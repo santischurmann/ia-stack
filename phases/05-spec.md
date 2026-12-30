@@ -18,7 +18,7 @@ pueda implementarlo.
    - tecnología con versiones fijadas (las del radar, en `docs/research.md`);
    - criterios de aceptación numerados y medibles, los del pedido más los técnicos.
 3. Marcala como borrador. No se congela hasta que la persona apruebe el preview (fase 6).
-4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte. Volcá el resultado en `docs/spec.md` antes del paso 5.
+4. Ronda de brainstormings sobre la spec: los 5 pasos de `skills/brainstorm-egm.md`, en nivel fuerte. Al terminar el quinto brainstorming, volcá esa propuesta final en `docs/spec.md`, antes del paso 5 de esta fase.
    EGM = revisión por lectores que no conocen el proyecto.
 5. Rondas de EGM. Cada ronda usa 2 lectores de nivel fuerte en tamaño medio o 4 en tamaño grande; cada uno recibe sólo la
    spec. Mínimo 5 rondas; si la quinta trae algo, se sigue hasta una limpia.

@@ -446,3 +446,22 @@ test('esquema: métodos sin modificador, con visibilidad de Rust y propiedades c
   poner('Boton.jsx', 'class Boton {\n  alTocar = () => {\n    this.x = 1;\n    total = sumar(1);\n  };\n  otro = async (e) => e;\n}\n');
   assert.equal(correr('esquema', 'Boton.jsx').stdout, '7 líneas\n1 class Boton {\n2   alTocar = () => {\n6   otro = async (e) => e;\n');
 });
+
+test('un archivo en ANSI se lee con sus tildes, y uno en UTF-8 con un byte roto sigue en UTF-8', () => {
+  poner('ansi.txt', Buffer.from('la función única\n', 'latin1'));
+  assert.match(correr('texto', 'función única').stdout, /ansi\.txt:1/u);
+  poner('roto.txt', Buffer.concat([Buffer.from('canción rara '), Buffer.from([0xff]), Buffer.from('\n')]));
+  assert.match(correr('texto', 'canción rara').stdout, /roto\.txt:1/u);
+});
+
+test('Word y PowerPoint avisan si traen notas que no se muestran', () => {
+  const cuerpo = '<w:body><w:p><w:t>uno</w:t></w:p></w:body>';
+  const lamina = '<a:p><a:r><a:t>Uno</a:t></a:r></a:p>';
+  const numero = '<a:p><a:fld id="x" type="slidenum"><a:t>1</a:t></a:fld></a:p>';
+  poner('notas.docx', zip({ 'word/document.xml': cuerpo, 'word/footnotes.xml': '<w:footnote><w:p><w:r><w:t>ver ley</w:t></w:r></w:p></w:footnote>' }));
+  poner('vacias.docx', zip({ 'word/document.xml': cuerpo, 'word/footnotes.xml': '<w:footnote><w:p><w:r><w:separator/></w:r></w:p></w:footnote>' }));
+  poner('notas.pptx', zip({ 'ppt/slides/slide1.xml': lamina, 'ppt/notesSlides/notesSlide1.xml': `<a:p><a:r><a:t>decir esto</a:t></a:r></a:p>${numero}` }));
+  poner('vacias.pptx', zip({ 'ppt/slides/slide1.xml': lamina, 'ppt/notesSlides/notesSlide1.xml': numero }));
+  for (const f of ['notas.docx', 'notas.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.match(correr(...a).stdout, /\(tiene notas o comentarios que no se muestran\)\n$/u, a.join(' '));
+  for (const f of ['vacias.docx', 'vacias.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.doesNotMatch(correr(...a).stdout, /tiene notas/u, a.join(' '));
+});

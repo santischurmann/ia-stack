@@ -36,14 +36,16 @@ const CLAVES = [
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
+  // SQL: PASSWORD '…' e IDENTIFIED BY '…'.
+  [/(\b(?:password|identified\s+by(?:\s+password)?)\s+')(?![[$<])[^'\n]{6,}/giu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
   [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
-// Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=` o `=>`. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})\\?["']?(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+// Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
-const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
+const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
 const LLAMADA = /^[A-Za-z_$][\w$.]*\([^\n]*\)/u;
 // «Unexpected token: archivo.js»: habla de un token, salvo que lo que sigue tenga forma de clave.

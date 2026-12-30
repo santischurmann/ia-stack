@@ -9,14 +9,14 @@
 // Una pieza fuera de las dos listas falla: un nombre mal escrito nunca cae en el régimen simple.
 //
 // RÉGIMEN RONDA (`piezas`: spec, plan-<id>, publicar, protocolo).
-// - `spec` en chico pasa (en chico no hay spec).
+// - `spec` en chico, sin registro, pasa (en chico no hay spec); con registro se comprueba como las demás.
 // - Rondas 1, 2, …, n contiguas; cada una con el mínimo de lectores (chico 2, medio 2, grande 4)
 //   y con `lectores`, `altos`, `medios` y `bajos` enteros no negativos (si no, `registro inválido`).
 //   Primero se mira `ronda` en toda la serie; después esos cuatro campos, registro por registro.
 // - `minimo` (5) rondas o más; el contrato sin ese entero falla.
 //
 // RÉGIMEN SIMPLE (`piezas_simples`: preview).
-// - chico pasa siempre; medio, sin registro (las guías lo piden sólo en grande). Con registro, medio exige 2 lectores
+// - chico y medio pasan sin registro (las guías lo piden sólo en grande). Con registro, exigen 2 lectores
 //   por ronda; grande, 4. Sin mínimo de rondas.
 //
 // EN LOS DOS: mira sólo la última serie, los registros desde el último con `ronda: 1`, y converge sólo si la última ronda es limpia: 0 altos, 0 medios y 0 bajos. No hay máximo de
@@ -42,8 +42,7 @@ import { slugDe } from './estado.mjs';
 
 const contrato = JSON.parse(readFileSync(join(dirname(dirname(fileURLToPath(import.meta.url))), 'contracts', 'model-routing.json'), 'utf8'));
 
-export const LECTORES_MINIMOS = Object.freeze({ chico: 0, medio: 2, grande: 4 });
-const LECTORES_RONDA = Object.freeze({ chico: 2, medio: 2, grande: 4 });
+export const LECTORES_MINIMOS = Object.freeze({ chico: 2, medio: 2, grande: 4 });
 
 /** Objetos de un `metricas.jsonl`. Ausente → []. Quita un BOM inicial y saltea líneas vacías; una línea rota lanza con su número. */
 export function leerMetricas(ruta) {
@@ -101,7 +100,7 @@ function limpia(rondas) {
 }
 
 function checkSimple(todas, pieza, tamano) {
-  if (tamano === 'chico' || (tamano === 'medio' && todas.length === 0)) return { ok: true, rondas: 0 };
+  if (tamano !== 'grande' && todas.length === 0) return { ok: true, rondas: 0 };
   const rondas = ultimaSerie(todas);
   if (rondas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
   const malo = invalido(rondas);
@@ -113,10 +112,10 @@ function checkSimple(todas, pieza, tamano) {
 }
 
 function checkRonda(todas, pieza, tamano, egm) {
-  if (pieza === 'spec' && tamano === 'chico') return { ok: true, rondas: 0 };
+  if (pieza === 'spec' && tamano === 'chico' && todas.length === 0) return { ok: true, rondas: 0 };
   if (todas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
   const serie = ultimaSerie(todas);
-  const minimo = LECTORES_RONDA[tamano];
+  const minimo = LECTORES_MINIMOS[tamano];
   for (const [i, r] of serie.entries()) {
     if (!Number.isInteger(r.ronda) || r.ronda < 1) return { ok: false, reason: `registro inválido: ronda «${r.ronda}»` };
     if (r.ronda !== i + 1) return { ok: false, reason: `rondas no contiguas: se esperaba ${i + 1} y vino ${r.ronda}` };

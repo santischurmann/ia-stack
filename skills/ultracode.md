@@ -43,7 +43,7 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    el planificador sólo toma las `pending`. Cuando haya respuesta, sumala a la tarea, volvela a `pending`, commiteá,
    apartá su rama con ese `git branch -m` si todavía existe y repetila con la misma `--falla` con la que se lanzó, si tenía.
 7. Una sola replanificación por ola, después de mirar el cupo (§ Topes): el comando de `siguiente` (si no hay, el del paso 1) más un `--falla` por
-   tarea que falló; las cortadas y los choques repiten el que ya llevaban, si tenían. Es una ola nueva y sigue estos mismos pasos. Cuando el reemplazo quedó integrado, quitá el worktree viejo; las ramas viejas se borran sólo con el sí de la persona.
+   tarea que falló; las cortadas y los choques repiten el que ya llevaban, si tenían. Es una ola nueva y sigue estos mismos pasos. Cuando el reemplazo quedó integrado, y antes de quitar el worktree viejo, commiteá en su rama lo que quedó suelto (nunca `--force`); las ramas viejas se borran sólo con el sí de la persona.
 
 «Hecho» es lo que dice el agente; lo prueban los comandos del paso 4.
 
