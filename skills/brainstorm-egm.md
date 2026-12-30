@@ -16,7 +16,7 @@ es obvia, se dice en una línea y se sigue.
 Regla fija. Siempre nivel fuerte (Opus, `medium`), excepción al modelo más barato (el contrato es `contracts/model-routing.json`, § rondas).
 
 **Cuándo:** sola, en las fases de `rondas.fases` del contrato (2, 4 y 5; 7 por cada tarea de alto
-requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 8 corre sólo EGM; la 2 y la 4 corren sólo brainstormings, con `caio` y `marca` como `<pieza>`), al cambiar el propio protocolo y cuando la
+requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 6 corre sólo EGM, de `preview`, y sólo en grande; la 8 corre sólo EGM; la 2 y la 4 corren sólo brainstormings, con `caio` y `marca` como `<pieza>`), al cambiar el propio protocolo y cuando la
 persona la pide. Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que pida la persona (un área de riesgo nunca es chico).
 
 **Cómo:** un subagente por paso, en este orden y sin saltear. Cada paso recibe la salida del
@@ -56,8 +56,8 @@ la spec). Si la pieza pasa de 3 rutas, como `protocolo`, va en grupos de hasta 3
 y rol, todos contados en `--lectores`; la ronda es limpia sólo si lo son todos:
 
 > Leé sólo `<rutas>` (hasta 3). No leas otros archivos. Sos el lector de `<rol>`. Reportá en 25 líneas o
-> menos, una por hallazgo: severidad (alta, media, baja), sección, problema y arreglo concreto.
-> Sin elogios. Si no hay nada que corregir, decí «LIMPIA».
+> menos, una por hallazgo: severidad (alta: impide seguir o da un resultado equivocado; media: obliga a adivinar; baja: error menor comprobable), sección, problema y arreglo concreto.
+> Sólo fallas reales que harían actuar mal a alguien; sin elogios, gustos de estilo ni mejoras opcionales. Si no hay nada que corregir, decí «LIMPIA».
 
 **Qué hace el autor:** resuelve cada hallazgo. Lo aplica; sólo descarta uno falso, con la comprobación en una línea.
 

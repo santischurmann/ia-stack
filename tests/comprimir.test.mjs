@@ -211,3 +211,8 @@ test('se notan los archivos de Office y otros, los nombres con tilde y toda form
   assert.deepEqual(perdidas('Leé guía-año.md antes de empezar.', 'Leé antes.'), ['archivo: guía-año.md']);
   for (const f of ['Queda prohibida la escritura en producción.', 'Están prohibidos los cambios en producción.', 'Se prohíbe escribir en producción.']) assert.deepEqual(perdidas(f, 'Escribir en producción.'), ['negaciones: 1 → 0'], f);
 });
+
+test('las opciones cortas agrupadas también se cuidan', () => {
+  assert.deepEqual(perdidas('Nunca usar git clean -fdx en este repo.', 'Nunca usar git clean en el repo.'), ['opción: -fdx']);
+  assert.deepEqual(perdidas('Abrilo con tar -xzvf y listo, siempre.', 'Abrilo con tar siempre.'), ['opción: -xzvf']);
+});

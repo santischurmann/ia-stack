@@ -377,12 +377,12 @@ test('un control que falla no deja la consola en la copia, y desde una rama de l
   assert.match(p.correr('construir', ...PROBAR).stderr, /rama de una ola/u);
 }));
 
-test('con todo hecho lo dice, y revisar avisa qué leer antes de commitear', () => proyecto([tarea('A', { status: 'done' })], (p) => {
+test('con todo hecho lo dice, y revisar avisa qué leer antes de tocar el código', () => proyecto([tarea('A', { status: 'done' })], (p) => {
   assert.match(p.plan('construir', ...PROBAR).motivo, /todas las tareas están done/u);
   const base = p.git('rev-parse', 'HEAD');
   p.poner('z.js', 'const z = 1;\n'); p.git('add', '-A'); p.git('commit', '-qm', 'z');
   const ayuda = p.plan('revisar', '--base', base).ayuda.join('\n');
-  for (const re of [/no_revisado/u, /sin_verificar/u, /antes de commitear/u]) assert.match(ayuda, re);
+  for (const re of [/no_revisado/u, /sin_verificar/u, /antes de tocar el código/u]) assert.match(ayuda, re);
 }));
 
 test('una carpeta que pasa a archivo también se avisa, y la falla se repite con ruta absoluta', () => proyecto([tarea('A'), tarea('B', { depends_on: ['A'] })], (p) => {

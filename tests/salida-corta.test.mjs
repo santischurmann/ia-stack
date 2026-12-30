@@ -358,3 +358,10 @@ test('la traza de rustc entra entera, con la línea de código que empieza con s
   const cola = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
   assert.match(resumir([...error, '', ...cola].join('\n'), 4000, true).texto, /expected `i32`, found/u);
 });
+
+test('una clave pegada a un salto de línea escapado (registro JSON) también se tapa', () => {
+  const v = 'aB3d'.repeat(9);
+  for (const salto of ['\\n', '\\r\\n', '\\t']) {
+    for (const t of [`ghp${'_'}${v}`, `eyJ${v}.${v}.${v}`, `Bearer ${v}`, `Authorization: Basic ${v}`, `pwd='${v}'`, `pass: "${v}"`, `IDENTIFIED BY '${v}'`]) assert.ok(!tapar(`{"stdout":"listo${salto}${t}"}`).includes(v), salto + t);
+  }
+});

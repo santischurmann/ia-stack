@@ -70,7 +70,7 @@ afirmación vuelve con su fuente. Lo que cambie una decisión se comprueba antes
 
 ## Sin la herramienta Workflow
 Los mismos encargos (`<carpeta>/<id>.md`) y agentes con la herramienta de subagentes, hasta 4 a la vez (sin reporte = `sin_respuesta`), cada constructor con `isolation:
-worktree`; el encargo ya trae el comando que crea la rama. En otro host, de a uno, en `git worktree add --detach <ruta> <base>`.
+worktree`; el encargo ya trae el comando que crea la rama. En otro host, de a uno, en `git worktree add --detach <ruta> <base>`; `<base>` = el commit de la rama de trabajo desde el que planificaste (campo `base` de la salida).
 
 ## Límites
 Esto es una instrucción, no un candado: los topes cuentan agentes, no tokens, y `ia-constructor` tiene consola. Por eso se verifica antes de integrar.

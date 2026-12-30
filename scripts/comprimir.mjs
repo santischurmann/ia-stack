@@ -23,7 +23,7 @@ const PARTES = [
   ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:*"'`]/gu],
   ['ruta', /(?<![\p{L}\p{N}_/:.\\])(?!(?:y\/o|and\/or)(?![\p{L}\p{N}_/]))(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\p{L}\p{N}_.@~-]+[\\/])+(?:[\p{L}\p{N}_.-]*[\p{L}\p{N}_])?/gu],
   ['archivo', /(?<![\p{L}\p{N}_./\\-]|[\p{L}\p{N}_]@)@?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.(?:docx?|pptx?|xlsx?|pdf|xml|ini|conf|cs|cpp|hpp|kts?|swift|vue|svelte|scss|svg|png|jpe?g|webp|zip|bat|mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
-  ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,2}|[A-Z][a-z]\w+)(?![\w-]))/gu],
+  ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,5}|[A-Z][a-z]\w+)(?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
 ];
 /** El número de un paso es orden, no dato: unir dos pasos no pierde nada. */

@@ -142,5 +142,18 @@ test('ronda 19 · la receta no importa lo que no existe (en Vitest el import lit
   const t = leer('skills/tdd.md').replace(/\n\s*/gu, ' ');
   assert.match(t, /En Node y Vitest \(con `import \{ existsSync \} from 'node:fs'`\)/u);
   assert.match(t, /existsSync\(ruta\) \? await import\(ruta\.href\) : \{\}/u);
-  assert.match(t, /assert find_spec\('suma'\)/u);
+  assert.match(t, /assert Path\('app\/suma\.py'\)\.exists\(\)/u, 'por la ruta: find_spec revienta si la carpeta tampoco existe');
+});
+
+test('ronda 20 · el encargo del lector pide sólo fallas reales y define las severidades', () => {
+  const t = leer('skills/brainstorm-egm.md');
+  const encargo = t.split('\n').filter((l) => l.startsWith('> ')).join(' ');
+  assert.match(encargo, /Sólo fallas reales que harían actuar mal a alguien; sin elogios, gustos de estilo ni mejoras opcionales/u);
+  assert.match(encargo, /alta: .+; media: .+; baja: /u);
+  assert.match(t, /la 6 corre sólo EGM, de `preview`, y sólo en grande/u);
+  assert.match(leer('skills/ultracode.md'), /`<base>` = el commit de la rama de trabajo desde el que planificaste \(campo `base` de la salida\)/u);
+});
+
+test('ronda 20 · la revisión por lotes avisa que se arregla recién al final', () => {
+  assert.match(leer('scripts/enjambre.mjs'), /corré todas las tandas \(siguiente\) y los relanzamientos antes de tocar el código/u);
 });

@@ -23,31 +23,32 @@ const [FINAL, TRAZA, ANCHO, CORTA, QUEDAN] = [6, 30, 300, 30, 20];
 const T = '[clave tapada]';
 /** Clave privada: hasta su cierre o, si no lo tiene, sólo las líneas que parecen parte de ella. */
 export const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\s\S]){0,20000}?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{20,})*)/gu;
+// `(?<=\\[nrt])`: en un registro JSON la clave viene pegada a un `\n` escrito, y ahí no hay borde de palabra.
 const CLAVES = [
   [PEM, T],
-  [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|sk_test_|rk_live_|whsec_|sb_secret_|xox[abprs]-|glpat-|npm_(?=[A-Za-z0-9]{36})|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
-  [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
+  [/(?:\b|(?<=\\[nrt]))(?:gh[pousr]_|github_pat_|sk-|sk_live_|sk_test_|rk_live_|whsec_|sb_secret_|xox[abprs]-|glpat-|npm_(?=[A-Za-z0-9]{36})|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
+  [/(?:\b|(?<=\\[nrt]))eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   // Base de datos: la contraseña puede traer una barra o una arroba sin codificar.
-  [/(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:/@]*:)[^\s"'<>]+(?=@)/giu, `$1${T}`],
+  [/((?:\b|(?<=\\[nrt]))(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:/@]*:)[^\s"'<>]+(?=@)/giu, `$1${T}`],
   [/(:\/\/[^\s:/@]*:)[^\s/"'<>]+(?=@)/gu, `$1${T}`],
   // XML: <password>…</password> y <add key="ApiKey" value="…"/>.
   [/(<[\w.-]{0,40}(?:password|passphrase|secret|token|api-?key)>)(?![<[$])[^<\n]{6,}(?=<\/)/giu, `$1${T}`],
   [/(\bkey="[^"\n]{0,60}(?:password|secret|token|api-?key)[^"\n]{0,60}"\s+value=")(?![[$])[^"\n]{6,}/giu, `$1${T}`],
   // Azure: la firma de un enlace compartido.
   [/([?&]sig=)[\w%+/=-]{16,}/gu, `$1${T}`],
-  [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
+  [/((?:\b|(?<=\\[nrt]))Bearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
   // SQL: PASSWORD '…' e IDENTIFIED BY '…'.
-  [/(\b(?:password|identified\s+by(?:\s+password)?)\s+')(?![[$<])[^'\n]{6,}/giu, `$1${T}`],
+  [/((?:\b|(?<=\\[nrt]))(?:password|identified\s+by(?:\s+password)?)\s+')(?![[$<])[^'\n]{6,}/giu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
-  [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
+  [/((?:\b|(?<=\\[nrt]))(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
   // El mismo caso sin variable de entorno: `config.token ?? "…"`, o el `or` de Python.
   [/((?:key|secret|token|password|pass|pwd)[\w$.]{0,40}["'\])!]{0,4}\s{0,9}(?:\|\||\?\?|\bor\b)\s{0,9}["'])[^"'\n]{6,}/giu, `$1${T}`],
-  [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
+  [/((?:\b|(?<=\\[nrt]))Authorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|\bpass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_)pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
