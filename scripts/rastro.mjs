@@ -27,6 +27,7 @@ const ASIGNACION = /^\s*(?:\$env:)?\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s;]*)\s*;?/u;
 const CON_SUBCOMANDO = /^(?:git|gh|npm|npx|pnpm|yarn|bun|cargo|go|dotnet|docker|uv|make)$/u;
 const CONOCIDO = /^(?:node|python3?|py|pip|pytest|jest|vitest|eslint|tsc|deno|curl|java|mvn|gradle|php|composer|ruby|bundle|rails|terraform|kubectl|psql|playwright|claude|graphify)$/iu;
 const LECTURA = /^(?:cat|sed|head|tail|less|ls|find|grep|rg|awk|wc|Get-Content|Get-ChildItem|Select-String)$/iu;
+const CAMPOS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'];
 const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/gu, '.');
 export function mediana(l) {
   const o = [...l].sort((a, b) => a - b);
@@ -61,19 +62,21 @@ async function* filas(ruta) {
 async function medir(ruta) {
   const respuestas = new Map();
   const [llamadas, resultados] = [new Map(), []];
-  let raras = 0;
+  let [raras, ajenas] = [0, 0];
   for await (const { type, message: m } of filas(ruta)) {
+    if (type !== 'assistant' && m?.role === 'assistant') ajenas++;
     if (type === 'assistant' && m?.model !== '<synthetic>') {
       const u = m?.usage;
-      if (!m?.id || !m.model || !Number.isFinite(u?.input_tokens) || !Number.isFinite(u.output_tokens)) { raras++; continue; }
-      respuestas.set(m.id, { modelo: m.model, nuevos: u.input_tokens, hora: u.cache_creation?.ephemeral_1h_input_tokens ?? 0, escritos: u.cache_creation_input_tokens ?? 0, releidos: u.cache_read_input_tokens ?? 0, salida: u.output_tokens });
+      if (!m?.id || !m.model || !CAMPOS.every((k) => Number.isFinite(u?.[k]))) { raras++; continue; }
+      respuestas.set(m.id, { modelo: m.model, nuevos: u.input_tokens, hora: u.cache_creation?.ephemeral_1h_input_tokens ?? 0, escritos: u.cache_creation_input_tokens, releidos: u.cache_read_input_tokens, salida: u.output_tokens });
     }
     for (const c of Array.isArray(m?.content) ? m.content : []) {
       if (c.type === 'tool_use') llamadas.set(c.id, c);
       if (c.type === 'tool_result') resultados.push({ de: c.tool_use_id, largo: typeof c.content === 'string' ? c.content.length : (c.content ?? []).reduce((s, x) => s + (x.text?.length ?? 0), 0) });
     }
   }
-  if (raras > 0) return 'formato no reconocido';
+  // Hay filas auxiliares con ese rol en un registro sano: sólo delatan un cambio de formato si no apareció ninguna respuesta.
+  if (raras > 0 || (respuestas.size === 0 && ajenas > 0)) return 'formato no reconocido';
   if (respuestas.size === 0) return 'sin respuestas';
   const [primera] = respuestas.values();
   return { respuestas: [...respuestas.values()], arranque: primera.nuevos + primera.escritos + primera.releidos, usos: resultados.flatMap((r) => (llamadas.has(r.de) ? [{ ...llamadas.get(r.de), largo: r.largo }] : [])) };

@@ -2,7 +2,7 @@
 
 Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, ordenar, documentar) no tiene rojo posible: las pruebas que ya
 existen, en verde antes y después, y el área cubierta antes de tocar. Con el hook puesto, renombrar algo que la prueba usa sí tiene rojo (la prueba ya usa el
-nombre nuevo); si la tarea es sólo un nombre interno, ordenar o documentar dentro del código, frená y preguntale a la persona (si sos subagente: `ESTADO: bloqueado` y la pregunta en SIGUE): el hook no lo distingue y no se inventa un rojo.
+nombre nuevo, importado como dice el paso 1); si la tarea es sólo un nombre interno, ordenar o documentar dentro del código, frená y preguntale a la persona (si sos subagente: `ESTADO: bloqueado` y la pregunta en SIGUE): el hook no lo distingue y no se inventa un rojo.
 
 Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...` y `skills/...`, `.ia-stack/runtime/skills/...`; en un worktree, esa carpeta del checkout principal.
 
@@ -10,9 +10,9 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
 1. **Rojo.** Escribí la prueba de un criterio de aceptación, con sus bordes (vacío, repetido, límite, error). Corrala. Tiene que fallar porque
    falta la implementación, no por un error de sintaxis ni de configuración. Mostralo con `verify-red` y, si el hook está puesto,
    registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
-   Si el archivo que vas a crear todavía no existe, un `import` arriba falla al cargar y el gate no lo acepta como rojo: afirmá primero, dentro del caso, que la función está. En Node y Vitest (con `import { existsSync } from 'node:fs'`):
+   Si el archivo o la función que la prueba importa todavía no existe, un `import` arriba falla al cargar y el gate no lo acepta como rojo: afirmá primero, dentro del caso, que la función está. En Node y Vitest (con `import { existsSync } from 'node:fs'`):
    `const ruta = new URL('./suma.js', import.meta.url); const m = existsSync(ruta) ? await import(ruta.href) : {}; assert.equal(typeof m.suma, 'function');`
-   En pytest (con `from pathlib import Path`): `assert Path('app/suma.py').exists()`, con la ruta desde la raíz del proyecto, y en la línea siguiente `from app.suma import suma`.
+   En pytest (con `from pathlib import Path`): `assert Path('app/suma.py').exists()`, con la ruta desde la raíz del proyecto, y después `import app.suma as m` y `assert hasattr(m, 'suma')`, cada uno en su línea.
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
 3. **Bordes.** Si aparece un caso que faltaba, agregalo. Si falla, es un rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo
    fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): sacá ese caso de la prueba (no el hook), dejándola igual a la del recibo,

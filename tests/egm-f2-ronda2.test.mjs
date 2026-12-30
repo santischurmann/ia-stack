@@ -104,7 +104,7 @@ test('ronda 16 · una sola regla de reintento, bloqueado no es falla, rutas entr
 });
 
 test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de la guía da un rojo que el control acepta', () => {
-  const ejemplo = /Si el archivo que vas a crear todavía no existe.*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))?.[1];
+  const ejemplo = /todavía no existe[\s\S]*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))?.[1];
   assert.ok(ejemplo, 'la guía trae el ejemplo');
   const d = mkdtempSync(join(tmpdir(), 'rojo-nuevo-'));
   try {
@@ -117,7 +117,7 @@ test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de
 });
 
 test('ronda 18 · el ejemplo de la guía no esconde un archivo nuevo que está roto ni una dependencia que falta', () => {
-  const ejemplo = /todavía no existe.*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))[1];
+  const ejemplo = /todavía no existe[\s\S]*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))[1];
   const d = mkdtempSync(join(tmpdir(), 'rojo-roto-'));
   try {
     writeFileSync(join(d, 'package.json'), '{"type":"module"}');
@@ -156,4 +156,24 @@ test('ronda 20 · el encargo del lector pide sólo fallas reales y define las se
 
 test('ronda 20 · la revisión por lotes avisa que se arregla recién al final', () => {
   assert.match(leer('scripts/enjambre.mjs'), /corré todas las tandas \(siguiente\) y los relanzamientos antes de tocar el código/u);
+});
+
+test('ronda 21 · la misma receta sirve para una función nueva en un archivo que ya existe', () => {
+  const t = leer('skills/tdd.md').replace(/\n\s*/gu, ' ');
+  assert.match(t, /Si el archivo o la función que la prueba importa todavía no existe/u);
+  assert.match(t, /nombre nuevo, importado como dice el paso 1/u);
+  assert.match(t, /`import app\.suma as m` y `assert hasattr\(m, 'suma'\)`/u);
+  const ejemplo = /`(const ruta = [^`]*)`/u.exec(t)[1];
+  const d = mkdtempSync(join(tmpdir(), 'rojo-funcion-'));
+  const gate = fileURLToPath(new URL('../scripts/verify-red.mjs', import.meta.url));
+  const probar = () => spawnSync(process.execPath, [gate, 'check', '--test', 'a.test.js', '--command', 'node --test'], { cwd: d, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } }).status;
+  const encabezado = "import test from 'node:test';\nimport assert from 'node:assert/strict';\n";
+  try {
+    writeFileSync(join(d, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(d, 'suma.js'), 'export const otra = 1;');
+    writeFileSync(join(d, 'a.test.js'), `${encabezado}import { suma } from './suma.js';\ntest('suma', () => assert.equal(suma(1, 2), 3));\n`);
+    assert.notEqual(probar(), 0, 'con el import arriba el control no lo acepta');
+    writeFileSync(join(d, 'a.test.js'), `${encabezado}import { existsSync } from 'node:fs';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
+    assert.equal(probar(), 0);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

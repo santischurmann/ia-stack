@@ -60,6 +60,13 @@ test('un formato que no reconoce se dice, no se informa como cero', () => {
   assert.match(correr('sesiones').stdout, /vacia: sin respuestas/u);
   guardar('cambiada', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { tokens_de_entrada: 5 } } }]);
   assert.match(correr('--ultimas', '50').stdout, /cambiada: formato no reconocido/u);
+  const usage = { input_tokens: 5, cache_creation_input_tokens: 5, cache_read_input_tokens: 5, output_tokens: 5 };
+  for (const campo of ['cache_read_input_tokens', 'cache_creation_input_tokens']) {
+    guardar('cambiada', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { ...usage, [campo]: undefined } } }]);
+    assert.match(correr('--ultimas', '50').stdout, /cambiada: formato no reconocido/u, campo);
+  }
+  guardar('cambiada', [{ type: 'respuesta', message: { id: '1', role: 'assistant', model: 'claude-x', usage } }]);
+  assert.match(correr('--ultimas', '50').stdout, /cambiada: formato no reconocido/u, 'el tipo de fila cambió de nombre');
 });
 
 test('comando: a lo sumo programa y subcomando', () => {
@@ -122,7 +129,7 @@ test('uso, sin sesiones y --ultimas', () => {
 });
 
 test('tolera campos ausentes en un registro reconocible', () => {
-  guardar('rara', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { input_tokens: 0, output_tokens: 0 } } }, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'nadie' }, { type: 'tool_result', tool_use_id: 'i', content: [{ type: 'image' }] }] } }, llamada('i', 'Bash', {}), llamada('sin', 'Bash'), resultado('sin', 'x'.repeat(3000))]);
+  guardar('rara', [{ type: 'assistant', message: { id: '1', model: 'claude-x', usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 } } }, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'nadie' }, { type: 'tool_result', tool_use_id: 'i', content: [{ type: 'image' }] }] } }, llamada('i', 'Bash', {}), llamada('sin', 'Bash'), resultado('sin', 'x'.repeat(3000))]);
   mkdirSync(join(dir, 'rara', 'subagents'), { recursive: true });
   for (const n of [1, 2]) writeFileSync(join(dir, 'rara', 'subagents', `agent-${n}.jsonl`), JSON.stringify(uso('9', 'claude-x', 7, 0, 0, 0)));
   writeFileSync(join(dir, 'rara', 'subagents', 'agent-3.jsonl'), '{}');
