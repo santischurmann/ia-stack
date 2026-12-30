@@ -4,7 +4,7 @@ Sin test rojo visible no hay código. Lo que no cambia conducta (renombrar, orde
 existen, en verde antes y después, y el área cubierta antes de tocar. Con el hook puesto, renombrar algo que la prueba usa sí tiene rojo (la prueba ya usa el
 nombre nuevo, importado como dice el paso 1); si la tarea es sólo un nombre interno, ordenar o documentar dentro del código, frená y preguntale a la persona (si sos subagente: `ESTADO: bloqueado` y la pregunta en SIGUE): el hook no lo distingue y no se inventa un rojo.
 
-Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...` y `skills/...`, `.ia-stack/runtime/skills/...`; en un worktree, esa carpeta del checkout principal.
+Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...`, `skills/...`, `.ia-stack/runtime/skills/...` y `SKILL.md`, `.ia-stack/runtime/SKILL.md`; en un worktree, esa carpeta del checkout principal.
 
 ## El orden
 1. **Rojo.** Escribí la prueba de un criterio de aceptación, con sus bordes (vacío, repetido, límite, error). Corrala. Tiene que fallar porque

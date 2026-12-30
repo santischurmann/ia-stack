@@ -212,3 +212,8 @@ test('ronda 26 · al retomar, un rojo tras el merge es una falla; `parcial` tamb
   assert.match(t, /si no, corré la suite una vez: en verde, todas van al paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` sólo del más reciente, que es una falla \(paso 6\), y volvé a correrla antes de juzgar el anterior/u);
   assert.match(t, /6\. Lo que falló \(`parcial`, sin evidencia del rojo o suite en rojo\): escribí el bloque FALLA/u);
 });
+
+test('ronda 29 · quien recibe un encargo de código sabe que tiene que leer tdd.md, y tdd.md dice dónde está el núcleo', () => {
+  assert.match(leer('skills/encargo.md'), /CONTEXTO: <.*si escribe código, como primera lectura la ruta completa de `skills\/tdd\.md` \(las guías del protocolo no cuentan en los 3 archivos\) y los comandos `verify-red` y `emit` completos/u);
+  assert.match(leer('skills/tdd.md'), /^Rutas: .*`SKILL\.md`, `\.ia-stack\/runtime\/SKILL\.md`/mu);
+});

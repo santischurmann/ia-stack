@@ -56,7 +56,7 @@ const CLAVES = [
   [/((?:\b|(?<=\\[nrt]))Authorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*(?:\\?["']|(?!\d[\d.,]*[a-z]{0,3}(?![^\s,;]))(?=[^\s"'\\]{0,80}[a-z])(?=[^\s"'\\]{0,80}\d)[^\s"'\\]{6}))|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*(?:&(?:'\w+[ \t]+)?(?:mut[ \t]+)?)?[A-Za-z_][A-Za-z_<>[\].?!]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].?!]+)*(?=[ \t]*=)|\[\d*\](?=[ \t]*=)|[ \t]+\*?[A-Za-z_][\w.]*(?=[ \t]*=[ \t]*["']))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*(?:\\?["']|(?!\d[\d.,]*[a-z]{0,3}(?![^\s,;]))(?=[^\s"'\\]{0,80}[a-z])(?=[^\s"'\\]{0,80}\d)[^\s"'\\]{6}))|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*(?:&(?:'\w+[ \t]+)?(?:mut[ \t]+)?)?[A-Za-z_][A-Za-z_<>[\].?!]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].?!]+)*(?=[ \t]*=)|\[\d*\](?=[ \t]*=)|[ \t]+\*?[A-Za-z_][\w.]*(?=[ \t]*=[ \t]*["']))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?(?:(?:"""|''')\s*|["']))((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
@@ -84,12 +84,12 @@ function taparConNombre(t) {
   }
   return s + t.slice(hecho);
 }
-const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|exceptions?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
+const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|\(?FAIL(?:ED)?\b|[1-9]\d* fail\b)|npm ERR!|(?<![\p{L}\p{N}_/\\-])(?:errors?|exceptions?|errores|fatal|panic(?:ked)?|traceback|failed|failing|failures?|segmentation fault|fallas?|falló)(?![\p{L}\p{N}_]|[./\\-]\w)/iu;
 // Con mayúsculas exactas, para no confundir `src/error.test.ts` con un error.
 const TIPO = /(?<![\w/\\-])(?:\w*(?:Error|Exception)|[A-Z\d_]+_(?:ERROR|EXCEPTION))\b(?![./\\-]\w)/u;
 const COMPILADOR = /^\S+\.\w+:\d+(?::\d+)?: (?!warning|note|aviso)\S/iu;
 const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ing|ures?)?|errors?|errores|fallas?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
-const PASA = /^\s*(?:[✔✓√]\s|ok \d+\b|PASS\b|--- PASS)/u;
+const PASA = /^\s*(?:[✔✓√]\s|ok \d+\b|PASS\b|--- PASS|\(pass\)\s)/u;
 const esError = (l, fallo) => { if (PASA.test(l)) return false; const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
 const SIGUE = /^(?:\s+\S|\d+\s+\||goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
@@ -180,7 +180,8 @@ function guardar(texto, comando) {
   const nombre = `${new Date().toISOString().replace(/[:.]/gu, '-').slice(0, 23)}-${process.pid}-${basename(comando).replace(/[^\w-]+/gu, '_')}.txt`;
   writeFileSync(join(DIR, nombre), texto);
   const propias = readdirSync(DIR).filter((f) => /^\d{4}-\d\d-\d\dT[\d-]+-[\w-]+\.txt$/u.test(f)).sort();
-  for (const f of propias.slice(0, -QUEDAN)) rmSync(join(DIR, f), { force: true });
+  // En Windows una salida vieja puede estar abierta en otro programa: se borra la próxima vez.
+  for (const f of propias.slice(0, -QUEDAN)) try { rmSync(join(DIR, f), { force: true }); } catch { /* sigue */ }
   return `${DIR}/${nombre}`;
 }
 

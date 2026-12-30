@@ -409,3 +409,27 @@ test('ronda 28 · un error más allá de lo que se muestra de una línea larga s
   assert.equal(resumir(larga('')).recortado, false);
   assert.equal(resumir(`Error: ${'x '.repeat(1200)}`).recortado, false); // el error se ve; lo cortado ya lleva «…»
 });
+
+test('ronda 29 · con `bun test` se ven los nombres de lo que falló, y lo que pasó no cuenta como error', () => {
+  const t = [...Array.from({ length: 3 }, (_, i) => `(fail) suma ${i} > da 3 [0.12ms]`), ...Array.from({ length: 60 }, (_, i) => `(pass) maneja el error ${i}`), ' 60 pass', ' 3 fail', 'Ran 63 tests'].join('\n');
+  const r = resumir(t, 2000, true);
+  for (const i of [0, 1, 2]) assert.match(r.texto, new RegExp(`suma ${i} `, 'u'));
+  assert.doesNotMatch(r.texto, /maneja el error 5 /u);
+  assert.doesNotMatch(resumir([' 0 fail', ...Array.from({ length: 60 }, (_, i) => `(pass) x ${i}`)].join('\n'), 2000).texto, /0 fail/u);
+});
+
+test('ronda 29 · una clave entre comillas triples también se tapa', () => {
+  const v = ['hun', 'ter2', 'secreto9'].join('');
+  for (const q of ['"""', "'''"]) for (const n of ['password', 'val api_key', 'DB_PASSWORD']) {
+    assert.ok(!tapar([n, ' = ', q, v, q].join('')).includes(v), `${n} ${q}`);
+    assert.ok(!tapar([n, ' = ', q, '\n', v, '\n', q].join('')).includes(v), `${n} ${q} en varias líneas`);
+  }
+});
+
+test('ronda 29 · si una salida vieja no se puede borrar, la nueva igual se guarda y se dice dónde', () => enCarpeta((d) => {
+  const dir = join(d, '.ia-stack', 'salidas');
+  for (let i = 10; i < 60; i++) mkdirSync(join(dir, `2020-01-01T00-00-${i}-vieja.txt`), { recursive: true }); // una carpeta: borrarla como archivo falla
+  const r = correr(d, '--', process.execPath, '-e', 'for (let i = 0; i < 300; i++) console.log(i)');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /completa en \.ia-stack\/salidas\//u);
+}));
