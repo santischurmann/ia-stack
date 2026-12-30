@@ -2,7 +2,9 @@
 //
 // LO QUE NO CUBRE: que los nombres de la app sean exactos; sólo que el texto los nombre.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -99,4 +101,17 @@ test('ronda 16 · una sola regla de reintento, bloqueado no es falla, rutas entr
   const tdd = leer('skills/tdd.md');
   assert.match(tdd, /la prueba que sigue roja después de escribir el código y corregirlo una vez, sí/u);
   assert.match(tdd, /sólo mientras el recibo valga: si venció, salteá el limpio y anotalo en el reporte/u);
+});
+
+test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de la guía da un rojo que el control acepta', () => {
+  const ejemplo = /Si el archivo que vas a crear todavía no existe.*?`(const m = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))?.[1];
+  assert.ok(ejemplo, 'la guía trae el ejemplo');
+  const d = mkdtempSync(join(tmpdir(), 'rojo-nuevo-'));
+  try {
+    writeFileSync(join(d, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(d, 'a.test.js'), `import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
+    const gate = fileURLToPath(new URL('../scripts/verify-red.mjs', import.meta.url));
+    const r = spawnSync(process.execPath, [gate, 'check', '--test', 'a.test.js', '--command', 'node --test'], { cwd: d, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

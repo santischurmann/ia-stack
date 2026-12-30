@@ -336,3 +336,8 @@ test('pwd y pass con comillas, con flecha y pegados a otro nombre', () => {
   for (const t of [`"pwd": "${v}"`, `'DB_PWD' => '${v}'`, `cfg['pwd'] = '${v}'`, `dbPass = "${v}"`, `smtpPass: '${v}'`, `dbPwd = "${v}"`, `'pass' => '${v}'`, `cfg["pass"] = "${v}"`, `if (pass === "${v}")`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['bypass = "desactivado"', 'compass: "norte-sur"', 'PWD=/srv/app/web', 'pass: 120000 fail: 0', 'userPassed = "correcto"']) assert.equal(tapar(t), t);
 });
+
+test('«errores: 0» y parecidos no cuentan como error, y se muestra más cola si falló', () => {
+  const lineas = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
+  for (const cero of ['errores: 0', 'fallas: 0', 'failing: 0', 'errors = 0']) assert.match(resumir([cero, ...lineas].join('\n'), 4000, true).texto, /paso 35/u, cero);
+});

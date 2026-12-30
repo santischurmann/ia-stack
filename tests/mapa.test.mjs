@@ -165,7 +165,7 @@ test('casos raros: binario sin extensión, archivo borrado, varias definiciones,
 });
 
 test('un miembro cifrado de un Office no rompe la lectura', () => {
-  const z = zip({ 'word/document.xml': '<w:p >x</w:p>', 'otro.xml': 'y' });
+  const z = zip({ 'word/document.xml': '<w:p ><w:t>x</w:t></w:p>', 'otro.xml': 'y' });
   z.writeUInt16LE(1, z.lastIndexOf(Buffer.from('PK\x01\x02', 'latin1')) + 8);
   poner('cifrado.docx', z);
   assert.equal(correr('leer', 'cifrado.docx', '1-1').stdout, '1 x\n');
@@ -462,11 +462,33 @@ test('Word y PowerPoint avisan si traen notas que no se muestran', () => {
   poner('vacias.docx', zip({ 'word/document.xml': cuerpo, 'word/footnotes.xml': '<w:footnote><w:p><w:r><w:separator/></w:r></w:p></w:footnote>' }));
   poner('notas.pptx', zip({ 'ppt/slides/slide1.xml': lamina, 'ppt/notesSlides/notesSlide1.xml': `<a:p><a:r><a:t>decir esto</a:t></a:r></a:p>${numero}` }));
   poner('vacias.pptx', zip({ 'ppt/slides/slide1.xml': lamina, 'ppt/notesSlides/notesSlide1.xml': numero }));
-  for (const f of ['notas.docx', 'notas.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.match(correr(...a).stdout, /\(tiene notas o comentarios que no se muestran\)\n$/u, a.join(' '));
+  for (const f of ['notas.docx', 'notas.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.match(correr(...a).stdout, /\(tiene notas, comentarios, SmartArt o gráficos que no se muestran\)\n$/u, a.join(' '));
   for (const f of ['vacias.docx', 'vacias.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.doesNotMatch(correr(...a).stdout, /tiene notas/u, a.join(' '));
 });
 
 test('PowerPoint avisa también si trae sólo comentarios', () => {
   poner('comentada.pptx', zip({ 'ppt/slides/slide1.xml': '<a:p><a:r><a:t>Uno</a:t></a:r></a:p>', 'ppt/comments/comment1.xml': '<p:cm><p:text>revisar la cifra</p:text></p:cm>' }));
-  assert.match(correr('esquema', 'comentada.pptx').stdout, /\(tiene notas o comentarios que no se muestran\)/u);
+  assert.match(correr('esquema', 'comentada.pptx').stdout, /\(tiene notas, comentarios, SmartArt o gráficos que no se muestran\)/u);
+});
+
+test('Word: las medidas de una imagen no son texto, y una clave privada en varios párrafos se tapa entera', () => {
+  const parrafo = (t) => `<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  poner('imagen.docx', zip({ 'word/document.xml': `<w:body><w:p><w:r><w:drawing><wp:posOffset>914400</wp:posOffset><wp:align>center</wp:align></w:drawing><w:t xml:space="preserve">Presu</w:t></w:r><w:r><w:t>puesto &#8217;27</w:t></w:r></w:p></w:body>` }));
+  assert.equal(correr('leer', 'imagen.docx', '1-1').stdout, '1 Presupuesto ’27\n');
+  const renglon = 'A1b2'.repeat(16);
+  poner('clave.docx', zip({ 'word/document.xml': `<w:body>${['antes', `-----BEGIN PRIVATE${' '}KEY-----`, renglon, renglon, `-----END PRIVATE${' '}KEY-----`, 'después'].map(parrafo).join('')}</w:body>` }));
+  for (const r of ['1-6', '3-4']) assert.doesNotMatch(correr('leer', 'clave.docx', r).stdout, /A1b2/u, r);
+  assert.match(correr('leer', 'clave.docx', '1-6').stdout, /^6 después$/mu);
+  poner('clave.pptx', zip({ 'ppt/slides/slide1.xml': [`-----BEGIN PRIVATE${' '}KEY-----`, renglon, renglon].map((t) => `<a:p><a:r><a:t>${t}</a:t></a:r></a:p>`).join('') }));
+  assert.doesNotMatch(correr('leer', 'clave.pptx', '1-1').stdout, /A1b2/u);
+});
+
+test('SmartArt y gráficos se avisan; los nombres de un JSON también se tapan', () => {
+  const lamina = '<a:p><a:r><a:t>Uno</a:t></a:r></a:p>';
+  poner('smart.pptx', zip({ 'ppt/slides/slide1.xml': lamina, 'ppt/diagrams/data1.xml': '<a:t>paso</a:t>' }));
+  poner('grafico.docx', zip({ 'word/document.xml': '<w:body><w:p><w:t>uno</w:t></w:p></w:body>', 'word/charts/chart1.xml': '<c:v>12</c:v>' }));
+  for (const f of ['smart.pptx', 'grafico.docx']) assert.match(correr('leer', f, '1-1').stdout, /\(tiene notas, comentarios, SmartArt o gráficos que no se muestran\)/u, f);
+  const nombre = `sk_live_${'abcdefgh'.repeat(2)}`;
+  poner('claves.json', JSON.stringify({ [nombre]: { cliente: 'x' } }));
+  assert.doesNotMatch(correr('esquema', 'claves.json').stdout, /abcdefgh/u);
 });

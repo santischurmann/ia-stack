@@ -14,7 +14,7 @@
 //
 // LIMITES HONESTOS. Reconoce definiciones por la forma de la línea (JS, TS, Python, Go, Rust, Java, C#, Kotlin y SQL), no compila: una
 // definición rara puede salir como uso o faltar en `esquema`. No
-// busca en generados, de terceros, registros, binarios ni archivos de claves; en los de más de 100 KB sí. De un PDF sólo cuenta páginas; de Word y PowerPoint no muestra encabezados, notas ni comentarios (si hay notas o comentarios, avisa). Exit: 0 · 1 no se pudo · 2 uso.
+// busca en generados, de terceros, registros, binarios ni archivos de claves; en los de más de 100 KB sí. De un PDF sólo cuenta páginas; de Word y PowerPoint no muestra encabezados, imágenes, notas, comentarios, SmartArt ni gráficos (de los cuatro últimos, avisa). Exit: 0 · 1 no se pudo · 2 uso.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -99,7 +99,7 @@ function* lineas() {
     let crudo;
     try { crudo = leerTexto(ruta); } catch { ilegibles++; continue; } // tomado por otro programa o sin permiso
     if (crudo.includes('\0')) { ilegibles++; continue; }
-    const t = crudo.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
+    const t = taparPem(crudo);
     for (const [i, l] of t.split(/\r?\n/u).entries()) yield { ruta, n: i + 1, l };
   }
 }
@@ -179,7 +179,11 @@ function zonas() {
   return [...s.slice(0, n), ...(n < s.length ? [`… ${s.length - n} líneas más`] : [])].join('\n');
 }
 
-const texto = (xml) => xml.replace(/<w:(delText|instrText)\b[^>]*>[\s\S]*?<\/w:\1>/gu, '').replace(/<w:(?:tab|br|cr)\b[^>]*>|<a:br\b[^>]*>/gu, ' ').replace(/<[^>]+>/gu, '').trim().replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&');
+const entidades = (t) => t.trim().replace(/&#(?:x([\da-f]{1,6})|(\d{1,7}));/giu, (e, x, d) => { const n = x ? parseInt(x, 16) : Number(d); return n > 0 && n <= 0x10FFFF ? String.fromCodePoint(n) : e; }).replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&amp;/gu, '&').replace(/\s*\n\s*/gu, ' ');
+/** Sólo lo que Office guarda como texto: medidas, campos y lo borrado con control de cambios quedan afuera. */
+const texto = (xml) => entidades([...xml.matchAll(/<[wam]:t(?: [^>]*)?>([^<]*)<|<w:(?:tab|br|cr)\b[^>]*>|<a:br\b[^>]*>/gu)].map((m) => m[1] ?? ' ').join(''));
+/** Una clave privada pegada ocupa varios párrafos: se tapa antes de separarlos, sin cambiar cuántos son. */
+const taparPem = (t) => t.replace(PEM, (k) => `[clave tapada]${'\n'.repeat(k.split('\n').length - 1)}`);
 
 /** El XML de cada párrafo de Word. Un cuadro de texto trae párrafos adentro de otro, y Fallback lo repite. */
 function parrafos(xml) {
@@ -191,16 +195,18 @@ function parrafos(xml) {
   return todos.map((p) => p.x);
 }
 
-const AVISO_NOTAS = '(tiene notas o comentarios que no se muestran)';
-/** Hay texto en las notas o los comentarios; el número de diapositiva y los separadores no cuentan. */
-const conNotas = (m) => [...m].some(([k, x]) => /^(?:word\/(?:footnotes|endnotes|comments)|ppt\/(?:notesSlides|comments)\/[^/]+)\.xml$/u.test(k) && /<(?:[aw]:t|p:text)(?: [^>]*)?>[^<]*\S/u.test(x.replace(/<a:fld[\s\S]*?<\/a:fld>/gu, '')));
+const AVISO_NOTAS = '(tiene notas, comentarios, SmartArt o gráficos que no se muestran)';
+/** Hay SmartArt, gráficos, o texto en las notas o los comentarios; el número de diapositiva y los separadores no cuentan. */
+const conNotas = (m) => [...m].some(([k, x]) => /^(?:word|ppt)\/(?:charts\/chart|diagrams\/data)[^/]*\.xml$/u.test(k) || (/^(?:word\/(?:footnotes|endnotes|comments)|ppt\/(?:notesSlides|comments)\/[^/]+)\.xml$/u.test(k) && /<(?:[aw]:t|p:text)(?: [^>]*)?>[^<]*\S/u.test(x.replace(/<a:fld[\s\S]*?<\/a:fld>/gu, ''))));
 
 function office(ruta, tipo) {
   let m;
   try { m = new Map(leerZip(readFileSync(ruta)).map((x) => [x.nombre, x.bytes?.toString('utf8') ?? ''])); } catch { throw falla(`${ruta}: no se pudo abrir como ${tipo}`); }
   const aviso = conNotas(m) ? [AVISO_NOTAS] : [];
   if (tipo === 'docx' && m.get('word/document.xml')) {
-    return { unidad: 'párrafo', aviso, partes: parrafos(m.get('word/document.xml')).map((p) => ({ t: texto(p), titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
+    const xmls = parrafos(m.get('word/document.xml'));
+    const textos = taparPem(xmls.map(texto).join('\n')).split('\n');
+    return { unidad: 'párrafo', aviso, partes: xmls.map((p, i) => ({ t: textos[i], titulo: /<w:pStyle w:val="(?:Heading|T[ií]?tulo|Title)/iu.test(p) })) };
   }
   if (tipo === 'pptx') {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
@@ -209,9 +215,9 @@ function office(ruta, tipo) {
     const orden = [...(m.get('ppt/presentation.xml') ?? '').matchAll(/<p:sldId [^>]*r:id="([^"]*)"/gu)].map((x) => destino.get(x[1]));
     // Una lámina borrada puede seguir dentro del archivo: manda la lista, si se entiende entera.
     if (orden.length > 0 && orden.every((n) => laminas.includes(n))) laminas.splice(0, laminas.length, ...orden);
-    if (laminas.length > 0) return { unidad: 'diapositiva', aviso, partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
+    if (laminas.length > 0) return { unidad: 'diapositiva', aviso, partes: laminas.map((n) => ({ t: taparPem((m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join('\n')).split('\n').filter(Boolean).join(' / '), titulo: true })) };
   }
-  if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', aviso, partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };
+  if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', aviso, partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: entidades(x[1]), titulo: true })) };
   throw falla(`${ruta}: no tiene la forma de un ${tipo}`);
 }
 
@@ -246,7 +252,7 @@ function esquema([ruta]) {
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
-    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v)].join('\n') || 'JSON sin claves'; } catch { /* no es JSON válido: se trata como texto */ }
+    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v).map((x) => cortar(tapar(x)))].join('\n') || 'JSON sin claves'; } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';

@@ -10,6 +10,8 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
 1. **Rojo.** Escribí la prueba de un criterio de aceptación, con sus bordes (vacío, repetido, límite, error). Corrala. Tiene que fallar porque
    falta la implementación, no por un error de sintaxis ni de configuración. Mostralo con `verify-red` y, si el hook está puesto,
    registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
+   Si el archivo que vas a crear todavía no existe, importalo dentro del caso y afirmá primero que la función está; un `import` arriba falla al cargar y el gate no lo acepta como rojo. En Node:
+   `const m = await import('./suma.js').catch(() => ({})); assert.equal(typeof m.suma, 'function');` (en pytest, el `import` dentro de la prueba con `try/except ImportError` y `assert`).
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
 3. **Bordes.** Si aparece un caso que faltaba, agregalo. Si falla, es un rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo
    fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): sacá ese caso de la prueba (no el hook), dejándola igual a la del recibo,

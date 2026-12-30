@@ -75,7 +75,7 @@ const ERROR = /^\s*(?:not ok\b|[✖✗×●]\s|E\s{2,}|--- FAIL|FAIL(?:ED)?\b)|n
 // Con mayúsculas exactas, para no confundir `src/error.test.ts` con un error.
 const TIPO = /(?<![\w/\\-])(?:\w*(?:Error|Exception)|[A-Z\d_]+_(?:ERROR|EXCEPTION))\b(?![./\\-]\w)/u;
 const COMPILADOR = /^\S+\.\w+:\d+(?::\d+)?: (?!warning|note|aviso)\S/iu;
-const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ures?)?|errors?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
+const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ing|ures?)?|errors?|errores|fallas?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
 const PASA = /^\s*(?:[✔✓√]\s|ok \d+\b|PASS\b|--- PASS)/u;
 const esError = (l, fallo) => { if (PASA.test(l)) return false; const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
 const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
