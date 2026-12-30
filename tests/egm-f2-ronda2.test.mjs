@@ -115,3 +115,22 @@ test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de
     assert.equal(r.status, 0, r.stdout + r.stderr);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('ronda 18 · el ejemplo de la guía no esconde un archivo nuevo que está roto ni una dependencia que falta', () => {
+  const ejemplo = /todavía no existe.*?`(const m = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))[1];
+  const d = mkdtempSync(join(tmpdir(), 'rojo-roto-'));
+  try {
+    writeFileSync(join(d, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(d, 'a.mjs'), `import assert from 'node:assert/strict';\n${ejemplo}\n`);
+    for (const [codigo, error] of [['export const suma = (;', /SyntaxError/u], ["import './falta.js';\nexport const suma = () => 1;", /falta\.js/u]]) {
+      writeFileSync(join(d, 'suma.js'), codigo);
+      assert.match(spawnSync(process.execPath, ['a.mjs'], { cwd: d, encoding: 'utf8' }).stderr, error);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('ronda 18 · el encargo dice qué estado va con una falla y desde dónde sigue un bloqueado', () => {
+  const t = leer('skills/encargo.md');
+  assert.match(t, /si no llegó a mergearse \(por una falla, o por un `bloqueado` ya resuelto\)/u);
+  assert.match(t, /Si algo falló, `ESTADO: parcial` y el bloque FALLA; `bloqueado` es sólo/u);
+});

@@ -73,7 +73,7 @@ El cupo (`SKILL.md` § Cupo) sólo la pausa: al renovarse, se sigue con la ronda
 
 **Registro:** por ronda, `node scripts/metricas.mjs egm --pieza <nombre> --lectores <n> --ronda <n>
 --altos <n> --medios <n> --bajos <n>`, contando todos los hallazgos salvo los que se comprobó que son falsos.
-Una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace) vuelve a `--ronda 1`. Una línea repetida o mal cargada se corrige en `.ia-stack/metricas.jsonl` (borrá la repetida o poné el dato real, nunca menos hallazgos verdaderos).
+Cada cambio nuevo, y una pieza rehecha (cambió su alcance; aplicar hallazgos no la rehace), empieza en `--ronda 1`. Una línea repetida o mal cargada se corrige en `.ia-stack/metricas.jsonl` (borrá la repetida o poné el dato real, nunca menos hallazgos verdaderos).
 
 **Comprobación:** `node scripts/verify-egm-convergencia.mjs check --pieza <nombre> --tamano
 <chico|medio|grande>` (el del cambio, también en `protocolo`) lee ese registro; no sabe si el

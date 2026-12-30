@@ -282,3 +282,25 @@ test('preview · rondas fuera de orden o salteadas no pasan', () => {
   assert.match(checkConvergencia([L(1, 1), sucia, L(2, 0)], 'preview', 'grande').reason, /rondas no contiguas: se esperaba 2 y vino 3/u);
   assert.match(checkConvergencia([L(1, 1), L(3, 0)], 'preview', 'grande').reason, /no contiguas/u);
 });
+
+test('CLI · sin Feature slug avisa de cuándo es la última ronda; con slug no', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'egm-aviso-'));
+  try {
+    mkdirSync(join(dir, '.ia-stack'));
+    const filas = (extra) => [1, 2, 3, 4, 5].map((n) => JSON.stringify({ ...L(n, 0), pieza: 'protocolo', ...extra })).join('\n');
+    const args = ['check', '--pieza', 'protocolo', '--tamano', 'medio', '--proyecto', dir];
+    writeFileSync(join(dir, '.ia-stack', 'metricas.jsonl'), filas({}));
+    assert.match(run(args).output, /OK: protocolo convergió en 5 rondas\nAVISO: sin Feature slug no se sabe de qué cambio son; la última es del 10-11-2026\. Si el cambio es otro, empezá en --ronda 1\./u);
+    writeFileSync(join(dir, '.ia-stack', 'metricas.jsonl'), filas({ ts: undefined }));
+    assert.match(run(args).output, /la última es de fecha desconocida/u);
+    writeFileSync(join(dir, '.ia-stack', 'ESTADO.md'), '**Feature slug:** login\n');
+    writeFileSync(join(dir, '.ia-stack', 'metricas.jsonl'), filas({ slug: 'login' }));
+    const r = run(args);
+    assert.equal(r.status, 0, r.output);
+    assert.doesNotMatch(r.output, /AVISO/u);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('la guía dice que cada cambio nuevo empieza en la ronda 1', () => {
+  assert.match(readFileSync(join(repoRoot, 'skills', 'brainstorm-egm.md'), 'utf8'), /Cada cambio nuevo, y una pieza rehecha/u);
+});

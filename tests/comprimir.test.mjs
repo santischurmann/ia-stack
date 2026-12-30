@@ -196,3 +196,10 @@ test('una regla hecha sólo de palabras cortas que desaparece se avisa', () => {
     assert.match(r.stdout, /quedó poco:\n- - Usá bun/u);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('el número de un paso no es un dato: unir dos pasos o pasar a viñetas no es una pérdida', () => {
+  const original = '1. Abrí el archivo de configuración.\n2. Cambiá el puerto a 8080.\n3) Guardá el archivo.\n';
+  assert.deepEqual(perdidas(original, '1. Abrí la configuración y poné el puerto 8080.\n2. Guardá.\n'), []);
+  assert.deepEqual(perdidas(original, '- Abrí la configuración.\n- Puerto 8080.\n- Guardá.\n'), []);
+  assert.deepEqual(perdidas(original, '1. Abrí la configuración.\n2. Cambiá el puerto.\n3. Guardá.\n'), ['número: 8080']);
+});

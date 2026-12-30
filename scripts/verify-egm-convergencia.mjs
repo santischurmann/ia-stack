@@ -27,7 +27,7 @@
 // `plan-<id>`, el `publicar` ni el `preview` del nuevo.
 // Dos líneas `**Feature slug:**` o un slug inválido (`Login-Google`, `login_google`): REJECTED, nunca «sin slug».
 // LÍMITE: sin slug cuenta todo, como antes; y dos pedidos con el mismo slug comparten rondas.
-// Sin `ESTADO.md` junto al metricas.jsonl (en `.ia-stack` del `--proyecto`) no hay slug: el filtro por pedido se apaga y cuenta todo.
+// Sin `ESTADO.md` junto al metricas.jsonl (en `.ia-stack` del `--proyecto`) no hay slug: el filtro por pedido se apaga, cuenta todo y el OK avisa de qué fecha es la última ronda.
 //
 // Exit 0 converge, 1 no converge o archivo ilegible, 2 uso incorrecto (incluye un `--tamano` que no
 // es chico, medio ni grande: el CLI lo corta antes; `tamaño inválido` lo devuelve sólo la función).
@@ -164,9 +164,15 @@ function main() {
   }
   if (!v.pieza || !Object.hasOwn(LECTORES_MINIMOS, v.tamano ?? '')) usage();
   let r;
+  let aviso = '';
   try {
     const carpeta = join(v.proyecto ?? process.cwd(), '.ia-stack');
-    r = checkConvergencia(leerMetricas(join(carpeta, 'metricas.jsonl')), v.pieza, v.tamano, undefined, slugDeCarpeta(carpeta));
+    const [lineas, slug] = [leerMetricas(join(carpeta, 'metricas.jsonl')), slugDeCarpeta(carpeta)];
+    r = checkConvergencia(lineas, v.pieza, v.tamano, undefined, slug);
+    if (!slug && r.rondas > 0) {
+      const [, a, m, d] = /^(\d{4})-(\d\d)-(\d\d)/u.exec(lineas.findLast((l) => l?.tipo === 'egm' && l.pieza === v.pieza).ts) ?? [];
+      aviso = `\nAVISO: sin Feature slug no se sabe de qué cambio son; la última es ${a ? `del ${d}-${m}-${a}` : 'de fecha desconocida'}. Si el cambio es otro, empezá en --ronda 1.`;
+    }
   } catch (error) {
     r = { ok: false, reason: error.message };
   }
@@ -174,7 +180,7 @@ function main() {
     console.error(`REJECTED: ${r.reason}`);
     process.exit(1);
   }
-  console.log(r.rondas === 0 ? `OK: ${v.pieza} (${v.tamano}) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas`);
+  console.log(r.rondas === 0 ? `OK: ${v.pieza} (${v.tamano}) no corre EGM` : `OK: ${v.pieza} convergió en ${r.rondas} rondas${aviso}`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('verify-egm-convergencia.mjs')) main();

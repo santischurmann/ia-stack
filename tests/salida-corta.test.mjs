@@ -341,3 +341,9 @@ test('«errores: 0» y parecidos no cuentan como error, y se muestra más cola s
   const lineas = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
   for (const cero of ['errores: 0', 'fallas: 0', 'failing: 0', 'errors = 0']) assert.match(resumir([cero, ...lineas].join('\n'), 4000, true).texto, /paso 35/u, cero);
 });
+
+test('el valor por defecto de una clave se tapa, venga de donde venga', () => {
+  const v = `zz${'99'}clavelarga`;
+  for (const t of [`const apiKey = import.meta.env.VITE_API_KEY || "${v}"`, `const token = config.token ?? '${v}'`, `password = os.getenv("DB_PASSWORD") or "${v}"`, `const s = cfg['client_secret'] || "${v}"`, `const k = settings.apiKey.value ?? "${v}"`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ["const modo = config.modo ?? 'development'", 'const token = config.token ?? null;', "const nombre = user.name || 'anonimo'"]) assert.equal(tapar(t), t);
+});

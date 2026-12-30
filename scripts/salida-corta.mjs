@@ -40,6 +40,8 @@ const CLAVES = [
   [/(\b(?:password|identified\s+by(?:\s+password)?)\s+')(?![[$<])[^'\n]{6,}/giu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
   [/(\b(?:process\.env|environ|getenv)\b[^\n,|?]{0,40}?(?:key|secret|token|pass|pwd)[^\n,|?]{0,20}(?:\|\||\?\?|,)\s*["'])[^"'\n]{6,}/giu, `$1${T}`],
+  // El mismo caso sin variable de entorno: `config.token ?? "…"`, o el `or` de Python.
+  [/((?:key|secret|token|password|pass|pwd)[\w$.]{0,40}["'\])!]{0,4}\s{0,9}(?:\|\||\?\?|\bor\b)\s{0,9}["'])[^"'\n]{6,}/giu, `$1${T}`],
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).

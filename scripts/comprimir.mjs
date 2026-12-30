@@ -26,12 +26,14 @@ const PARTES = [
   ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,2}|[A-Z][a-z]\w+)(?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
 ];
+/** El número de un paso es orden, no dato: unir dos pasos no pierde nada. */
+const PASO = /^[ \t]*\d+[.)](?=[ \t])/gmu;
 const todas = (t, re) => [...t.matchAll(re)].map((m) => m[0]);
 
 /** Lo que tiene que seguir igual, por tipo. Las dos versiones pasan por acá, así se comparan cosas enteras y no pedazos. */
 function extraer(texto) {
   const prosa = texto.replace(CERCA, '');
-  return new Map([['bloque protegido', todas(texto, PROTEGIDO)], ['bloque de código', todas(texto, CERCA)], ...PARTES.map(([que, re]) => [que, todas(prosa, re)])]);
+  return new Map([['bloque protegido', todas(texto, PROTEGIDO)], ['bloque de código', todas(texto, CERCA)], ...PARTES.map(([que, re]) => [que, todas(que === 'número' ? prosa.replace(PASO, '') : prosa, re)])]);
 }
 
 /** Cada cosa del original que falta en el comprimido, en una línea. */
