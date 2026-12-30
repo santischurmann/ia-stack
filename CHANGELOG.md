@@ -1,6 +1,6 @@
 # Cambios
 
-## [3.7.0] - 29-12-2026
+## [3.7.0] - 30-12-2026
 
 Ahorro de tokens, mejor elección de modelo y trabajo en paralelo con topes. Etiquetada como `v3.7.0` en git.
 
@@ -9,6 +9,7 @@ Ahorro de tokens, mejor elección de modelo y trabajo en paralelo con topes. Eti
 - Elección de modelo: `clasificar-tarea.mjs` reconoce mejor qué es sólo leer y qué es construir o diagnosticar, y ante la duda sube al nivel medio.
 - Ultracode (`skills/ultracode.md`): `enjambre.mjs` arma sin IA olas de hasta 4 agentes, más 1 de control al revisar, con cuatro agentes livianos (`agentes.mjs`). Los topes cuentan agentes, no tokens.
 - EGM sin máximo de rondas: se sigue hasta una con 0 hallazgos altos, 0 medios y 0 bajos, también en el preview. Se fueron el tope de 10 y la opción `--decide-persona` de `metricas.mjs`: ya no se puede aceptar una ronda sucia.
+- Revisión: 30 rondas de EGM; la última dio 0 hallazgos altos, 0 medios y 0 bajos.
 - Límites: el ahorro no está medido en proyectos reales. El planificador está probado con repos de prueba, pero una ola real con la herramienta Workflow no.
 
 ## [3.6.1] - 29-12-2026
