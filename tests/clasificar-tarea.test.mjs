@@ -230,3 +230,10 @@ test('«mostrar» es lectura sólo si lo que sigue es algo del repo y nada más'
   for (const t of ['mostrar el estado del envío al cliente', 'mostrar el historial de visitas del cliente', 'mostrar la versión nueva a cada persona', 'mostrar los archivos adjuntos']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
   for (const t of ['mostrar el estado de git', 'mostrá el contenido de src/a.js', 'mostrar el historial del archivo', 'mostrar el historial', 'mostrar `a b.md`', 'muestra los archivos de la carpeta docs/.']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('ronda 24 · «ver cómo hacemos», «en pantalla» y «fecha/hora» no son leer', () => {
+  for (const t of ['leer los datos de la API y mostrarlos en pantalla', 'ver cómo hacemos para que la app cargue rápido', 'ver cómo mejoramos la home', 'buscar cómo acelero el listado',
+    'mostrar fecha/hora', 'mostrar el precio/descuento', 'mostrar el estado de pago/envío']) assert.notEqual(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['ver cómo funciona el menú', 'ver cómo se calcula el total', 'ver cómo está armado el índice', 'leer cómo es el formato', 'mostrar ./docs', 'mostrar docs/', 'mostrar src/lib/total', 'mostrar C:\\datos',
+    'mostrar src/a.js', 'mostrar el contenido de docs/plan.md']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+});

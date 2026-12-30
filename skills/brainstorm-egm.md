@@ -65,7 +65,7 @@ y rol, todos contados en `--lectores`; la ronda es limpia sólo si lo son todos:
 
 | Pieza | Lectores | Rondas | Converge |
 |---|---|---|---|
-| `spec`, `plan-<id>`, `publicar`, `protocolo` | nivel fuerte | mínimo 5 | una ronda limpia: 0 altos, 0 medios y 0 bajos |
+| `spec`, `plan-<id>`, `publicar`, `protocolo`, `pedido-<id>` (otro documento que la persona pide revisar, p. ej. `pedido-readme`) | nivel fuerte | mínimo 5 | una ronda limpia: 0 altos, 0 medios y 0 bajos |
 | piezas simples (`preview`, sólo en grande) | nivel fuerte | 1 o más | igual: una ronda limpia |
 
 Sin máximo: mientras una ronda traiga algún hallazgo verdadero, se resuelve todo y va otra con lectores nuevos. Nadie acepta una ronda sucia.

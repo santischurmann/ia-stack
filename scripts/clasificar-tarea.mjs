@@ -2,7 +2,7 @@
 //
 // POR QUE EXISTE. El contrato dice qué modelo hay en cada nivel, pero cada sesión elegía a ojo en
 // cuál arrancar. Esto clasifica el texto de la tarea en mecánica (barato), patrón conocido (medio)
-// o alto requisito (fuerte), con el piso por riesgo de contracts/model-routing.json. Exporta además
+// o alto requisito (fuerte), con el piso por riesgo (las palabras, de contracts/tamano.json; el nivel, de contracts/model-routing.json). Exporta además
 // tres funciones para otros scripts: a qué nivel subir tras una falla, si un esfuerzo está permitido y si el gasto va al ritmo.
 //
 // LIMITE HONESTO. Son palabras clave, no un modelo: una tarea de riesgo descrita sin ninguna de las
@@ -17,12 +17,12 @@ const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.json'), 'utf8'));
 
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
-// Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas del contrato.
+// Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas de contracts/tamano.json.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
 const ALTO = /adversari|arquitect|dise[nñ](?:ar|a|á|e|emos)(?:me|nos)?(?:l[oae]s?)?(?!\p{L})|dise[nñ]o (?:profundo|t[eé]cnico|del? (?:(?:el|la|los|las) )?(?:sistema|datos|base|api|esquema|modelo|m[oó]dulo))|diagn[oó]stico profundo|(?<!\p{L})specs?(?!\p{L})|plan de (?:implementaci|migraci|trabajo|prueba|acci|despliegue|refactor|fases)|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
 // «Mostrar» sólo vale con algo del repo y nada más: «mostrar el estado del envío» es construir interfaz.
-const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|(?:muestra|mostr(?:ar|á))(?= (?:(?:el|la|los|las|un|una|últim[oa]s?) )*(?:(?:diff|logs?|contenido|archivos?|carpetas?|estado|historial|commits?|ramas?|líneas?|salida|versi[oó]n|readme|changelog|usos?)(?: del? (?:(?:el|la|los|las) )?(?:(?:archivo|carpeta|rama) )?(?:git|repo(?:sitorio)?|archivos?|carpetas?|ramas?|commits?|diff|`[^`]*`|\S*[/\\]\S*|\S+\.\w+))?|`[^`]*`|\S*[/\\]\S*|\S+\.\w+)\s*\.?\s*$)|(?:busc|encontr|list|cont)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
+const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|(?:muestra|mostr(?:ar|á))(?= (?:(?:el|la|los|las|un|una|últim[oa]s?) )*(?:(?:diff|logs?|contenido|archivos?|carpetas?|estado|historial|commits?|ramas?|líneas?|salida|versi[oó]n|readme|changelog|usos?)(?: del? (?:(?:el|la|los|las) )?(?:(?:archivo|carpeta|rama) )?(?:git|repo(?:sitorio)?|archivos?|carpetas?|ramas?|commits?|diff|`[^`]*`|(?:\.{0,2}|~|[a-z]:)[/\\]\S*|\S+[/\\]\S*[/\\]\S*|\S+[/\\]|\S+\.\w+))?|`[^`]*`|(?:\.{0,2}|~|[a-z]:)[/\\]\S*|\S+[/\\]\S*[/\\]\S*|\S+[/\\]|\S+\.\w+)\s*\.?\s*$)|(?:busc|encontr|list|cont)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
 const CONSTRUYE = /(?<!\p{L})(?:implement|agreg|cre[aá]|constru|integr|guard|escrib|(?:correg|corrij|arregl)(?!\p{L}* (?:un |el |los )?typo)|cambi|modific|program|desarroll|refactor|optimiz|conect|borr(?:ar|a|á|al|e)|elimin|quit(?:ar|a|á|al|e)|mov(?:er|é|e|í)|muev|vaci|push|reset|rebase|merge|clean|--force|--hard|--amend|checkout|restore|stash|sub(?:ir|í)|añad|ajust|aplic|gener|hac(?:er|é)|hag|arm(?:ar|á)|sum(?:ar|á)|actualiz(?!\p{L}* (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs))|reemplaz|reescrib|soluci[oó]n|resolv|despleg|deploy|public(?:ar|á|al)|instal)/iu;
 // Lista cerrada: después de un enlace (y, una coma, `&&`…) sólo puede venir otra lectura o algo que se lee. Lo que no se reconoce no es mecánica.
 const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|para)\s+|[,.:]\s+)(?!`
@@ -39,9 +39,11 @@ const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|u
 const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
 const DIAGNOSTICO = /por qu[eé]|causa|(?<!\p{L})(?:mejor(?:es)?|conviene|estrategias?|opci[oó]n(?:es)?|motivos?|raz[oó]n(?:es)?|origen|demoras?|problemas?|alternativas?|mejoras?|fugas? de|memory leaks?|cuellos? de botella|condici[oó]n(?:es)? de carrera|rendimiento|regresi[oó]n(?:es)?|vulnerabilidad(?:es)?)(?!\p{L})|(?<!\p{L})(?:bugs?|error(?:es)?|fall[ao]s?|rot[oa]s?|lent[oa]s?)(?!\p{L})|qué (?:le )?pasa|no (?:funciona|anda|carga|abre|responde)|se (?:rompe|cuelga|traba)/iu;
 // «Mostrar X en la tarjeta» es construir interfaz, no leer.
-const EN_PANTALLA = /(?<!\p{L})en (?:el|la|los|las|un|una) (?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz|perfil|cuenta|secci[oó]n|lista|tabla|ventana|vista)s?(?!\p{L})/iu;
+const EN_PANTALLA = /(?<!\p{L})en (?:(?:el|la|los|las|un|una) )?(?:pantalla|p[aá]gina|tarjeta|men[uú]|modal|bot[oó]n|formulario|panel|tablero|dashboard|inicio|home|portada|carrito|barra|encabezado|header|footer|pie|widget|popup|landing|app|web|sitio|interfaz|perfil|cuenta|secci[oó]n|lista|tabla|ventana|vista)s?(?!\p{L})/iu;
+// Después de «cómo», leer es sólo una descripción («cómo funciona», «cómo se calcula»); «cómo hacemos» o «cómo mejoro» es lograrlo.
+// Una barra sola («fecha/hora») no es una ruta: en «mostrar», la ruta empieza con ./ o /, termina en /, tiene dos barras o extensión.
 // «Ver que mande el mail» o «buscar una forma de que cargue rápido» es lograrlo; «ver qué manda», leer.
-const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})|(?<!\p{L})(?:formas?|maneras?|modos?) de(?!\p{L})/iu;
+const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})|(?<!\p{L})(?:(?:formas?|maneras?|modos?) de(?!\p{L})|c[oó]mo (?!(?:se |le |lo |la )?(?:es|son|\p{L}*[aeáé]n?)(?!\p{L})))/iu;
 const PLAN_O_SPEC = /(?<!\p{L})specs?(?!\p{L})|plan de|arquitect\p{L}*|dise[nñ]o/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [

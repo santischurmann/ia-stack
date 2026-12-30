@@ -106,24 +106,28 @@ async function sesion(dir, id) {
   return { ...principal, agentes, raros, por: sumar([principal, ...agentes].flatMap((x) => x.respuestas)) };
 }
 
+/** Una sola clave por archivo: Windows no distingue mayúsculas en las rutas. */
+export const claveDe = (ruta, plataforma = process.platform) => (plataforma === 'win32' ? ruta.toLowerCase() : ruta);
+
 /** `contextos`: las llamadas de la sesión y de cada subagente por separado; releer sólo cuenta dentro del mismo contexto. */
 function fugas(contextos, proyecto) {
   const donde = (ruta) => { const r = relative(proyecto, resolve(proyecto, ruta)); return r.startsWith('..') || isAbsolute(r) ? '(fuera del proyecto)' : r.replaceAll('\\', '/'); };
-  const [leidos, ediciones, comandos, s] = [new Map(), new Map(), new Map(), []];
+  const [leidos, ediciones, comandos, nombres, s] = [new Map(), new Map(), new Map(), new Map(), []];
   const sumarA = (m, c, largo) => { const t = m.get(c) ?? { n: 0, largo: 0 }; m.set(c, { n: t.n + 1, largo: t.largo + largo }); };
   for (const [k, usos] of contextos.entries()) for (const u of usos) {
     const ruta = u.input?.file_path ?? u.input?.notebook_path;
-    const real = ruta ? `${k} ${resolve(proyecto, ruta)}` : null;
+    const real = ruta ? `${k} ${claveDe(resolve(proyecto, ruta))}` : null;
     if (real && /^(?:Edit|Write|NotebookEdit)$/u.test(u.name)) ediciones.set(real, (ediciones.get(real) ?? 0) + 1);
     else if (u.name === 'Read' && real) {
       const r = donde(u.input.file_path);
-      sumarA(leidos, JSON.stringify([r, real, ediciones.get(real), u.input.offset, u.input.limit, u.input.pages]), u.largo);
+      if (!nombres.has(real)) nombres.set(real, r);
+      sumarA(leidos, JSON.stringify([real, ediciones.get(real), u.input.offset, u.input.limit, u.input.pages]), u.largo);
       if (u.largo > PESADA) s.push([u.largo, `lectura de ${num(u.largo)} caracteres: ${r} → pedila por rango o usá mapa.mjs esquema`]);
     } else if (/^(?:Bash|PowerShell)$/u.test(u.name)) {
       if (u.largo > RUIDO) sumarA(comandos, comando(u.input?.command ?? ''), u.largo);
     } else if (u.largo > PESADA) s.push([u.largo, `ruidoso (${num(u.largo)} caracteres): ${/^[A-Z][A-Za-z]+$/u.test(u.name) ? u.name : '(herramienta externa)'} → pedí menos por vez`]);
   }
-  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${JSON.parse(clave)[0]} → puede que ya estuviera en el contexto (salvo que lo haya cambiado un subagente o un comando, o que la conversación se haya compactado)`]);
+  for (const [clave, { n, largo }] of leidos) if (n >= RELECTURAS) s.push([largo, `releído ×${n}: ${nombres.get(JSON.parse(clave)[0])} → puede que ya estuviera en el contexto (salvo que lo haya cambiado un subagente o un comando, o que la conversación se haya compactado)`]);
   for (const [c, t] of comandos) if (t.n >= 2 || t.largo > PESADA) s.push([t.largo, `ruidoso ×${t.n} (${num(t.largo)} caracteres): ${c === '(comando)' ? '(varios no reconocidos)' : c} → ${c === '(comando)' ? 'mirá cuáles fueron' : LECTURA.test(c) ? 'buscá con mapa.mjs y leé por rango' : 'corrélo con salida-corta.mjs'}`]);
   return [...s.sort((a, b) => b[0] - a[0]).slice(0, AVISOS).map((x) => `  ${x[1]}`), ...(s.length > AVISOS ? [`  … ${s.length - AVISOS} más`] : [])];
 }

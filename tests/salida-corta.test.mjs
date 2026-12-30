@@ -365,3 +365,24 @@ test('una clave pegada a un salto de línea escapado (registro JSON) también se
     for (const t of [`ghp${'_'}${v}`, `eyJ${v}.${v}.${v}`, `Bearer ${v}`, `Authorization: Basic ${v}`, `pwd='${v}'`, `pass: "${v}"`, `IDENTIFIED BY '${v}'`]) assert.ok(!tapar(`{"stdout":"listo${salto}${t}"}`).includes(v), salto + t);
   }
 });
+
+test('ronda 24 · `pass` a secas con un valor suelto se tapa; un conteo o un tiempo, no', () => {
+  const v = ['Muestra', '4821'].join('');
+  for (const t of [`PASS=${v}`, `  pass: ${v}`, `{"stdout":"listo\\nPASS=${v}"}`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['pass: 120000 fail: 0', 'pass: 120000ms', 'pass: 1234.56ms', 'pass: correcto', 'bypass=opcion12']) assert.equal(tapar(t), t);
+});
+
+test('ronda 24 · un traceback de Python muestra su causa aunque la excepción no termine en Error', () => {
+  const traza = (n, causa) => ['Traceback (most recent call last):', ...Array.from({ length: n }, (_, k) => `  File "prueba.py", line ${k}, in f`), causa];
+  const relleno = Array.from({ length: 60 }, (_, k) => `línea ${k}`);
+  const a = "subprocess.TimeoutExpired: Command 'x' timed out after 5 seconds";
+  const b = 'requests.exceptions.ReadTimeout: Read timed out.';
+  const r = resumir([...traza(2, a), ...relleno, ...traza(2, b), ...relleno].join('\n'), 2000, true);
+  assert.ok(r.texto.includes(a) && r.texto.includes(b), r.texto);
+  assert.doesNotMatch(r.texto, /×2/u);
+  const larga = resumir([...traza(80, a), ...relleno].join('\n'), 2000, true);
+  assert.ok(larga.texto.includes(a), larga.texto);
+  assert.equal(larga.recortado, true);
+  const cortada = resumir([...traza(2, ''), ...relleno].join('\n'), 2000, true);
+  assert.doesNotMatch(cortada.texto, /línea 0$/mu);
+});

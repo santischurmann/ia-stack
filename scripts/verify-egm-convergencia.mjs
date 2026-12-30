@@ -8,7 +8,7 @@
 // La pieza decide el régimen; las listas viven en `contracts/model-routing.json`, `rondas.egm`.
 // Una pieza fuera de las dos listas falla: un nombre mal escrito nunca cae en el régimen simple.
 //
-// RÉGIMEN RONDA (`piezas`: spec, plan-<id>, publicar, protocolo).
+// RÉGIMEN RONDA (`piezas`: spec, plan-<id>, publicar, protocolo, pedido-<id>).
 // - `spec` en chico, sin registro, pasa (en chico no hay spec); con registro se comprueba como las demás.
 // - Rondas 1, 2, …, n contiguas; cada una con el mínimo de lectores (chico 2, medio 2, grande 4)
 //   y con `lectores`, `altos`, `medios` y `bajos` enteros no negativos (si no, `registro inválido`).
@@ -69,7 +69,7 @@ export function slugDeCarpeta(carpeta) {
 const coincide = (patron, pieza) => (patron.endsWith('-*') ? pieza.startsWith(patron.slice(0, -1)) && pieza.length > patron.length - 1 : patron === pieza);
 
 /**
- * `'ronda'`, `'simple'` o `null` (pieza desconocida). Comparación exacta; `plan-*` exige un id.
+ * `'ronda'`, `'simple'` o `null` (pieza desconocida). Comparación exacta; `plan-*` y `pedido-*` exigen un id.
  * Una pieza que trae `*` es siempre desconocida: el comodín es del contrato, no un nombre de pieza.
  */
 export function regimenDe(pieza, egm) {

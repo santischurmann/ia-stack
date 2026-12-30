@@ -48,7 +48,7 @@ const CLAVES = [
   [/((?:\b|(?<=\\[nrt]))Authorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*(?:\\?["']|(?!\d[\d.,]*[a-z]{0,3}(?![^\s,;]))(?=[^\s"'\\]{0,80}[a-z])(?=[^\s"'\\]{0,80}\d)[^\s"'\\]{6}))|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
@@ -120,6 +120,13 @@ export function resumir(texto, tope = 2000, fallo = false) {
     const mensaje = i;
     const bloque = [i];
     for (let j = sigue(i); j > 0 && bloque.length < TRAZA; j = sigue(i)) { while (i < j) bloque.push(++i); }
+    // Python cierra la traza con la causa, sin sangría («subprocess.TimeoutExpired: …»): va segunda, para que entre aunque la traza no.
+    if (lineas[mensaje].startsWith('Traceback (most recent call last)')) {
+      let fin = i;
+      for (let j = sigue(fin); j > 0; j = sigue(fin)) fin = j;
+      if (fin > i) recortado = true;
+      if (fin + 1 < inicioFinal && lineas[fin + 1].trim() !== '') { bloque.splice(1, 0, fin + 1); i = fin + 1; }
+    }
     // Repetido es el mismo error con la misma traza: dos `Traceback` empiezan igual y son fallas distintas.
     const clave = [lineas[archivo], ...bloque.map((j) => lineas[j].trim())].join('\n');
     if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }

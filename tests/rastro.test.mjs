@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test, { after, before } from 'node:test';
 import { slug } from '../scripts/medir-contexto.mjs';
-import { comando, comparar, mediana, peso } from '../scripts/rastro.mjs';
+import { claveDe, comando, comparar, mediana, peso } from '../scripts/rastro.mjs';
 
 const script = fileURLToPath(new URL('../scripts/rastro.mjs', import.meta.url));
 let home; let proyecto; let dir;
@@ -199,4 +199,13 @@ test('dice qué es lo que quedó sin medir', () => {
   mkdirSync(join(dir, 'zz-raro', 'subagents'), { recursive: true });
   writeFileSync(join(dir, 'zz-raro', 'subagents', 'agent-1.jsonl'), JSON.stringify({ type: 'assistant', message: { id: 'q', model: 'm' } }));
   assert.match(correr('sesiones', '--ultimas', '99').stdout, /1 subagente\(s\) sin medir: formato no reconocido/u);
+});
+
+test('en Windows, la misma ruta escrita con otras mayúsculas es el mismo archivo; en Linux no', () => {
+  assert.equal(claveDe('C:\\Repo\\A.ts', 'win32'), claveDe('c:\\repo\\a.ts', 'win32'));
+  assert.notEqual(claveDe('/repo/A.ts', 'linux'), claveDe('/repo/a.ts', 'linux'));
+  const usar = (id, name, file_path) => [llamada(id, name, { file_path }), resultado(id, 'x')];
+  const ruta = join(proyecto, 'src', 'Mezcla.js');
+  guardar('mezcla', [usar('z1', 'Read', ruta), usar('z2', 'Read', ruta), usar('z3', 'Read', claveDe(ruta))].flat());
+  assert.match(correr('--ultimas', '99').stdout, /releído ×3: src\/Mezcla\.js/u);
 });

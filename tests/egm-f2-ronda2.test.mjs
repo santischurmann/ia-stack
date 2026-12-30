@@ -184,3 +184,20 @@ test('ronda 23 · la receta no usa new URL con import.meta.url: en Vitest con js
   assert.match(t, /const ruta = resolve\('suma\.js'\);/u);
   assert.match(t, /con la ruta desde la carpeta donde corre la suite/u);
 });
+
+test('ronda 24 · un documento que la persona pide revisar tiene su nombre de pieza, con las reglas de la spec', () => {
+  const egm = JSON.parse(leer('contracts/model-routing.json')).rondas.egm;
+  assert.ok(egm.piezas.includes('pedido-*'));
+  const t = leer('skills/brainstorm-egm.md');
+  assert.match(t, /\| `spec`, `plan-<id>`, `publicar`, `protocolo`, `pedido-<id>` \(otro documento que la persona pide revisar, p\. ej\. `pedido-readme`\) \|/u);
+  const d = mkdtempSync(join(tmpdir(), 'egm-pedido-'));
+  const guion = (nombre, ...a) => spawnSync(process.execPath, [fileURLToPath(new URL(`../scripts/${nombre}`, import.meta.url)), ...a, '--proyecto', d], { cwd: d, encoding: 'utf8' });
+  try {
+    const comprobar = () => guion('verify-egm-convergencia.mjs', 'check', '--pieza', 'pedido-readme', '--tamano', 'medio').status;
+    for (let n = 1; n <= 5; n++) {
+      assert.equal(comprobar(), 1, `con ${n - 1} rondas todavía no`);
+      assert.equal(guion('metricas.mjs', 'egm', '--pieza', 'pedido-readme', '--lectores', '2', '--ronda', String(n), '--altos', '0', '--medios', '0', '--bajos', '0').status, 0);
+    }
+    assert.equal(comprobar(), 0);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

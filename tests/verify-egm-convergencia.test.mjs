@@ -207,7 +207,7 @@ test('ronda · spec en chico pasa sólo sin registros; con registro se comprueba
 
 test('el contrato real trae las dos listas y el gate 3 sigue protegido', () => {
   const egm = JSON.parse(readFileSync(join(repoRoot, 'contracts', 'model-routing.json'), 'utf8')).rondas.egm;
-  assert.deepEqual(egm.piezas, ['spec', 'plan-*', 'publicar', 'protocolo']);
+  assert.deepEqual(egm.piezas, ['spec', 'plan-*', 'publicar', 'protocolo', 'pedido-*']);
   assert.deepEqual(egm.piezas_simples, ['preview']);
   const g3 = JSON.parse(readFileSync(join(repoRoot, 'contracts', 'gates.json'), 'utf8')).gates.find((g) => g.n === 3);
   assert.equal(g3.protegido, true);
