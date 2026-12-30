@@ -492,3 +492,12 @@ test('SmartArt y gráficos se avisan; los nombres de un JSON también se tapan',
   poner('claves.json', JSON.stringify({ [nombre]: { cliente: 'x' } }));
   assert.doesNotMatch(correr('esquema', 'claves.json').stdout, /abcdefgh/u);
 });
+
+test('el esquema de un JSON dice el tipo aunque el nombre parezca de clave, y tapa una clave usada como nombre', () => {
+  const v = 'aB3d'.repeat(9);
+  poner('conf.json', JSON.stringify({ secrets: { a: 1, b: 2 }, apiKey: { x: 1 }, [`ghp${'_'}${v}`]: { y: 1 } }));
+  const s = correr('esquema', 'conf.json').stdout;
+  assert.match(s, /^secrets: objeto \(2\)$/mu);
+  assert.match(s, /^apiKey: objeto \(1\)$/mu);
+  assert.ok(!s.includes(v));
+});

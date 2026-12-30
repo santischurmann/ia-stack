@@ -239,7 +239,7 @@ function claves(v, ruta = '', nivel = 0) {
   const que = (x) => (x === null ? 'null' : Array.isArray(x) ? `lista (${x.length})` : typeof x === 'object' ? `objeto (${Object.keys(x).length})` : typeof x);
   if (v === null || typeof v !== 'object' || nivel === 2) return [];
   const todas = Object.entries(v);
-  const s = todas.slice(0, Array.isArray(v) ? 1 : CLAVES_JSON).flatMap(([k, x]) => [`${ruta}${k}: ${que(x)}`, ...(Array.isArray(x) ? [] : claves(x, `${ruta}${k}.`, nivel + 1))]);
+  const s = todas.slice(0, Array.isArray(v) ? 1 : CLAVES_JSON).flatMap(([k, x]) => [`${tapar(ruta + k)}: ${que(x)}`, ...(Array.isArray(x) ? [] : claves(x, `${ruta}${k}.`, nivel + 1))]);
   return Array.isArray(v) || todas.length <= CLAVES_JSON ? s : [...s, `${ruta}… ${todas.length - CLAVES_JSON} claves más`];
 }
 
@@ -252,7 +252,7 @@ function esquema([ruta]) {
   }
   const t = leerTexto(ruta);
   if (tipo === 'json') {
-    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v).map((x) => cortar(tapar(x)))].join('\n') || 'JSON sin claves'; } catch { /* no es JSON válido: se trata como texto */ }
+    try { const v = JSON.parse(t); return [...(Array.isArray(v) ? [`lista (${v.length})`] : []), ...claves(v).map((x) => cortar(x))].join('\n') || 'JSON sin claves'; } catch { /* no es JSON válido: se trata como texto */ }
   }
   const l = t.trimEnd().split(/\r?\n/u);
   const nada = tipo === 'json' ? 'no es JSON válido' : 'no reconocí definiciones en este tipo de archivo';
