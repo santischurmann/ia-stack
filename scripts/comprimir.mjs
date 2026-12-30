@@ -14,15 +14,15 @@ import { basename, join } from 'node:path';
 import { PRIVADO, leerTexto } from './mapa.mjs';
 import { tapar } from './salida-corta.mjs';
 
-const NEGACION = /(?<![\p{L}\p{N}])(?:no|nunca|jamás|ni|sin|ning[uú]n[ao]?s?|nadie|nada|tampoco|evit(?:ar|as|ás|a|á|es|en|e|ando)|salvo|excepto|sólo|solo|prohibido|not|never|only|except|without|avoid|cannot|\w+n['’]t)(?![\p{L}\p{N}])/giu;
+const NEGACION = /(?<![\p{L}\p{N}])(?:no|nunca|jamás|ni|sin|ning[uú]n[ao]?s?|nadie|nada|tampoco|evit(?:ar|as|ás|a|á|es|en|e|ando)|salvo|excepto|sólo|solo|proh[ií]b\p{L}*|not|never|only|except|without|avoid|cannot|\w+n['’]t)(?![\p{L}\p{N}])/giu;
 const CERCA = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gmu;
 const PROTEGIDO = /^.*simplify-ignore-start[\s\S]*?simplify-ignore-end.*$/gmu;
 const PARTES = [
   ['título', /^#{1,6} .+?(?=[ \t]*$)/gmu],
   ['código', /`[^`\n]+`/gu],
   ['enlace', /https?:\/\/[^\s)>\]]*[^\s)>\].,;:*"'`]/gu],
-  ['ruta', /(?<![\w/:.\\])(?!(?:y\/o|and\/or)(?![\w/]))(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\w.@~-]+[\\/])+(?:[\w.-]*\w)?/gu],
-  ['archivo', /(?<![\w./\\-]|\w@)@?[\w-]+(?:\.[\w-]+)*\.(?:mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
+  ['ruta', /(?<![\p{L}\p{N}_/:.\\])(?!(?:y\/o|and\/or)(?![\p{L}\p{N}_/]))(?:[A-Za-z]:[\\/](?![\\/])|~?\/)?(?:[\p{L}\p{N}_.@~-]+[\\/])+(?:[\p{L}\p{N}_.-]*[\p{L}\p{N}_])?/gu],
+  ['archivo', /(?<![\p{L}\p{N}_./\\-]|[\p{L}\p{N}_]@)@?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.(?:docx?|pptx?|xlsx?|pdf|xml|ini|conf|cs|cpp|hpp|kts?|swift|vue|svelte|scss|svg|png|jpe?g|webp|zip|bat|mdx?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|ps1|sql|html|css|txt|csv|env|lock|go|rs|java|rb|php)(?![\w/])|(?<![\w./\\])\.(?:env|[a-z]+(?:rc|ignore))(?:\.\w+)*(?![\w/])/gu],
   ['opción', /(?<![\w-])(?:--[a-z][\w-]*|-(?:[a-zA-Z]{1,2}|[A-Z][a-z]\w+)(?![\w-]))/gu],
   ['número', /\d+(?:[.,]\d+)*/gu],
 ];

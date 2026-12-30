@@ -10,8 +10,9 @@ Rutas: en un proyecto instalado, `scripts/...` es `.ia-stack/runtime/scripts/...
 1. **Rojo.** Escribí la prueba de un criterio de aceptación, con sus bordes (vacío, repetido, límite, error). Corrala. Tiene que fallar porque
    falta la implementación, no por un error de sintaxis ni de configuración. Mostralo con `verify-red` y, si el hook está puesto,
    registralo con `emit` (los dos, abajo): sin ese registro el hook no deja escribir código.
-   Si el archivo que vas a crear todavía no existe, importalo dentro del caso y afirmá primero que la función está; un `import` arriba falla al cargar y el gate no lo acepta como rojo. En Node:
-   `const m = await import('./suma.js').catch((e) => { if (!e.url?.endsWith('/suma.js')) throw e; return {}; }); assert.equal(typeof m.suma, 'function');` (sólo perdona que falte ese archivo: si está roto, muestra el error real. En pytest, el `import` dentro de la prueba con `try/except ModuleNotFoundError` y `assert`).
+   Si el archivo que vas a crear todavía no existe, un `import` arriba falla al cargar y el gate no lo acepta como rojo: afirmá primero, dentro del caso, que la función está. En Node y Vitest (con `import { existsSync } from 'node:fs'`):
+   `const ruta = new URL('./suma.js', import.meta.url); const m = existsSync(ruta) ? await import(ruta.href) : {}; assert.equal(typeof m.suma, 'function');`
+   En pytest (con `from importlib.util import find_spec`): `assert find_spec('suma')` y, en la línea siguiente, `from suma import suma`.
 2. **Verde.** Escribí el código mínimo que la pasa. Nada de más.
 3. **Bordes.** Si aparece un caso que faltaba, agregalo. Si falla, es un rojo nuevo. Si nace verde, rompé a propósito esa conducta, miralo
    fallar y restaurá; con el hook puesto no vas a poder (la prueba cambió y no hay rojo que registrar): sacá ese caso de la prueba (no el hook), dejándola igual a la del recibo,

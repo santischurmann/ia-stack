@@ -203,3 +203,11 @@ test('el número de un paso no es un dato: unir dos pasos o pasar a viñetas no 
   assert.deepEqual(perdidas(original, '- Abrí la configuración.\n- Puerto 8080.\n- Guardá.\n'), []);
   assert.deepEqual(perdidas(original, '1. Abrí la configuración.\n2. Cambiá el puerto.\n3. Guardá.\n'), ['número: 8080']);
 });
+
+test('se notan los archivos de Office y otros, los nombres con tilde y toda forma de prohibir', () => {
+  assert.deepEqual(perdidas('Usá siempre plantilla.docx y precios.xlsx para armar cada presupuesto.', 'Usá siempre plantilla.docx para cada presupuesto.'), ['archivo: precios.xlsx']);
+  for (const f of ['a.pdf', 'a.pptx', 'a.cs', 'a.kt', 'a.vue', 'a.svelte', 'a.xml', 'a.ini']) assert.deepEqual(perdidas(`Mirá ${f} antes de empezar.`, 'Mirá antes.'), [`archivo: ${f}`]);
+  assert.deepEqual(perdidas('Leé docs/guía-nueva y docs/guía-vieja antes de empezar.', 'Leé docs/guía-nueva antes.'), ['ruta: docs/guía-vieja']);
+  assert.deepEqual(perdidas('Leé guía-año.md antes de empezar.', 'Leé antes.'), ['archivo: guía-año.md']);
+  for (const f of ['Queda prohibida la escritura en producción.', 'Están prohibidos los cambios en producción.', 'Se prohíbe escribir en producción.']) assert.deepEqual(perdidas(f, 'Escribir en producción.'), ['negaciones: 1 → 0'], f);
+});

@@ -104,12 +104,12 @@ test('ronda 16 · una sola regla de reintento, bloqueado no es falla, rutas entr
 });
 
 test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de la guía da un rojo que el control acepta', () => {
-  const ejemplo = /Si el archivo que vas a crear todavía no existe.*?`(const m = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))?.[1];
+  const ejemplo = /Si el archivo que vas a crear todavía no existe.*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))?.[1];
   assert.ok(ejemplo, 'la guía trae el ejemplo');
   const d = mkdtempSync(join(tmpdir(), 'rojo-nuevo-'));
   try {
     writeFileSync(join(d, 'package.json'), '{"type":"module"}');
-    writeFileSync(join(d, 'a.test.js'), `import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
+    writeFileSync(join(d, 'a.test.js'), `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
     const gate = fileURLToPath(new URL('../scripts/verify-red.mjs', import.meta.url));
     const r = spawnSync(process.execPath, [gate, 'check', '--test', 'a.test.js', '--command', 'node --test'], { cwd: d, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -117,11 +117,11 @@ test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de
 });
 
 test('ronda 18 · el ejemplo de la guía no esconde un archivo nuevo que está roto ni una dependencia que falta', () => {
-  const ejemplo = /todavía no existe.*?`(const m = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))[1];
+  const ejemplo = /todavía no existe.*?`(const ruta = [^`]*)`/u.exec(leer('skills/tdd.md').replace(/\n\s*/gu, ' '))[1];
   const d = mkdtempSync(join(tmpdir(), 'rojo-roto-'));
   try {
     writeFileSync(join(d, 'package.json'), '{"type":"module"}');
-    writeFileSync(join(d, 'a.mjs'), `import assert from 'node:assert/strict';\n${ejemplo}\n`);
+    writeFileSync(join(d, 'a.mjs'), `import assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\n${ejemplo}\n`);
     for (const [codigo, error] of [['export const suma = (;', /SyntaxError/u], ["import './falta.js';\nexport const suma = () => 1;", /falta\.js/u]]) {
       writeFileSync(join(d, 'suma.js'), codigo);
       assert.match(spawnSync(process.execPath, ['a.mjs'], { cwd: d, encoding: 'utf8' }).stderr, error);
@@ -132,5 +132,15 @@ test('ronda 18 · el ejemplo de la guía no esconde un archivo nuevo que está r
 test('ronda 18 · el encargo dice qué estado va con una falla y desde dónde sigue un bloqueado', () => {
   const t = leer('skills/encargo.md');
   assert.match(t, /si no llegó a mergearse \(por una falla, o por un `bloqueado` ya resuelto\)/u);
-  assert.match(t, /Si algo falló, `ESTADO: parcial` y el bloque FALLA; `bloqueado` es sólo/u);
+  // Va dentro del bloque que se pega en el encargo: el subagente no ve el resto de la guía.
+  const bloque = /## Formato del reporte\n```\n([\s\S]*?)```/u.exec(t)[1];
+  assert.match(bloque, /^ESTADO: hecho \| parcial \| bloqueado <hecho: sólo con evidencia; parcial: algo falló, y va FALLA; bloqueado: sólo falta un dato, un permiso o una decisión, sin FALLA>$/mu);
+  assert.match(t, /si ya está integrada y la rechaza el revisor, también desde la de trabajo/u);
+});
+
+test('ronda 19 · la receta no importa lo que no existe (en Vitest el import literal corta antes de la aserción) y cubre pytest', () => {
+  const t = leer('skills/tdd.md').replace(/\n\s*/gu, ' ');
+  assert.match(t, /En Node y Vitest \(con `import \{ existsSync \} from 'node:fs'`\)/u);
+  assert.match(t, /existsSync\(ruta\) \? await import\(ruta\.href\) : \{\}/u);
+  assert.match(t, /assert find_spec\('suma'\)/u);
 });

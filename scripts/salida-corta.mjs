@@ -33,6 +33,8 @@ const CLAVES = [
   // XML: <password>…</password> y <add key="ApiKey" value="…"/>.
   [/(<[\w.-]{0,40}(?:password|passphrase|secret|token|api-?key)>)(?![<[$])[^<\n]{6,}(?=<\/)/giu, `$1${T}`],
   [/(\bkey="[^"\n]{0,60}(?:password|secret|token|api-?key)[^"\n]{0,60}"\s+value=")(?![[$])[^"\n]{6,}/giu, `$1${T}`],
+  // Azure: la firma de un enlace compartido.
+  [/([?&]sig=)[\w%+/=-]{16,}/gu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
@@ -45,7 +47,7 @@ const CLAVES = [
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|\bpass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_)pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|\bpass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_)pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
@@ -80,7 +82,7 @@ const COMPILADOR = /^\S+\.\w+:\d+(?::\d+)?: (?!warning|note|aviso)\S/iu;
 const EN_CERO = /\b(?:0|no|sin) (?:errors?|errores|failed|failing|failures?|fallas)\b|\b(?:fail(?:ed|ing|ures?)?|errors?|errores|fallas?)[ :=]+0(?=\s*(?:$|[,;|)·]))/giu;
 const PASA = /^\s*(?:[✔✓√]\s|ok \d+\b|PASS\b|--- PASS)/u;
 const esError = (l, fallo) => { if (PASA.test(l)) return false; const t = l.replace(EN_CERO, ''); return ERROR.test(t) || TIPO.test(t) || (fallo && COMPILADOR.test(t)); };
-const SIGUE = /^(?:\s+\S|goroutine \d|Caused by|\^)/u;
+const SIGUE = /^(?:\s+\S|\d+\s+\||goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
 export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, '')));

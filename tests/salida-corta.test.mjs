@@ -347,3 +347,14 @@ test('el valor por defecto de una clave se tapa, venga de donde venga', () => {
   for (const t of [`const apiKey = import.meta.env.VITE_API_KEY || "${v}"`, `const token = config.token ?? '${v}'`, `password = os.getenv("DB_PASSWORD") or "${v}"`, `const s = cfg['client_secret'] || "${v}"`, `const k = settings.apiKey.value ?? "${v}"`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ["const modo = config.modo ?? 'development'", 'const token = config.token ?? null;', "const nombre = user.name || 'anonimo'"]) assert.equal(tapar(t), t);
 });
+
+test('las claves de una conexión de Azure se tapan', () => {
+  const v = `Zz${'99'}clavelarga+/abc`;
+  for (const t of [`DefaultEndpointsProtocol=https;AccountName=x;AccountKey=${v}==;EndpointSuffix=core.windows.net`, `Endpoint=sb://x/;SharedAccessKeyName=raiz;SharedAccessKey=${v}=`, `https://x.blob.core.windows.net/a?sv=2024&sig=${v}`]) assert.ok(!tapar(t).includes(v), t);
+});
+
+test('la traza de rustc entra entera, con la línea de código que empieza con su número', () => {
+  const error = ['error[E0308]: mismatched types', '  --> src/main.rs:4:18', '   |', '4  |     let x: i32 = "a";', '   |   ^^^ expected `i32`, found `&str`'];
+  const cola = Array.from({ length: 60 }, (_, i) => `paso ${i}`);
+  assert.match(resumir([...error, '', ...cola].join('\n'), 4000, true).texto, /expected `i32`, found/u);
+});

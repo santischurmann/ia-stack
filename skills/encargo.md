@@ -56,7 +56,7 @@ ya probado: <qué se intentó y por qué no alcanzó>
   `emit` corre con el worktree como carpeta actual: `node "<raíz>/.ia-stack/runtime/scripts/pretooluse-red.mjs" emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"` en un proyecto instalado (en el repo de IA Stack, `<raíz>/scripts/...`); si el host lo corre en el checkout principal, el recibo queda ahí: no se commitea en la rama y entra en el `git add` de la fase 8 paso 5 (`phases/08-publicar.md`). Si quedó en el worktree, sin commitear `git merge` no lo lleva y `git worktree remove` rechaza el worktree: el subagente hace `git add -- .ia-stack/red-receipts/<feature>/<id>.json` y lo commitea en la rama de su tarea (`--ignore` lo saca igual, versionado o no).
   `<raíz>` = la carpeta del checkout principal (en un proyecto instalado, `<raíz>/.ia-stack/runtime/scripts/verify-scope-diff.mjs`: `.ia-stack/runtime/` está en `.gitignore` y no llega al worktree, y el plan puede no estar versionado).
   rama de trabajo = la rama donde se integran las tareas, la del checkout principal; el merge-base evita contar lo que otra tarea ya mergeó.
-  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo con `git merge --no-ff --no-edit <rama>`, se repite la suite y se quita el worktree; la revisión independiente mira el conjunto antes de publicar. Si algo no pasa, el merge choca (`git merge --abort`) o la suite falla ya mergeada (`git revert -m 1 --no-edit HEAD`), la tarea se relanza en un worktree nuevo, siempre con `isolation: worktree`, después de commitear en su rama lo suelto del viejo. Primer paso: si no llegó a mergearse (por una falla, o por un `bloqueado` ya resuelto), `git switch -c <rama nueva> <rama anterior>`, y sigue desde ahí; si chocó o se revirtió, `git switch -c <rama nueva> <rama de trabajo>`, y se rehace mirando lo hecho con `git show <rama anterior>:<archivo>` (git da por integrados los commits revertidos y no los volvería a traer). Si falló, va con el bloque FALLA. El worktree viejo se quita cuando el reemplazo quedó integrado; su rama, sólo con el sí de la persona.
+  `tasks.json` es el plan de tareas (`docs/tasks.json`) e `<id>` es el `id` de la tarea en ese plan. Si pasa y VERIFICAR está en verde, su rama se mergea en local a la de trabajo con `git merge --no-ff --no-edit <rama>`, se repite la suite y se quita el worktree; la revisión independiente mira el conjunto antes de publicar. Si algo no pasa, el merge choca (`git merge --abort`) o la suite falla ya mergeada (`git revert -m 1 --no-edit HEAD`), la tarea se relanza en un worktree nuevo, siempre con `isolation: worktree`, después de commitear en su rama lo suelto del viejo. Primer paso: si no llegó a mergearse (por una falla, o por un `bloqueado` ya resuelto), `git switch -c <rama nueva> <rama anterior>`, y sigue desde ahí; si chocó o se revirtió, `git switch -c <rama nueva> <rama de trabajo>`, y se rehace mirando lo hecho con `git show <rama anterior>:<archivo>` (git da por integrados los commits revertidos y no los volvería a traer); si ya está integrada y la rechaza el revisor, también desde la de trabajo, y se corrige encima. Si falló, va con el bloque FALLA. El worktree viejo se quita cuando el reemplazo quedó integrado; su rama, sólo con el sí de la persona.
 - Workflows, ultracode y varios agentes a la vez: `skills/ultracode.md`. Subagentes livianos: `skills/ahorro.md` § Al delegar.
 - Code Mode: sólo si la persona lo activó (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, `claude` en terminal).
 - Advisor: no (factura aparte y saca a Fable del orquestador; Fable = modelo del orquestador (`contracts/model-routing.json` § niveles.orquestador)). Skills desde MCP: no (beta; el
@@ -64,7 +64,7 @@ ya probado: <qué se intentó y por qué no alcanzó>
 
 ## Formato del reporte
 ```
-ESTADO: hecho | parcial | bloqueado
+ESTADO: hecho | parcial | bloqueado <hecho: sólo con evidencia; parcial: algo falló, y va FALLA; bloqueado: sólo falta un dato, un permiso o una decisión, sin FALLA>
 CAMBIOS: <archivo:línea, uno por línea>
 CHECKLIST: <cada ítem del encargo: cumple, no cumple o no aplica>
 EVIDENCIA: <comando y salida real, o `archivo:línea` si era sólo leer; si el reporte pasa de 40 líneas, la salida entera va a la ruta de handoff del CONTEXTO y acá esa ruta; si sos de sólo lectura, lo que no entró va en NO REVISADO. Claves y datos personales: `[oculto]`>
@@ -72,7 +72,7 @@ NO REVISADO: <qué no miró; nunca vacío>
 SIGUE: <próximo paso o pregunta>
 ```
 - Largo y destino: `skills/modo-breve.md`.
-- Sin evidencia, el estado no puede ser «hecho». Si algo falló, `ESTADO: parcial` y el bloque FALLA; `bloqueado` es sólo para un dato, un permiso o una decisión que falta, sin FALLA.
+- Sin evidencia, el estado no puede ser «hecho».
 - Quien construyó no revisa su propio trabajo: el revisor es una sesión de nivel fuerte distinta
   de la que construyó (puede ser el mismo modelo). Si no hay otra sesión, se abre una nueva de nivel
   fuerte; si no se puede, la persona revisa sólo si sabe leer código; si no, decide publicar sin
