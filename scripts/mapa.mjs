@@ -53,7 +53,7 @@ function metodoLargo(l, i) {
 const ENORME = 'más de 100 KB';
 const AVISO = Symbol('aviso');
 const falla = (texto) => Object.assign(new Error(texto), { [AVISO]: true });
-let [privados, ilegibles] = [0, 0]; // lo que la última búsqueda no abrió
+let [privados, ilegibles, anidados] = [0, 0, 0]; // lo que la última búsqueda no abrió
 const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Por qué no conviene abrir un archivo, o null. */
@@ -77,8 +77,10 @@ export function archivos() {
   const todos = [...new Set(git('ls-files', '-coz', '--exclude-standard').split('\0'))].filter(Boolean);
   const abiertos = todos.filter((r) => !PRIVADO.test(r));
   privados = todos.length - abiertos.length;
+  anidados = 0;
   return abiertos.flatMap((ruta) => {
     const e = statSync(ruta, { throwIfNoEntry: false });
+    if (e?.isDirectory()) anidados++; // un submódulo o un repo anidado: git lo da como una sola carpeta
     return e?.isFile() ? [{ ruta, bytes: e.size, motivo: noAbrir(ruta, e.size) }] : [];
   });
 }
@@ -104,12 +106,13 @@ function* lineas() {
   }
 }
 
-const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length + privados + ilegibles, 'archivo')} sin leer (generados, de terceros, registros, binarios o con claves)`;
+const repos = () => (anidados > 0 ? ` y ${anidados} ${anidados === 1 ? 'repo anidado' : 'repos anidados'} sin mirar` : '');
+const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length + privados + ilegibles, 'archivo')} sin leer (generados, de terceros, registros, binarios o con claves)${repos()}`;
 
 /** Con resultados: lo que pudo quedar afuera. Un lock, un minificado o un binario no es código donde falte algo. */
 function aviso() {
   const n = archivos().filter((a) => ['generado', 'de terceros', 'registro'].includes(a.motivo) && !/[.-]lock\b|\.min\.\w+$|\.map$/u.test(a.ruta)).length + privados + ilegibles;
-  return n > 0 ? [`Puede haber más: ${plural(n, 'archivo')} sin leer (generados, de terceros, registros, ilegibles o con claves).`] : [];
+  return n + anidados > 0 ? [`Puede haber más: ${plural(n, 'archivo')} sin leer (generados, de terceros, registros, ilegibles o con claves)${repos()}.`] : [];
 }
 
 /** La línea recortada alrededor de lo que se buscó, con «…» donde se cortó. */

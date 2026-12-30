@@ -93,6 +93,7 @@ function nivelDe(t, previa) {
 function elegir(t, { plan, elegidas, ocupados, fallas, ramas, sello, base, slug, o }) {
   if (t.locked) return 'está locked';
   if (!/^[A-Za-z0-9][\w-]{0,39}$/u.test(t.id)) return 'su id no sirve como nombre de rama: letras, números y guiones, hasta 40';
+  if (!Array.isArray(t.depends_on)) return 'su depends_on tiene que ser una lista de ids: ["T1"]';
   const falta = t.depends_on.filter((d) => plan.tasks.find((x) => x.id === d)?.status !== 'done');
   if (falta.length > 0) return `espera a ${falta.join(', ')}`;
   if (clasificarTarea(t.description).clase === 'alto_requisito') return 'es de alto requisito o de riesgo: va sola, por la fase 7';
@@ -180,7 +181,7 @@ function construir(o) {
   for (const e of elegidas) writeFileSync(join(carpeta, `${e.t.id}.md`), e.texto);
   const items = elegidas.map((e) => ({ id: e.t.id, modelo: niveles[e.nivel].modelo }));
   const va = (id) => elegidas.some((e) => e.t.id === id);
-  const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || plan.tasks.find((x) => x.id === a.id).depends_on?.some(va));
+  const otraOla = afuera.some((a) => /próxima ola/u.test(a.motivo) || [plan.tasks.find((x) => x.id === a.id).depends_on ?? []].flat().some(va));
   const repetir = `cd ${q(raiz)} && ` + node('enjambre.mjs', 'construir', '--probar', o.probar, ...(o.preparar ? ['--preparar', o.preparar] : []), '--max', o.max, ...o.falla.filter((f) => !va(PEDIDO_FALLA.exec(f)[1])).flatMap((f) => ['--falla', f]));
   const integrar = elegidas.map(({ t, rama, nivel }) => ({ id: t.id, nivel, rama, comandos: [`s=$(git -C "<wt>" status --porcelain --untracked-files=normal) && test -z "$s"`, `git merge-base --is-ancestor ${base} ${rama}`, `test "$(git rev-list --count ${base}..${rama})" -gt 0`,
     `(cd "<wt>" && ${node('verify-scope-diff.mjs', 'check', '--tasks', `${raiz}/docs/tasks.json`, '--task', t.id, '--base', base, '--ignore', `.ia-stack/red-receipts/${slug}/${t.id}.json`)})`,

@@ -448,3 +448,9 @@ test('preparar y probar que entran a una subcarpeta no se pisan al integrar', { 
   assert.equal(s.status, 0, s.stderr);
   assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /Cada comando se corre desde la raíz de tu copia/u);
 }));
+
+test('ronda 27 · un `depends_on` que no es una lista deja afuera esa tarea, no corta la ola', () => proyecto([tarea('A'), tarea('B', { depends_on: 'A' }), tarea('C', { depends_on: null })], (p) => {
+  const r = p.plan('construir', ...PROBAR);
+  assert.deepEqual(r.integrar.map((i) => i.id), ['A']);
+  for (const id of ['B', 'C']) assert.match(r.afuera.find((a) => a.id === id).motivo, /depends_on.*lista/u);
+}));

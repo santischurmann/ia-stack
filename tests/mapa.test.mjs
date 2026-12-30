@@ -516,3 +516,17 @@ test('ronda 26 · con resultados, avisa si además hay código en una carpeta qu
     assert.match(correr('texto', 'CLAVE_RARA').stdout, new RegExp(`Puede haber más: ${n - 1} archivo`, 'u'));
   } finally { for (const f of ['src/clave.mjs', 'src/a.min.js', 'scripts']) rmSync(join(d, f), { recursive: true, force: true }); }
 });
+
+test('ronda 27 · un repo anidado o un submódulo no se busca, y se avisa', () => {
+  const dentro = join(d, 'lib', 'otro');
+  mkdirSync(dentro, { recursive: true });
+  try {
+    spawnSync('git', ['init', '-q'], { cwd: dentro });
+    writeFileSync(join(dentro, 'x.js'), 'function soloAnidada() {}\n');
+    spawnSync('git', ['add', '-A'], { cwd: dentro });
+    spawnSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-qm', 'uno'], { cwd: dentro });
+    assert.match(correr('simbolo', 'soloAnidada').stdout, /^Sin resultados.* 1 repo anidado sin mirar/u);
+    assert.match(correr('texto', 'const IVA').stdout, /Puede haber más: .*1 repo anidado sin mirar/u);
+  } finally { rmSync(join(d, 'lib'), { recursive: true, force: true }); }
+  assert.doesNotMatch(correr('texto', 'const IVA').stdout, /anidado/u);
+});

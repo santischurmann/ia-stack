@@ -209,6 +209,6 @@ test('ronda 25 · una tarea sin `test_files` se integra con la suite en verde; l
 
 test('ronda 26 · al retomar, un rojo tras el merge es una falla; `parcial` también', () => {
   const t = leer('skills/ultracode.md').replace(/\s+/gu, ' ');
-  assert.match(t, /si no, corré la suite: en verde, el paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` y es una falla \(paso 6\)/u);
+  assert.match(t, /si no, corré la suite una vez: en verde, todas van al paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` sólo del más reciente, que es una falla \(paso 6\), y volvé a correrla antes de juzgar el anterior/u);
   assert.match(t, /6\. Lo que falló \(`parcial`, sin evidencia del rojo o suite en rojo\): escribí el bloque FALLA/u);
 });

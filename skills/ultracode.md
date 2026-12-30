@@ -66,7 +66,7 @@ afirmación vuelve con su fuente. Lo que cambie una decisión se comprueba antes
 - Tras 3 olas en un mismo pedido, salvo que haya dicho «sin tope» o un número que pida más: mostrá el gasto con `node scripts/rastro.mjs --ultimas 1` y preguntá.
 - Si se corta en la misma sesión, se retoma con `resumeFromRunId` y los `args` de `plan.json` (en la `carpeta` de esos `args`). En una sesión nueva: la
   rama `enjambre/<ola>-<id>` dice la carpeta, `.ia-stack/enjambre/<ola>/plan.json`, que guarda el JSON entero del paso 1 (`integrar`, `al_final`); integrá por el paso 4 sólo lo commiteado y con recibo del rojo (o sin `test_files`). El `estado` se perdió: compará el diff de la rama con los criterios de `<carpeta>/<id>.md` y mirá que su worktree no tenga cambios sin commitear; si falta algo, es `sin_respuesta`. Lo que ya figure
-  en `git log --merges` no se mergea otra vez: si fue revertido, es una falla (paso 6); si no, corré la suite: en verde, el paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` y es una falla (paso 6); lo demás es `sin_respuesta`.
+  en `git log --merges` no se mergea otra vez: si fue revertido, es una falla (paso 6); si no, corré la suite una vez: en verde, todas van al paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` sólo del más reciente, que es una falla (paso 6), y volvé a correrla antes de juzgar el anterior; lo demás es `sin_respuesta`.
 
 ## Sin la herramienta Workflow
 Los mismos encargos (`<carpeta>/<id>.md`) y agentes con la herramienta de subagentes, hasta 4 a la vez (sin reporte = `sin_respuesta`), cada constructor con `isolation:
