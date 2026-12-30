@@ -102,7 +102,13 @@ export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t
 export function resumir(texto, tope = 2000, fallo = false) {
   const lineas = texto.replace(/\r\n?/gu, '\n').trimEnd().split('\n');
   if (lineas.length <= CORTA && texto.length <= tope) return { texto: lineas.join('\n'), total: lineas.length, recortado: false };
-  const corta = (i) => (lineas[i].length > ANCHO ? `${lineas[i].slice(0, ANCHO)}…` : lineas[i]);
+  let recortado = false;
+  const corta = (i) => {
+    if (lineas[i].length <= ANCHO) return lineas[i];
+    const visto = lineas[i].slice(0, ANCHO);
+    if (!esError(visto, fallo) && esError(lineas[i], fallo)) recortado = true; // el error quedó en lo que no se muestra
+    return `${visto}…`;
+  };
   const elegidas = new Map();
   let usado = 0;
   // Falló y nada dice «error»: la causa suele estar en la cola, así que se muestra más.
@@ -123,7 +129,6 @@ export function resumir(texto, tope = 2000, fallo = false) {
   // ESLint pone el archivo arriba, sin sangría, y debajo los errores.
   const archivoDe = (i) => { let j = i; if (/^\s+\d+:\d+\s/u.test(lineas[i])) while (j > 0 && /^(?:\s|$)/u.test(lineas[j])) j--; return j; };
   const vistas = new Map();
-  let recortado = false;
   for (let i = 0; i < inicioFinal; i++) {
     if (!esError(lineas[i], fallo)) continue;
     const archivo = archivoDe(i);

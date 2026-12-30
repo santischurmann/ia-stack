@@ -402,3 +402,10 @@ test('ronda 25 · una clave se tapa también en llamadas, con tipos de otros len
   for (const t of ['Unexpected token: archivo1.min.js', 'Invalid token: src/a1.test.ts', 'max_tokens, "claude-opus-4-8"', 'import { token } from "./token2-lib.js"', ['token', " 'foo', name: 'abc12345'"].join(':'), '#define TOKEN_MAX 100000',
     'const token = leer("archivo-2026")', 'los tokens por modelo "modelo-4821"', 'test("token vencido 12", () => {', 'ENV NODE_ENV production1', 'usa -token para eso', 'ENV TOKEN_FILE $RUTA_2026']) assert.equal(tapar(t), t);
 });
+
+test('ronda 28 · un error más allá de lo que se muestra de una línea larga se avisa', () => {
+  const larga = (fin) => `{"datos":"${'x '.repeat(1200)}"${fin}}`;
+  assert.equal(resumir(larga(',"error":"sin conexión"')).recortado, true);
+  assert.equal(resumir(larga('')).recortado, false);
+  assert.equal(resumir(`Error: ${'x '.repeat(1200)}`).recortado, false); // el error se ve; lo cortado ya lleva «…»
+});

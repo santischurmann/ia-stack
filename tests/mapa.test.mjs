@@ -51,7 +51,7 @@ test('simbolo: la definición primero, después los usos, con archivo y línea',
   assert.equal(l[0], 'src/carrito.js:2 define · export function calcularTotal(items) {');
   assert.match(l[1], /^src\/pantalla\.js:1 usa · /u);
   assert.equal(l.length, 4);
-  assert.equal(l[3], 'Puede haber más: 1 archivo sin leer (generados, de terceros, registros, ilegibles o con claves).'); // el .env; el lock no cuenta
+  assert.equal(l[3], 'Puede haber más: 1 archivo sin leer (generados, de terceros, registros, Office, PDF, ilegibles o con claves).'); // el .env; el lock no cuenta
   assert.doesNotMatch(l.join('\n'), /package-lock|\.env/u);
 });
 
@@ -529,4 +529,26 @@ test('ronda 27 · un repo anidado o un submódulo no se busca, y se avisa', () =
     assert.match(correr('texto', 'const IVA').stdout, /Puede haber más: .*1 repo anidado sin mirar/u);
   } finally { rmSync(join(d, 'lib'), { recursive: true, force: true }); }
   assert.doesNotMatch(correr('texto', 'const IVA').stdout, /anidado/u);
+});
+
+test('ronda 28 · un Word o un PDF cuenta en el aviso, y zonas nombra los repos anidados y lo grande más tocado', () => {
+  const cuantos = (s) => Number(/Puede haber más: (\d+)/u.exec(s)?.[1] ?? 0);
+  const antes = cuantos(correr('texto', 'const IVA').stdout);
+  poner('docs/r28.docx', 'x'); poner('docs/r28.pdf', 'x'); poner('docs/foto.png', 'x');
+  poner('src/grande.js', `const a = 1;\n${'// relleno\n'.repeat(12000)}`);
+  mkdirSync(join(d, 'lib', 'otro'), { recursive: true });
+  try {
+    assert.equal(cuantos(correr('texto', 'const IVA').stdout), antes + 2);
+    git('add', 'src/grande.js'); git('commit', '-qm', 'grande');
+    spawnSync('git', ['init', '-q'], { cwd: join(d, 'lib', 'otro') });
+    writeFileSync(join(d, 'lib', 'otro', 'x.js'), 'x\n');
+    spawnSync('git', ['add', '-A'], { cwd: join(d, 'lib', 'otro') });
+    spawnSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-qm', 'uno'], { cwd: join(d, 'lib', 'otro') });
+    const z = correr('zonas').stdout;
+    assert.match(z, /src\/grande\.js \(1\)/u);
+    assert.match(z, /1 repo anidado sin mirar[\s\S]*MÁS TOCADO/u);
+  } finally {
+    for (const f of ['docs/r28.docx', 'docs/r28.pdf', 'docs/foto.png', 'lib', 'src/grande.js']) rmSync(join(d, f), { recursive: true, force: true });
+    git('add', '-A'); git('commit', '-qm', 'limpio');
+  }
 });

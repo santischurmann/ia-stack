@@ -19,7 +19,7 @@ const contrato = JSON.parse(readFileSync(join(raiz, 'contracts/model-routing.jso
 const tamano = JSON.parse(readFileSync(join(raiz, 'contracts/tamano.json'), 'utf8'));
 // Áreas de riesgo genéricas (plata, seguridad, autenticación, migraciones de datos), leídas de contracts/tamano.json.
 const RIESGO = new RegExp(tamano.reglas.riesgos.flatMap((area) => tamano.reglas.palabras_riesgo[area]).join('|'), 'iu');
-const ALTO = /adversari|arquitect|dise[nñ](?:ar|a|á|e|emos)(?:me|nos)?(?:l[oae]s?)?(?!\p{L})|dise[nñ]o (?:profundo|t[eé]cnico|del? (?:(?:el|la|los|las) )?(?:sistema|datos|base|api|esquema|modelo|m[oó]dulo))|diagn[oó]stico profundo|(?<![\p{L}.])specs?(?!\p{L}|[/\\]|\.(?!md)\w)|plan de (?:implementaci|migraci|trabajo|prueba|acci|despliegue|refactor|fases)|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
+const ALTO = /adversari|arquitect|dise[nñ](?:ar|a|á|e|emos)(?:me|nos)?(?:l[oae]s?)?(?!\p{L})|dise[nñ]o (?:profundo|t[eé]cnico|del? (?:(?:el|la|los|las|un|una|unos|unas) )?(?:sistema|datos|base|api|esquema|modelo|m[oó]dulo))|diagn[oó]stico profundo|(?<![\p{L}.])specs?(?!\p{L}|[/\\]|\.(?!md)\w)|plan de (?:implementaci|migraci|trabajo|prueba|acci|despliegue|refactor|fases)|renombr\p{L}* .*(?:columnas?|tablas?)(?!\p{L})/iu;
 // Mecánica: la tarea EMPIEZA leyendo, contando o renombrando, y no pide además construir nada.
 // «Mostrar» sólo vale con algo del repo y nada más: «mostrar el estado del envío» es construir interfaz.
 const MECANICO = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|(?:muestra|mostr(?:ar|á))(?= (?:(?:el|la|los|las|un|una|últim[oa]s?) )*(?:(?:diff|logs?|contenido|archivos?|carpetas?|estado|historial|commits?|ramas?|líneas?|salida|versi[oó]n|readme|changelog|usos?)(?: del? (?:(?:el|la|los|las) )?(?:(?:archivo|carpeta|rama) )?(?:git|repo(?:sitorio)?|archivos?|carpetas?|ramas?|commits?|diff|`[^`]*`|(?:\.{0,2}|~|[a-z]:)[/\\]\S*|\S+[/\\]\S*[/\\]\S*|\S+[/\\]|\S+\.\w+))?|`[^`]*`|(?:\.{0,2}|~|[a-z]:)[/\\]\S*|\S+[/\\]\S*[/\\]\S*|\S+[/\\]|\S+\.\w+)\s*\.?\s*$)|(?:busc|encontr|list|cont)(?:ar|á)|renombr(?:ar|á) (?:(?:la|el) (?:variable|constante|función|método|clase|parámetro|archivo|carpeta) )?\S+ (?:a|por) \S+$|ver|git (?:status|log|diff|show|blame|grep|fetch|add|commit)|ordenar imports|actualizar (?:el |la |los )?(?:changelog|readme|documentaci[oó]n|docs)|corr(?:er|é|e) (?:el |la |los |las )?(?:tests?|pruebas?|suites?|build|lint\p{L}*)|(?:corregir|arreglar) (?:un |el |los )?typos?)(?![\p{L}\p{N}])/iu;
@@ -33,7 +33,7 @@ const OTRA_COSA = new RegExp(String.raw`(?:(?<!\p{L})(?:y|e|o|luego|después|par
 const LEE = /^\s*(?:le(?:er|é|e)|resum(?:ir|í|e)|busca|muestra|(?:busc|encontr|list|cont|mostr)(?:ar|á)|ver)(?!\p{L})/iu;
 const Y_ARTICULO = /(?:(?<!\p{L})(?:y|e|o)|,)\s+(?:el|la|los|las|un|una|unos|unas|su|sus)(?!\p{L})/iu;
 // Encadenar comandos o renglones, o insistir hasta que algo pase, nunca es una sola lectura.
-const ENCADENA = /[;\n]|&&|\||\s[-–—]\s|\s\((?=\p{L})|hasta que/iu;
+const ENCADENA = /[;\n]|&&|\||\s[-–—]\s|\s\((?=\p{L})|(?<!\p{L})(?:hasta|para|y) que(?!\p{L})/iu;
 // Infinitivo, imperativo con tilde o voseo con pronombre (mandale, ejecutalo), en cualquier lugar, que no sea de lectura. Rutas y código no cuentan; un falso positivo sólo sube a medio.
 const CODIGO = /(?:usos? de|definici[oó]n de|funci[oó]n|m[eé]todo|llaman? a|usan?) \S+|`[^`]*`|\S*[/\\]\S*|\S+\.\w+/gu;
 const OTRO_VERBO = /(?<!\p{L})(?!(?:le|resum|busc|encontr|list|cont|mostr|muestr|dec|v|inform|report|explic|coment)(?:(?:[aei]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})|(?:modelos?|escalas?|menos|locales|reales|totales|manuales|canales|finales|actuales|qué|está|esté|acá|allá|así|aquí|allí|ahí|ayer|server|user|header|folder|docker|router|primer|cualquier|lugar)(?!\p{L}))\p{L}{2,}(?:(?:[aeií]r|[áéí])(?:me|nos)?(?:l[oae]s?)?|[aei](?:(?:me|nos|se)?l[oae]s?|me|nos))(?!\p{L})/iu;
@@ -47,9 +47,9 @@ const VER_QUE = /^\s*ver (?:que|de)(?!\p{L})|(?<!\p{L})(?:(?:formas?|maneras?|mo
 const PLAN_O_SPEC = /(?<![\p{L}.])specs?(?!\p{L}|[/\\]|\.(?!md)\w)|plan de|arquitect\p{L}*|dise[nñ]o/giu;
 // Lo que un script contesta sin gastar IA (skills/ahorro.md).
 const ANTES = [
-  [/gast\p{L}* .*tokens|tokens .*gast/iu, 'node scripts/rastro.mjs'],
+  [/(?<!\p{L})gast(?!os(?!\p{L}))\p{L}* .*tokens|gastos (?:de|en) tokens|tokens .*(?<!\p{L})gast(?!os(?!\p{L}))/iu, 'node scripts/rastro.mjs'],
   [/(?<!\p{L})(?:corr(?:er|é|e)|ejecut\p{L}*) .*(?<!\p{L})(?:test|prueba|suite|build|lint)/iu, 'node scripts/salida-corta.mjs -- <comando>'],
-  [/dónde|donde (?:est[aá]|se )|qui[eé]n (?:llama|usa)|^\s*(?:busc(?:ar|á|a)|encontr(?:ar|á))(?!\p{L})/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
+  [/dónde|(?:^[\s¿]*|(?<!\p{L})(?:ver|mir|le[eé]|dec[ií]|mostr|muestr|sab|averigu|revis|busc|encontr)\p{L}* )donde (?:est[aá]|se )|qui[eé]n (?:llama|usa)|^\s*(?:busc(?:ar|á|a)|encontr(?:ar|á))(?!\p{L})/iu, 'node scripts/mapa.mjs simbolo <nombre> (o donde, texto)'],
 ];
 
 export function clasificarTarea(texto) {

@@ -243,3 +243,17 @@ test('ronda 26 · `.spec.ts` y `spec/` son archivos de prueba, no una spec que e
   for (const t of ['leer total.spec.ts', 'leer spec/total_test.rb', 'leer app\\spec\\total.rb']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
   for (const t of ['escribir la spec.', 'escribir la spec, con criterios', 'armar las specs del pedido', 'escribir docs/spec.md']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
 });
+
+test('ronda 28 · «una pantalla donde se cargan» no es una búsqueda, ni «gastos» es gasto de tokens', () => {
+  for (const t of ['crear una pantalla donde se cargan las fotos', 'agregar un campo donde está el total', 'guardar los tokens de la API de gastos']) assert.equal(clasificarTarea(t).antes, null, t);
+  for (const t of ['donde se usa medir', '¿donde está medir?', 'ver donde se define medir', 'decime donde se usa medir', 'agregar un log donde corresponda: ¿dónde se usa medir?']) assert.match(clasificarTarea(t).antes ?? '', /mapa/u, t);
+  for (const t of ['cuántos tokens gasté', 'medir el gasto de tokens', 'ver los gastos de tokens']) assert.match(clasificarTarea(t).antes ?? '', /rastro/u, t);
+});
+
+test('ronda 28 · correr algo «y que pase» es arreglarlo, y diseñar «una» base pide lo mismo que «la» base', () => {
+  for (const t of ['correr los tests y que pasen todos', 'correr la suite para que quede en verde']) assert.equal(clasificarTarea(t).clase, 'patron_conocido', t);
+  for (const t of ['hacer el diseño de una base de datos', 'diseño de un módulo de reportes']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+  assert.equal(clasificarTarea('correr los tests y decime qué falla').clase, clasificarTarea('correr los tests y decime el resultado y qué falla').clase);
+  assert.equal(clasificarTarea('retocar el diseño de una tarjeta').clase, 'patron_conocido');
+  assert.equal(clasificarTarea('leer el diff y qué archivos toca').clase, 'mecanica');
+});

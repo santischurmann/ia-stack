@@ -109,10 +109,10 @@ function* lineas() {
 const repos = () => (anidados > 0 ? ` y ${anidados} ${anidados === 1 ? 'repo anidado' : 'repos anidados'} sin mirar` : '');
 const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length + privados + ilegibles, 'archivo')} sin leer (generados, de terceros, registros, binarios o con claves)${repos()}`;
 
-/** Con resultados: lo que pudo quedar afuera. Un lock, un minificado o un binario no es código donde falte algo. */
+/** Con resultados: lo que pudo quedar afuera. Un lock, un minificado o una imagen no es texto donde falte algo. */
 function aviso() {
-  const n = archivos().filter((a) => ['generado', 'de terceros', 'registro'].includes(a.motivo) && !/[.-]lock\b|\.min\.\w+$|\.map$/u.test(a.ruta)).length + privados + ilegibles;
-  return n + anidados > 0 ? [`Puede haber más: ${plural(n, 'archivo')} sin leer (generados, de terceros, registros, ilegibles o con claves)${repos()}.`] : [];
+  const n = archivos().filter((a) => (['generado', 'de terceros', 'registro'].includes(a.motivo) || /\.(?:docx|pptx|xlsx|pdf)$/iu.test(a.ruta)) && !/[.-]lock\b|\.min\.\w+$|\.map$/u.test(a.ruta)).length + privados + ilegibles;
+  return n + anidados > 0 ? [`Puede haber más: ${plural(n, 'archivo')} sin leer (generados, de terceros, registros, Office, PDF, ilegibles o con claves)${repos()}.`] : [];
 }
 
 /** La línea recortada alrededor de lo que se buscó, con «…» donde se cortó. */
@@ -175,12 +175,12 @@ function zonas() {
   const carpetas = new Map();
   for (const { ruta } of todos) { const c = ruta.includes('/') ? `${ruta.split('/')[0]}/` : './'; carpetas.set(c, (carpetas.get(c) ?? 0) + 1); }
   const toques = new Map();
-  const vivos = new Set(todos.filter((a) => !a.motivo).map((a) => a.ruta));
+  const vivos = new Set(todos.filter((a) => !a.motivo || a.motivo === ENORME).map((a) => a.ruta));
   const log = spawnSync('git', ['log', '--since=90.days', '--name-only', '--format=', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).stdout;
   for (const r of log.split(/[\0\n]/u)) if (vivos.has(r)) toques.set(r, (toques.get(r) ?? 0) + 1);
   const mayores = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
   const cerrados = todos.filter((a) => a.motivo && a.motivo !== 'binario chico').sort((a, b) => b.bytes - a.bytes);
-  const s = ['CARPETAS', ...mayores(carpetas, 20).map(([c, n]) => `${c}  ${plural(n, 'archivo')}`), ...(carpetas.size > 20 ? [`… ${carpetas.size - 20} carpetas más`] : []),
+  const s = ['CARPETAS', ...mayores(carpetas, 20).map(([c, n]) => `${c}  ${plural(n, 'archivo')}`), ...(carpetas.size > 20 ? [`… ${carpetas.size - 20} carpetas más`] : []), ...(anidados > 0 ? [repos().slice(3)] : []),
     'MÁS TOCADO EN 90 DÍAS', ...mayores(toques, 12).map(([r, n]) => `${r} (${n})`),
     'NO ABRIR ENTERO', ...cerrados.slice(0, 12).map((a) => `${a.ruta} · ${a.motivo}`), ...(cerrados.length > 12 ? [`… ${cerrados.length - 12} más`] : [])];
   let [n, largo] = [0, 0];
