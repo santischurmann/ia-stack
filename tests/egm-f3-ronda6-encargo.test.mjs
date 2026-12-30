@@ -16,7 +16,7 @@ const plano = (t) => t.replace(/\s+/gu, ' ');
 
 test('R6-1: scope-diff corre el script y el plan del checkout principal con el worktree como carpeta actual', () => {
   const t = plano(leer('skills/encargo.md'));
-  assert.match(t, /node <raíz>\/scripts\/verify-scope-diff\.mjs check --tasks <raíz>\/docs\/tasks\.json --task <id>/u);
+  assert.match(t, /node "<raíz>\/scripts\/verify-scope-diff\.mjs" check --tasks "<raíz>\/docs\/tasks\.json" --task <id>/u);
   assert.match(t, /con el worktree como carpeta actual/u);
   assert.match(t, /`<raíz>` = la carpeta del checkout principal/u);
   assert.match(t, /en un proyecto instalado, `<raíz>\/\.ia-stack\/runtime\/scripts\/verify-scope-diff\.mjs`/u);

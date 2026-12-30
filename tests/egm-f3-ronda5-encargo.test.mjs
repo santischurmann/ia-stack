@@ -16,7 +16,7 @@ const sesiones = () => JSON.parse(leer('contracts/sesiones.json'));
 
 test('R5-1: encargo trae el comando completo de verify-scope-diff', () => {
   const t = plano(leer('skills/encargo.md'));
-  assert.match(t, /node <raíz>\/scripts\/verify-scope-diff\.mjs check --tasks <raíz>\/docs\/tasks\.json --task <id> --base \$\(git merge-base HEAD <rama de trabajo>\)/u);
+  assert.match(t, /node "<raíz>\/scripts\/verify-scope-diff\.mjs" check --tasks "<raíz>\/docs\/tasks\.json" --task <id> --base \$\(git merge-base HEAD <rama de trabajo>\)/u);
   assert.match(t, /`tasks\.json` es el plan de tareas \(`docs\/tasks\.json`\)/u);
   assert.match(t, /`<id>` es el `id` de la tarea en ese plan/u);
 });

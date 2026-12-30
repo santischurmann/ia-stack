@@ -17,7 +17,7 @@
 //
 // RÉGIMEN SIMPLE (`piezas_simples`: preview).
 // - chico y medio pasan sin registro (las guías lo piden sólo en grande). Con registro, exigen 2 lectores
-//   por ronda; grande, 4. Sin mínimo de rondas.
+//   por ronda; grande, 4; y rondas contiguas. Sin mínimo de rondas.
 //
 // EN LOS DOS: mira sólo la última serie, los registros desde el último con `ronda: 1`, y converge sólo si la última ronda es limpia: 0 altos, 0 medios y 0 bajos. No hay máximo de
 // rondas ni forma de aceptar una sucia (un `decide_persona` de un registro viejo se ignora).
@@ -92,6 +92,15 @@ function invalido(rondas) {
   return null;
 }
 
+/** Rondas 1, 2, …, n en ese orden: sin esto, la última del archivo podría no ser la última corrida. */
+function desordenada(serie) {
+  for (const [i, r] of serie.entries()) {
+    if (!Number.isInteger(r.ronda) || r.ronda < 1) return { ok: false, reason: `registro inválido: ronda «${r.ronda}»` };
+    if (r.ronda !== i + 1) return { ok: false, reason: `rondas no contiguas: se esperaba ${i + 1} y vino ${r.ronda}` };
+  }
+  return null;
+}
+
 /** Converge sólo con la última ronda en cero: altos, medios y bajos. */
 function limpia(rondas) {
   const { altos, medios, bajos } = rondas.at(-1);
@@ -103,7 +112,7 @@ function checkSimple(todas, pieza, tamano) {
   if (tamano !== 'grande' && todas.length === 0) return { ok: true, rondas: 0 };
   const rondas = ultimaSerie(todas);
   if (rondas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
-  const malo = invalido(rondas);
+  const malo = desordenada(rondas) ?? invalido(rondas);
   if (malo) return malo;
   const minimo = LECTORES_MINIMOS[tamano];
   const pobre = rondas.find((r) => r.lectores < minimo);
@@ -116,11 +125,7 @@ function checkRonda(todas, pieza, tamano, egm) {
   if (todas.length === 0) return { ok: false, reason: `sin rondas EGM registradas para «${pieza}»` };
   const serie = ultimaSerie(todas);
   const minimo = LECTORES_MINIMOS[tamano];
-  for (const [i, r] of serie.entries()) {
-    if (!Number.isInteger(r.ronda) || r.ronda < 1) return { ok: false, reason: `registro inválido: ronda «${r.ronda}»` };
-    if (r.ronda !== i + 1) return { ok: false, reason: `rondas no contiguas: se esperaba ${i + 1} y vino ${r.ronda}` };
-  }
-  const malo = invalido(serie);
+  const malo = desordenada(serie) ?? invalido(serie);
   if (malo) return malo;
   const pobre = serie.find((r) => r.lectores < minimo);
   if (pobre) return { ok: false, reason: `ronda ${pobre.ronda}: ${pobre.lectores} lectores y se exigen ${minimo}` };

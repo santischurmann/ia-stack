@@ -318,3 +318,21 @@ test('claves entre corchetes, comparadas con espacios y en SQL', () => {
     `CREATE USER app WITH PASSWORD '${v}';`, `ALTER ROLE app password '${v}'`, `CREATE USER app IDENTIFIED BY '${v}'`]) assert.ok(!tapar(t).includes(v), t);
   for (const t of ['if (password !== confirmPassword) {', 'if (token === esperado) {', "if (typeof token === 'function')", "typeof secret === 'object'", 'porToken[token] = usuario', "PASSWORD '$CLAVE_LOCAL'"]) assert.equal(tapar(t), t);
 });
+
+test('dos errores con el mismo comienzo y distinta traza se muestran los dos; una traza cortada se avisa', () => {
+  const falla = (n) => ['Traceback (most recent call last):', `  File "prueba.py", line ${n}, in test`, `ValueError: caso ${n}`];
+  const relleno = Array.from({ length: 40 }, (_, i) => `paso ${i}`);
+  const r = resumir([...falla(11), 'sigue', ...falla(22), 'sigue', ...falla(22), ...relleno].join('\n'), 4000);
+  assert.match(r.texto, /line 11, in test/u);
+  assert.match(r.texto, /line 22, in test/u);
+  assert.match(r.texto, /Traceback \(most recent call last\): {2}×2/u);
+  assert.equal(r.recortado, false);
+  const larga = ['TypeError: x no es función', ...Array.from({ length: 45 }, (_, i) => `    at f${i} (a.js:${i})`), ...relleno];
+  assert.equal(resumir(larga.join('\n'), 20000).recortado, true);
+});
+
+test('pwd y pass con comillas, con flecha y pegados a otro nombre', () => {
+  const v = `zz${'99'}clavelarga`;
+  for (const t of [`"pwd": "${v}"`, `'DB_PWD' => '${v}'`, `cfg['pwd'] = '${v}'`, `dbPass = "${v}"`, `smtpPass: '${v}'`, `dbPwd = "${v}"`, `'pass' => '${v}'`, `cfg["pass"] = "${v}"`, `if (pass === "${v}")`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['bypass = "desactivado"', 'compass: "norte-sur"', 'PWD=/srv/app/web', 'pass: 120000 fail: 0', 'userPassed = "correcto"']) assert.equal(tapar(t), t);
+});

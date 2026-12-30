@@ -193,7 +193,7 @@ function parrafos(xml) {
 
 const AVISO_NOTAS = '(tiene notas o comentarios que no se muestran)';
 /** Hay texto en las notas o los comentarios; el número de diapositiva y los separadores no cuentan. */
-const conNotas = (m) => [...m].some(([k, x]) => /^(?:word\/(?:footnotes|endnotes|comments)|ppt\/notesSlides\/[^/]+)\.xml$/u.test(k) && /<[aw]:t(?: [^>]*)?>[^<]*\S/u.test(x.replace(/<a:fld[\s\S]*?<\/a:fld>/gu, '')));
+const conNotas = (m) => [...m].some(([k, x]) => /^(?:word\/(?:footnotes|endnotes|comments)|ppt\/(?:notesSlides|comments)\/[^/]+)\.xml$/u.test(k) && /<(?:[aw]:t|p:text)(?: [^>]*)?>[^<]*\S/u.test(x.replace(/<a:fld[\s\S]*?<\/a:fld>/gu, '')));
 
 function office(ruta, tipo) {
   let m;

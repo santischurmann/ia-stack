@@ -185,3 +185,14 @@ test('en ANSI se guarda con sus tildes; con letras rotas no se aplica', () => {
     assert.equal(readFileSync(join(d, 'A.md'), 'utf8'), 'también más cosas\n');
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('una regla hecha sólo de palabras cortas que desaparece se avisa', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-cortas-'));
+  try {
+    writeFileSync(join(d, 'A.md'), 'Usá la guía de estilo del equipo\n- Usá bun\n');
+    writeFileSync(join(d, 'B.md'), 'Usá la guía de estilo del equipo\n');
+    const r = spawnSync(process.execPath, [script, 'check', 'A.md', 'B.md'], { cwd: d, encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /quedó poco:\n- - Usá bun/u);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});

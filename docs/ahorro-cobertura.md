@@ -37,7 +37,7 @@ lanzamiento de hasta 4 agentes, más 1 de control al revisar (`skills/ultracode.
 
 | Función | En IA Stack | Estado |
 |---|---|---|
-| caveman, niveles de escritura breve | `skills/modo-breve.md`, un solo nivel | completa entre agentes; a la persona se le habla normal |
+| caveman, niveles de escritura breve | `skills/modo-breve.md`, un solo nivel | parcial: sin niveles para elegir, y sólo entre agentes; a la persona se le habla normal |
 | ultracave y megacave (chino clásico) | no se incluyen | recortan tanto que se pierde claridad |
 | caveman-compress | `scripts/comprimir.mjs` | completa; comprueba reglas perdidas y no manda el texto a otro servicio |
 | caveman-commit | la regla de commits del protocolo | sin mensaje comprimido, a propósito |

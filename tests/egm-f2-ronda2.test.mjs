@@ -78,7 +78,6 @@ test('ronda 13 · chico corre la ronda si la persona la pide, y el paso 5 se pas
 
 test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumple con el hook, y las guías aclaran fases, cupo y ruta', () => {
   assert.match(leer('skills/ultracode.md'), /El `estado` se perdió: compará el diff de la rama con los criterios de `<carpeta>\/<id>\.md`[^\n]*cambios sin commitear[^\n]*`sin_respuesta`/u);
-  assert.match(leer('skills/encargo.md'), /Con el hook puesto, el reintento va con `isolation: worktree`[^\n]*`git switch -c <rama nueva> <rama anterior>`/u);
   assert.match(leer('skills/brainstorm-egm.md'), /la 2 y la 4 corren sólo brainstormings, con `caio` y `marca` como `<pieza>`/u);
   const spec = leer('phases/05-spec.md');
   assert.match(spec, /`node scripts\/cerrar-fase\.mjs --fase 5`; instalado, con la ruta del paso 7/u);
@@ -88,7 +87,16 @@ test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumpl
 test('ronda 15 · no se pierde lo suelto de un worktree, no se saca el hook, el reintento no se contradice y la spec lleva la versión final', () => {
   assert.match(leer('skills/ultracode.md'), /antes de quitar el worktree viejo, commiteá en su rama lo que quedó suelto \(nunca `--force`\)/u);
   assert.match(leer('skills/tdd.md'), /sacá ese caso de la prueba \(no el hook\)/u);
-  const encargo = leer('skills/encargo.md');
-  assert.match(encargo, /la tarea se rehace en ese mismo worktree, sin `isolation` \(con el hook puesto, con `isolation: worktree`, como arriba\)/u);
   assert.match(leer('phases/05-spec.md'), /Al terminar el quinto brainstorming, volcá esa propuesta final en `docs\/spec\.md`/u);
+});
+
+test('ronda 16 · una sola regla de reintento, bloqueado no es falla, rutas entre comillas y cuándo una prueba roja es falla', () => {
+  const encargo = leer('skills/encargo.md');
+  assert.match(encargo, /siempre con `isolation: worktree`[^\n]*`git switch -c <rama nueva> <rama anterior>`[^\n]*`git switch -c <rama nueva> <rama de trabajo>`/u);
+  assert.doesNotMatch(encargo, /sin `isolation`|ese mismo worktree/u);
+  assert.match(encargo, /`bloqueado` con una pregunta en SIGUE y el choque de un merge tampoco son falla ni intento/u);
+  assert.doesNotMatch(encargo, /node <raíz>|--tasks <raíz>/u);
+  const tdd = leer('skills/tdd.md');
+  assert.match(tdd, /la prueba que sigue roja después de escribir el código y corregirlo una vez, sí/u);
+  assert.match(tdd, /sólo mientras el recibo valga: si venció, salteá el limpio y anotalo en el reporte/u);
 });

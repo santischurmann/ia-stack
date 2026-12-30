@@ -43,7 +43,7 @@ const CLAVES = [
   [/(\bAuthorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|\bpass(?=\\?["']?\s*[:=]\s*\\?["'])|(?:\b|_)pwd(?=\s*[:=]\s*["']?[^\s/~"'$])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|\bpass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["'])|(?:\b|_)pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
@@ -112,11 +112,15 @@ export function resumir(texto, tope = 2000, fallo = false) {
   for (let i = 0; i < inicioFinal; i++) {
     if (!esError(lineas[i], fallo)) continue;
     const archivo = archivoDe(i);
-    const clave = `${archivo === i ? '' : lineas[archivo]}\n${lineas[i].trim()}`;
-    if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }
-    vistas.set(clave, { i, n: 1 });
-    const bloque = archivo === i || elegidas.has(archivo) ? [i] : [archivo, i];
+    const mensaje = i;
+    const bloque = [i];
     for (let j = sigue(i); j > 0 && bloque.length < TRAZA; j = sigue(i)) { while (i < j) bloque.push(++i); }
+    // Repetido es el mismo error con la misma traza: dos `Traceback` empiezan igual y son fallas distintas.
+    const clave = [lineas[archivo], ...bloque.map((j) => lineas[j].trim())].join('\n');
+    if (vistas.has(clave)) { vistas.get(clave).n += 1; continue; }
+    vistas.set(clave, { i: mensaje, n: 1 });
+    if (sigue(i) > 0) recortado = true; // la traza siguió después de TRAZA líneas
+    if (archivo !== mensaje && !elegidas.has(archivo)) bloque.unshift(archivo);
     // Si la traza no entra, entra al menos el mensaje.
     for (const j of bloque) {
       if (usado + corta(j).length + 1 > tope) { recortado = true; break; }

@@ -465,3 +465,8 @@ test('Word y PowerPoint avisan si traen notas que no se muestran', () => {
   for (const f of ['notas.docx', 'notas.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.match(correr(...a).stdout, /\(tiene notas o comentarios que no se muestran\)\n$/u, a.join(' '));
   for (const f of ['vacias.docx', 'vacias.pptx']) for (const a of [['esquema', f], ['leer', f, '1-1']]) assert.doesNotMatch(correr(...a).stdout, /tiene notas/u, a.join(' '));
 });
+
+test('PowerPoint avisa también si trae sólo comentarios', () => {
+  poner('comentada.pptx', zip({ 'ppt/slides/slide1.xml': '<a:p><a:r><a:t>Uno</a:t></a:r></a:p>', 'ppt/comments/comment1.xml': '<p:cm><p:text>revisar la cifra</p:text></p:cm>' }));
+  assert.match(correr('esquema', 'comentada.pptx').stdout, /\(tiene notas o comentarios que no se muestran\)/u);
+});

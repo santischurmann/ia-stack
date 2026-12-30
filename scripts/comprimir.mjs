@@ -60,8 +60,10 @@ const listar = (l, tope) => [...l.slice(0, tope).map((x) => `- ${tapar(x.trim())
 /** Líneas del original de las que quedó menos de la mitad de sus palabras: no es un error, es lo que la persona tiene que mirar. */
 function casiPerdidas(o, c) {
   const palabras = (t) => t.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [];
-  const quedan = new Set(palabras(c));
-  return o.split(/\r?\n/u).filter((l) => { const p = palabras(l); return p.length > 0 && p.filter((x) => quedan.has(x)).length < p.length / 2; });
+  const cortas = (t) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const [quedan, quedanCortas] = [new Set(palabras(c)), new Set(cortas(c))];
+  // Una línea sólo de palabras cortas («Usá bun») se mira entera: alcanza con que falte una.
+  return o.split(/\r?\n/u).filter((l) => { const p = palabras(l); return p.length > 0 ? p.filter((x) => quedan.has(x)).length < p.length / 2 : cortas(l).some((x) => !quedanCortas.has(x)); });
 }
 
 export function main([orden, original, comprimido, ...resto]) {

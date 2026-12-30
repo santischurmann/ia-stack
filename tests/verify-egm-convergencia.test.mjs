@@ -276,3 +276,9 @@ test('chico a pedido · una revisión registrada y sucia no pasa; limpia, sí', 
 test('CLI · una opción desconocida es mal uso', () => {
   assert.equal(run(['check', '--otra']).status, 2);
 });
+
+test('preview · rondas fuera de orden o salteadas no pasan', () => {
+  const sucia = L(3, 0, { medios: 1 });
+  assert.match(checkConvergencia([L(1, 1), sucia, L(2, 0)], 'preview', 'grande').reason, /rondas no contiguas: se esperaba 2 y vino 3/u);
+  assert.match(checkConvergencia([L(1, 1), L(3, 0)], 'preview', 'grande').reason, /no contiguas/u);
+});

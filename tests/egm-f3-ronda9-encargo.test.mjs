@@ -36,7 +36,7 @@ test('R9-1: `tarea` de --sesiones es el nombre de la cola de ESTADO.md', () => {
 test('R9-2: el orquestador commitea ESTADO.md con el slug antes de los worktrees y emit corre con su ruta instalada', () => {
   const t = plano('skills/encargo.md');
   assert.match(t, /antes de crear los worktrees, el orquestador commitea `\.ia-stack\/ESTADO\.md` \(con el Feature slug\) en la rama de trabajo/u);
-  assert.match(t, /`node <raíz>\/\.ia-stack\/runtime\/scripts\/pretooluse-red\.mjs emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"`/u);
+  assert.match(t, /`node "<raíz>\/\.ia-stack\/runtime\/scripts\/pretooluse-red\.mjs" emit --feature <slug> --task <id> --tests <a,b> --files <a,b> --command "<cmd>"`/u);
   assert.match(t, /`emit` corre con el worktree como carpeta actual/u);
   const red = leer('scripts/pretooluse-red.mjs');
   assert.match(red, /usage: pretooluse-red\.mjs emit --feature <slug> --task <id> --tests <a,b> --files <src\/a\.js,src\/b\.js> --command/u);
