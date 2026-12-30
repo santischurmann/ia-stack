@@ -88,6 +88,7 @@ export function main([orden, original, comprimido, ...resto]) {
   if (orden === 'check') return 0;
   const dir = join('.ia-stack', 'archivo');
   mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, '.gitignore'), '*\n'); // desde una subcarpeta, el .gitignore de la raíz no la cubre
   const copia = join(dir, `${new Date().toISOString().replace(/[:.]/gu, '-')}-${basename(original)}`);
   copyFileSync(original, copia);
   writeFileSync(original, crlf ? c.replaceAll('\n', '\r\n') : c);

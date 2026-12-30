@@ -1,7 +1,7 @@
 // comprimir: el agente acorta un archivo de instrucciones; esto prueba que no se perdió nada que importe.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +58,7 @@ test('CLI: check informa; aplicar respalda antes de reemplazar y se niega si alg
     assert.equal(correr('aplicar', 'A.md', 'B.md').status, 0);
     assert.equal(readFileSync(join(d, 'A.md'), 'utf8'), CORTO);
     const dir = join(d, '.ia-stack', 'archivo');
-    assert.equal(readFileSync(join(dir, readdirSync(dir)[0]), 'utf8'), ORIGINAL);
+    assert.equal(readFileSync(join(dir, readdirSync(dir).find((f) => f.endsWith('.md'))), 'utf8'), ORIGINAL);
     assert.equal(correr('otra').status, 2);
     assert.equal(correr('check', 'A.md').status, 2);
     assert.equal(correr('check', 'A.md', 'falta.md').status, 1);
@@ -215,4 +215,17 @@ test('se notan los archivos de Office y otros, los nombres con tilde y toda form
 test('las opciones cortas agrupadas también se cuidan', () => {
   assert.deepEqual(perdidas('Nunca usar git clean -fdx en este repo.', 'Nunca usar git clean en el repo.'), ['opción: -fdx']);
   assert.deepEqual(perdidas('Abrilo con tar -xzvf y listo, siempre.', 'Abrilo con tar siempre.'), ['opción: -xzvf']);
+});
+
+test('ronda 26 · la copia no termina en un commit aunque se aplique desde una subcarpeta', () => {
+  const d = mkdtempSync(join(tmpdir(), 'comprimir-sub-'));
+  try {
+    spawnSync('git', ['init', '-q'], { cwd: d });
+    const sub = join(d, 'paquetes', 'api');
+    mkdirSync(sub, { recursive: true });
+    writeFileSync(join(sub, 'A.md'), ORIGINAL);
+    writeFileSync(join(sub, 'B.md'), CORTO);
+    assert.equal(spawnSync(process.execPath, [script, 'aplicar', 'A.md', 'B.md'], { cwd: sub }).status, 0);
+    assert.doesNotMatch(spawnSync('git', ['status', '--porcelain', '-uall'], { cwd: d, encoding: 'utf8' }).stdout, /archivo/u);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

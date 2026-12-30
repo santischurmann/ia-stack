@@ -237,3 +237,9 @@ test('ronda 24 · «ver cómo hacemos», «en pantalla» y «fecha/hora» no son
   for (const t of ['ver cómo funciona el menú', 'ver cómo se calcula el total', 'ver cómo está armado el índice', 'leer cómo es el formato', 'mostrar ./docs', 'mostrar docs/', 'mostrar src/lib/total', 'mostrar C:\\datos',
     'mostrar src/a.js', 'mostrar el contenido de docs/plan.md']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
 });
+
+test('ronda 26 · `.spec.ts` y `spec/` son archivos de prueba, no una spec que escribir', () => {
+  assert.equal(clasificarTarea('arreglar el test checkout.spec.ts').clase, 'patron_conocido');
+  for (const t of ['leer total.spec.ts', 'leer spec/total_test.rb', 'leer app\\spec\\total.rb']) assert.equal(clasificarTarea(t).clase, 'mecanica', t);
+  for (const t of ['escribir la spec.', 'escribir la spec, con criterios', 'armar las specs del pedido', 'escribir docs/spec.md']) assert.equal(clasificarTarea(t).clase, 'alto_requisito', t);
+});

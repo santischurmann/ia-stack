@@ -106,6 +106,12 @@ function* lineas() {
 
 const sinLeer = () => `${plural(archivos().filter((a) => a.motivo && a.motivo !== ENORME).length + privados + ilegibles, 'archivo')} sin leer (generados, de terceros, registros, binarios o con claves)`;
 
+/** Con resultados: lo que pudo quedar afuera. Un lock, un minificado o un binario no es código donde falte algo. */
+function aviso() {
+  const n = archivos().filter((a) => ['generado', 'de terceros', 'registro'].includes(a.motivo) && !/[.-]lock\b|\.min\.\w+$|\.map$/u.test(a.ruta)).length + privados + ilegibles;
+  return n > 0 ? [`Puede haber más: ${plural(n, 'archivo')} sin leer (generados, de terceros, registros, ilegibles o con claves).`] : [];
+}
+
 /** La línea recortada alrededor de lo que se buscó, con «…» donde se cortó. */
 function recorte(l, buscados) {
   const t = tapar(l.trim());
@@ -129,7 +135,7 @@ function mostrar(lista, buscados, porArchivo = false) {
   if (lista.length === 0) return `Sin resultados. No prueba que no exista: probá otro nombre, o \`texto\` con una parte. Hay ${sinLeer()}.`;
   const s = lista.slice(0, MAXIMO).map((x) => `${x.ruta}${x.n ? `:${x.n}` : ''}${x.que ? ` ${x.que}` : ''} · ${recorte(x.l, buscados)}${x.otras > 0 ? ` (+${x.otras} en este archivo)` : ''}`);
   if (lista.length > MAXIMO) s.push(`… ${porArchivo === null ? plural(lista.length - MAXIMO, 'archivo') : lista.length - MAXIMO} más: ${porArchivo ? restantes(lista.slice(MAXIMO)) : 'afiná la búsqueda'}`);
-  return s.join('\n');
+  return [...s, ...(porArchivo === true ? [] : aviso())].join('\n');
 }
 
 function simbolo([nombre]) {
@@ -140,7 +146,7 @@ function simbolo([nombre]) {
   const defineSql = new RegExp(`${SQL}${n}${borde}`, 'iu');
   const todos = [...lineas()].filter((x) => usa.test(x.l)).map((x) => ({ ...x, que: define.test(x.l) || defineSql.test(x.l) ? 'define' : 'usa' }));
   const s = mostrar(todos.sort((a, b) => (a.que === b.que ? 0 : a.que === 'define' ? -1 : 1)), [nombre], true);
-  return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: puede ser una de las de arriba, o estar en lo que no abrí: ${sinLeer()}` : s;
+  return todos.length > 0 && todos[0].que !== 'define' ? `${s}\nNo vi la definición: puede ser una de las de arriba, o estar en lo que no abrí: ${sinLeer()}` : [s, ...(todos.length > 0 ? aviso() : [])].join('\n');
 }
 
 function donde(args) {

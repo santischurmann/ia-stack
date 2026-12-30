@@ -50,7 +50,8 @@ test('simbolo: la definición primero, después los usos, con archivo y línea',
   const l = correr('simbolo', 'calcularTotal').stdout.trim().split('\n');
   assert.equal(l[0], 'src/carrito.js:2 define · export function calcularTotal(items) {');
   assert.match(l[1], /^src\/pantalla\.js:1 usa · /u);
-  assert.equal(l.length, 3);
+  assert.equal(l.length, 4);
+  assert.equal(l[3], 'Puede haber más: 1 archivo sin leer (generados, de terceros, registros, ilegibles o con claves).'); // el .env; el lock no cuenta
   assert.doesNotMatch(l.join('\n'), /package-lock|\.env/u);
 });
 
@@ -66,7 +67,7 @@ test('texto: literal, sin expresiones regulares; máximo 8 y dice cuántos falta
   assert.match(correr('texto', 'a.*b').stdout, /^Sin resultados/u);
   poner('src/muchos.js', Array.from({ length: 30 }, () => `marca ${'x'.repeat(300)}`).join('\n'));
   const l = correr('texto', 'marca').stdout.trim().split('\n');
-  assert.equal(l.length, 9);
+  assert.equal(l.length, 10); // 8 resultados, lo que falta y el aviso de lo que no se leyó
   assert.equal(l[8], '… 22 más: afiná la búsqueda');
   assert.ok(l.every((x) => x.length <= 200));
   rmSync(join(d, 'src/muchos.js'));
@@ -149,7 +150,8 @@ test('casos raros: binario sin extensión, archivo borrado, varias definiciones,
   poner('crudo', Buffer.from('raro\0raro'));
   poner('src/dos.js', 'usa(raro);\nfunction raro() {}\nraro();\nclass raro {}\n');
   const l = correr('simbolo', 'raro').stdout.trim().split('\n').map((x) => x.split(' ')[1]);
-  assert.deepEqual(l, ['define', 'define', 'usa', 'usa']);
+  assert.deepEqual(l.slice(0, 4), ['define', 'define', 'usa', 'usa']);
+  assert.equal(l.length, 5); // más el aviso de lo que no se leyó
   poner('src/borrado.js', 'raro');
   git('add', 'src/borrado.js');
   rmSync(join(d, 'src/borrado.js'));
@@ -500,4 +502,17 @@ test('el esquema de un JSON dice el tipo aunque el nombre parezca de clave, y ta
   assert.match(s, /^secrets: objeto \(2\)$/mu);
   assert.match(s, /^apiKey: objeto \(1\)$/mu);
   assert.ok(!s.includes(v));
+});
+
+test('ronda 26 · con resultados, avisa si además hay código en una carpeta que no abre; los lock y los minificados no cuentan', () => {
+  poner('src/clave.mjs', 'export const CLAVE_RARA = 1;\n');
+  poner('scripts/build/otra.mjs', 'usar(CLAVE_RARA);\n');
+  poner('src/a.min.js', 'x\n');
+  try {
+    const s = correr('texto', 'CLAVE_RARA').stdout.trim().split('\n');
+    assert.match(s[0], /^src\/clave\.mjs:1/u);
+    const n = Number(/^Puede haber más: (\d+) archivos? sin leer/u.exec(s.at(-1))[1]);
+    rmSync(join(d, 'scripts/build'), { recursive: true });
+    assert.match(correr('texto', 'CLAVE_RARA').stdout, new RegExp(`Puede haber más: ${n - 1} archivo`, 'u'));
+  } finally { for (const f of ['src/clave.mjs', 'src/a.min.js', 'scripts']) rmSync(join(d, f), { recursive: true, force: true }); }
 });

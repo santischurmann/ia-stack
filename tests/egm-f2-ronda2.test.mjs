@@ -75,7 +75,7 @@ test('ronda 13 · chico corre la ronda si la persona la pide, y el paso 5 se pas
   assert.match(guia, /Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que\s+pida la persona \(un área de riesgo nunca es chico\)/u);
   assert.match(guia, /chico \(alto requisito, `protocolo` o a pedido;/u);
   assert.match(guia, /[Aa]l terminar el 5, la sesión principal pasa esa propuesta al documento, antes del EGM/u);
-  assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Al terminar el quinto brainstorming, volcá esa propuesta final en `docs\/spec\.md`, antes del paso 5/u);
+  assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Al terminar el último de esos 5 \(brainstorming final\), volcá esa propuesta final en `docs\/spec\.md`, antes del paso 5/u);
 });
 
 test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumple con el hook, y las guías aclaran fases, cupo y ruta', () => {
@@ -89,7 +89,7 @@ test('ronda 14 · retomar no da por hecha una tarea a medias, el reintento cumpl
 test('ronda 15 · no se pierde lo suelto de un worktree, no se saca el hook, el reintento no se contradice y la spec lleva la versión final', () => {
   assert.match(leer('skills/ultracode.md'), /antes de quitar el worktree viejo, commiteá en su rama lo que quedó suelto \(nunca `--force`\)/u);
   assert.match(leer('skills/tdd.md'), /sacá ese caso de la prueba \(no el hook\)/u);
-  assert.match(leer('phases/05-spec.md'), /Al terminar el quinto brainstorming, volcá esa propuesta final en `docs\/spec\.md`/u);
+  assert.match(leer('phases/05-spec.md'), /Al terminar el último de esos 5 \(brainstorming final\), volcá esa propuesta final en `docs\/spec\.md`/u);
 });
 
 test('ronda 16 · una sola regla de reintento, bloqueado no es falla, rutas entre comillas y cuándo una prueba roja es falla', () => {
@@ -205,4 +205,10 @@ test('ronda 24 · un documento que la persona pide revisar tiene su nombre de pi
 test('ronda 25 · una tarea sin `test_files` se integra con la suite en verde; la falla es sólo la que los tiene y no muestra el rojo', () => {
   const t = leer('skills/ultracode.md').replace(/\s+/gu, ' ');
   assert.match(t, /Si no hay ninguna y la tarea tiene `test_files`, es una falla: anotala para el paso 6 y seguí con la próxima\. Si no los tiene, integrala igual: alcanza con la suite en verde\./u);
+});
+
+test('ronda 26 · al retomar, un rojo tras el merge es una falla; `parcial` también', () => {
+  const t = leer('skills/ultracode.md').replace(/\s+/gu, ' ');
+  assert.match(t, /si no, corré la suite: en verde, el paso 5; en rojo, `git revert -m 1 --no-edit <sha del merge>` y es una falla \(paso 6\)/u);
+  assert.match(t, /6\. Lo que falló \(`parcial`, sin evidencia del rojo o suite en rojo\): escribí el bloque FALLA/u);
 });
