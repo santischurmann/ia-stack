@@ -201,3 +201,8 @@ test('ronda 24 · un documento que la persona pide revisar tiene su nombre de pi
     assert.equal(comprobar(), 0);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('ronda 25 · una tarea sin `test_files` se integra con la suite en verde; la falla es sólo la que los tiene y no muestra el rojo', () => {
+  const t = leer('skills/ultracode.md').replace(/\s+/gu, ' ');
+  assert.match(t, /Si no hay ninguna y la tarea tiene `test_files`, es una falla: anotala para el paso 6 y seguí con la próxima\. Si no los tiene, integrala igual: alcanza con la suite en verde\./u);
+});

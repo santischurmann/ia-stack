@@ -209,3 +209,11 @@ test('en Windows, la misma ruta escrita con otras mayúsculas es el mismo archiv
   guardar('mezcla', [usar('z1', 'Read', ruta), usar('z2', 'Read', ruta), usar('z3', 'Read', claveDe(ruta))].flat());
   assert.match(correr('--ultimas', '99').stdout, /releído ×3: src\/Mezcla\.js/u);
 });
+
+test('ronda 25 · un separador de línea Unicode dentro de un texto no parte la fila; sin salto final y con CRLF también se lee', () => {
+  const usar = (id) => [llamada(id, 'Read', { file_path: join(proyecto, 'src', 'separador.js') }), resultado(id, 'uno\u2028dos\u2029'.repeat(3000))];
+  const filas = [usar('u1'), usar('u2'), usar('u3')].flat().map((f) => JSON.stringify(f));
+  assert.ok(filas[1].includes('\u2028'));
+  writeFileSync(join(dir, 'separador.jsonl'), filas.join('\r\n'));
+  assert.match(correr('--ultimas', '99').stdout, /lectura de 24\.000 caracteres: src\/separador\.js/u);
+});

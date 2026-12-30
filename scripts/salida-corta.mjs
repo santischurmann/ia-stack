@@ -37,8 +37,16 @@ const CLAVES = [
   // Azure: la firma de un enlace compartido.
   [/([?&]sig=)[\w%+/=-]{16,}/gu, `$1${T}`],
   [/((?:\b|(?<=\\[nrt]))Bearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
-  [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
+  // Opciones: --password X, y -Password X de PowerShell.
+  [/((?:^|[\s"'])--?(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],
+  [/((?:^|\s)-(?:password|passphrase|pass|token|secret|api-?key)[ \t]+)(?![-<[$(])(?=[^\s"'`]{0,80}\d)[^\s"'`]{6,}/gimu, `$1${T}`],
+  // Llamadas: define('DB_PASSWORD', '…'), headers.set('x-api-key', '…').
+  [/((?:define|set|append|add|header|\w{1,20}Item|\w{1,20}Header)\(\s*["'][^"'\n]{0,60}(?:password|passwd|passphrase|secret|token|api[_-]?key)[^"'\n]{0,40}["']\s*,\s*["'])(?![[$<])[^"'\n]{6,}/giu, `$1${T}`],
+  // Directivas: #define API_KEY "…", ENV API_KEY …, setx API_KEY ….
+  [/((?:^|\s)(?:#define|ENV|ARG|setx)[ \t]+\w{0,40}(?:password|passwd|passphrase|secret|token|api[_-]?key)\w{0,40}[ \t]+["']?)(?![\d.,_]+(?:\s|$)|[[$<(])[^\s"'][^"'\n]{4,}[^\s"']/gimu, `$1${T}`],
+  // Pares: {"name": "API_KEY", "value": "…"}, también en YAML.
+  [/(\b(?:name|key)["']?\s*[:=]\s*["']?[\w.-]{0,40}(?:password|passwd|passphrase|secret|token|api[_-]?key)[\w.-]{0,40}["']?\s*,?\s*["']?value["']?\s*[:=]\s*["']?)(?![[$<{])[^\s"',}]{6,}/giu, `$1${T}`],
   // SQL: PASSWORD '…' e IDENTIFIED BY '…'.
   [/((?:\b|(?<=\\[nrt]))(?:password|identified\s+by(?:\s+password)?)\s+')(?![[$<])[^'\n]{6,}/giu, `$1${T}`],
   // El valor por defecto de una variable de entorno que guarda una clave.
@@ -48,14 +56,14 @@ const CLAVES = [
   [/((?:\b|(?<=\\[nrt]))Authorization["']?\s*[:=]\s*["']?Basic\s+)[\w+/=-]{6,}/giu, `$1${T}`],
 ];
 // Clave con nombre: `clave = valor`, con tipo en el medio (sin cifras, para no tomar una clave por un tipo), `:=`, `=>` o comparada con un texto; el nombre puede venir entre corchetes. Entre comillas se tapa hasta el cierre; suelta, hasta el espacio (acá sólo se toma el comienzo: leerla entera en cada intento es lentísimo en un JSON de una sola línea).
-const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*(?:\\?["']|(?!\d[\d.,]*[a-z]{0,3}(?![^\s,;]))(?=[^\s"'\\]{0,80}[a-z])(?=[^\s"'\\]{0,80}\d)[^\s"'\\]{6}))|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*[A-Za-z_][A-Za-z_<>[\].]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].]+)*(?=[ \t]*=))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
+const CON_NOMBRE = /((?:api[ _-]?key|secret(?:[ _-]access)?[ _-]key|secret|passw(?:or)?d|contrase[ñn]a|passphrase|_pass(?![a-z])|(?:db|sql|smtp|mail|ftp|ssh|proxy|user|admin|root|login|client|server|app|api|my)(?:pass|pwd)(?![a-z])|(?:\b|(?<=\\[nrt]))pass(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*(?:\\?["']|(?!\d[\d.,]*[a-z]{0,3}(?![^\s,;]))(?=[^\s"'\\]{0,80}[a-z])(?=[^\s"'\\]{0,80}\d)[^\s"'\\]{6}))|(?:\b|_|(?<=\\[nrt]))pwd(?=\\?["']?\]?\s*(?:[!=]==?|:=|=>|[:=])\s*\\?["']?[^\s/~"'$\\=])|token|(?:private|encryption|signing|access|account|master)[ _-]?key)([\w-]{0,40})(?:\\?["'][ \t]*\]|\\?["']?)(?:[ \t]*:[ \t]*(?:&(?:'\w+[ \t]+)?(?:mut[ \t]+)?)?[A-Za-z_][A-Za-z_<>[\].?!]*(?:[ \t]*\|[ \t]*[A-Za-z_<>[\].?!]+)*(?=[ \t]*=)|\[\d*\](?=[ \t]*=)|[ \t]+\*?[A-Za-z_][\w.]*(?=[ \t]*=[ \t]*["']))?[ \t]*(?:[!=]==?(?=[ \t]*["'])|:=|=>|[:=])[ \t]*)(?:(\\?["'])((?:(?!\3)(?:\\[^\n]|[^\n\\]))+)|([^\s"'\\]\S{5}))/giu;
 /** Lo que parece clave y no es: ya tapado, una llamada, un tipo, una variable de entorno o una cantidad de tokens. */
 const INOCENTE = /^(?:\[clave|[A-Za-z_$][\w$.]*\([^\n]*\)|(?:string|number|boolean|object|function|null|undefined|true|false)(?=[\s,;)|\]?]|$)|process\.env|os\.environ|(?:Promise|Array|Record|Map|Set)<|[A-Za-z_$][\w$.]*\.length(?!\w)|(?:env|credentials|response|res|results?|options|opts|settings|usage|input|args|req|request|body|user|session|form|data|config|ctx|this|props|params|import\.meta)\.[A-Za-z_$][\w$.]*(?=[\s,;)}|\]?&]|$)|[a-z][A-Za-z_$.]*(?:Token|Key|Secret|Password|\.value)(?=[;,)]))/u;
 /** Entre comillas no es una llamada: es texto, y puede ser la clave. */
 const LLAMADA = /^[A-Za-z_$][\w$.]*\([^\n]*\)/u;
 // «Unexpected token: archivo.js»: habla de un token, salvo que lo que sigue tenga forma de clave.
 const HABLA = /(?:unexpected|invalid|missing) $/iu;
-const FORMA = /^(?=\D*\d)[\w+/=-]{10,}$/u;
+const FORMA = /^(?=\D*\d)(?!.*\.[a-z]{1,4}$)[\w.+/=-]{10,}$/u;
 /** Si es una clave con nombre, lo que va en su lugar; si es inocente, null. */
 function reemplazo(t, { 1: antes, 2: cola, 3: comilla, 4: dentro, index: pos }) {
   const valor = dentro ?? /^\S*/u.exec(t.slice(pos + antes.length, pos + antes.length + 300))[0];
@@ -86,7 +94,9 @@ const esError = (l, fallo) => { if (PASA.test(l)) return false; const t = l.repl
 const SIGUE = /^(?:\s+\S|\d+\s+\||goroutine \d|Caused by|\^)/u;
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'gu');
 
-export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, '')));
+// Al final, lo que ninguna regla reconoció: un nombre de clave y, muy cerca, un texto entero con forma de clave (letras y cifras, sin espacios ni extensión de archivo).
+const CERCA = /((?:password|passwd|passphrase|secret|token(?!s|_?count|_?limit)|api[_-]?key)[\w-]{0,40}\\?["'\]]{0,2}[ \t,:=&*?!<>)[\]\w.|\\]{0,40}?["'])(?=[^"'\s]{0,200}\d)(?=[^"'\s]{0,200}[a-z])(?![[./~<$]|[^"'\s]{0,200}\.[a-z]{1,4}["'])[^"'\s]{8,}(?=["'])/giu;
+export const tapar = (texto) => taparConNombre(CLAVES.reduce((t, [re, por]) => t.replace(re, por), texto.replace(ANSI, ''))).replace(CERCA, `$1${T}`);
 
 /** Lo que hay que mostrar de una salida. `recortado`: un error, o parte de su traza, no entró en el tope. */
 export function resumir(texto, tope = 2000, fallo = false) {

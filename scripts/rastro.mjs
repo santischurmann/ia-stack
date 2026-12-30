@@ -18,7 +18,6 @@
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { slug } from './medir-contexto.mjs';
 
 const PRECIO = JSON.parse(readFileSync(new URL('../contracts/precio-relativo.json', import.meta.url), 'utf8'));
@@ -50,12 +49,17 @@ export function comando(texto) {
   return CONOCIDO.test(programa) || LECTURA.test(programa) ? programa : '(comando)';
 }
 
+/** La fila de una línea, o nada: la última puede estar a medio escribir. */
+const fila = (l) => { try { return [JSON.parse(l)]; } catch { return []; } };
 async function* filas(ruta) {
-  for await (const l of createInterface({ input: createReadStream(ruta, 'utf8'), crlfDelay: Infinity })) {
-    let f;
-    try { f = JSON.parse(l); } catch { continue; } // la última línea puede estar a medio escribir
-    yield f;
+  // Se corta sólo en \n: `readline` corta también en U+2028 y U+2029, que JSON deja sin escapar dentro de un texto.
+  let resto = '';
+  for await (const trozo of createReadStream(ruta, 'utf8')) {
+    const lineas = (resto + trozo).split('\n');
+    resto = lineas.pop();
+    yield* lineas.flatMap(fila);
   }
+  yield* fila(resto);
 }
 
 /** Lo medido en un registro, o por qué no se pudo medir: «sin respuestas» o «formato no reconocido». */

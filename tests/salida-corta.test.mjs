@@ -386,3 +386,19 @@ test('ronda 24 · un traceback de Python muestra su causa aunque la excepción n
   const cortada = resumir([...traza(2, ''), ...relleno].join('\n'), 2000, true);
   assert.doesNotMatch(cortada.texto, /línea 0$/mu);
 });
+
+test('ronda 25 · una clave se tapa también en llamadas, con tipos de otros lenguajes, en directivas, opciones y pares nombre/valor', () => {
+  const v = ['muestra', '4821'].join('');
+  const w = ['solamente', 'letras'].join('');
+  const q = (x) => `"${x}"`;
+  for (const t of [`define('DB_PASSWORD', '${w}');`, `headers.set('x-api-key', '${v}')`, `localStorage.setItem('token', ${q(w)})`, `client.login(token, ${q(v)})`, `('password', '${v}')`,
+    `const API_KEY: &str = ${q(v)};`, `static API_KEY: &'static str = ${q(w)};`, `val password: String? = ${q(w)}`, `let token: String! = ${q(v)}`, `var apiKey string = ${q(w)}`, `char password[] = ${q(w)};`,
+    `#define API_KEY ${q(w)}`, `ENV API_KEY ${v}`, `setx API_TOKEN ${v}`, `Connect-Db -Password ${q(w)}`, `Connect-Db -Password ${v}`,
+    `{"key":"token","value":"${v}"}`, `- name: API_KEY\n  value: ${v}`]) {
+    const r = tapar(t);
+    assert.ok(!r.includes(v) && !r.includes(w) && r.includes('[clave tapada]'), r);
+  }
+  assert.ok(!tapar(`Invalid token: ${['abc123', 'def456', 'ghi789'].join('.')}`).includes('ghi789'));
+  for (const t of ['Unexpected token: archivo1.min.js', 'Invalid token: src/a1.test.ts', 'max_tokens, "claude-opus-4-8"', 'import { token } from "./token2-lib.js"', ['token', " 'foo', name: 'abc12345'"].join(':'), '#define TOKEN_MAX 100000',
+    'const token = leer("archivo-2026")', 'los tokens por modelo "modelo-4821"', 'test("token vencido 12", () => {', 'ENV NODE_ENV production1', 'usa -token para eso', 'ENV TOKEN_FILE $RUTA_2026']) assert.equal(tapar(t), t);
+});

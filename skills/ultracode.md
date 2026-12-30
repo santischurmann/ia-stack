@@ -28,8 +28,8 @@ Una ola es un lanzamiento del flujo. Los merges de acá son locales, a la rama d
    Con ultracode apagado y sin que lo haya pedido, esperá su sí.
 3. Lanzá `Workflow` con `scriptPath` y `args` **tal cual** los imprimió. Un intento por agente. Vuelve el `estado` de cada tarea (`hecho`, `parcial`,
    `bloqueado`, o `sin_respuesta` si el agente se cortó) y `no_integrar`, la lista de las que no están en `hecho`.
-4. Integrá de a una las que volvieron en `hecho`; las de `no_integrar` van al paso 6. Primero mirá la evidencia del rojo: la salida en el reporte o el recibo en `.ia-stack/red-receipts/` de su rama; sin
-   ninguna es una falla, salvo que la tarea no tenga `test_files` (alcanza con la suite en verde): anotala para el paso 6 y seguí con la próxima. Después sus `comandos`, en orden. Si uno falla, esa tarea se frena y se sigue con las otras, que no comparten archivos:
+4. Integrá de a una las que volvieron en `hecho`; las de `no_integrar` van al paso 6. Primero mirá la evidencia del rojo: la salida en el reporte o el recibo en `.ia-stack/red-receipts/` de su rama. Si
+   no hay ninguna y la tarea tiene `test_files`, es una falla: anotala para el paso 6 y seguí con la próxima. Si no los tiene, integrala igual: alcanza con la suite en verde. Después sus `comandos`, en orden. Si uno falla, esa tarea se frena y se sigue con las otras, que no comparten archivos:
    - el merge choca: `git merge --abort`; · la suite da rojo después del merge: `git revert -m 1 --no-edit HEAD`.
 5. Corré lo de `al_final`, una vez por ola; incluye marcar `done` sólo lo integrado y commitear `docs/tasks.json`. Se quitan sólo los worktrees de lo integrado: los otros pueden tener trabajo sin commitear.
 6. Lo que falló: escribí el bloque FALLA (`skills/encargo.md`) en `<carpeta>/<id>.falla.md`, con la `carpeta` de los `args`, (git no la ve) y replanificá con
