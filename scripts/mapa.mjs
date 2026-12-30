@@ -196,8 +196,9 @@ function office(ruta, tipo) {
     const laminas = [...m.keys()].flatMap((k) => /^ppt\/slides\/slide(\d+)\.xml$/u.exec(k)?.[1] ?? []).map(Number).sort((a, b) => a - b);
     // El orden que ve la persona está en presentation.xml; el número del archivo sólo dice cuál se creó antes.
     const destino = new Map((m.get('ppt/_rels/presentation.xml.rels') ?? '').match(/<Relationship [^>]*>/gu)?.map((r) => [/ Id="([^"]*)"/u.exec(r)?.[1], Number(/slides\/slide(\d+)\.xml"/u.exec(r)?.[1])]));
-    const orden = [...(m.get('ppt/presentation.xml') ?? '').matchAll(/<p:sldId [^>]*r:id="([^"]*)"/gu)].map((x) => destino.get(x[1])).filter((n) => laminas.includes(n));
-    if (orden.length === laminas.length) laminas.splice(0, laminas.length, ...orden);
+    const orden = [...(m.get('ppt/presentation.xml') ?? '').matchAll(/<p:sldId [^>]*r:id="([^"]*)"/gu)].map((x) => destino.get(x[1]));
+    // Una lámina borrada puede seguir dentro del archivo: manda la lista, si se entiende entera.
+    if (orden.length > 0 && orden.every((n) => laminas.includes(n))) laminas.splice(0, laminas.length, ...orden);
     if (laminas.length > 0) return { unidad: 'diapositiva', partes: laminas.map((n) => ({ t: (m.get(`ppt/slides/slide${n}.xml`).match(/<a:p[ >][\s\S]*?<\/a:p>/gu) ?? []).map(texto).filter(Boolean).join(' / '), titulo: true })) };
   }
   if (tipo === 'xlsx' && m.get('xl/workbook.xml')) return { unidad: 'hoja', partes: [...m.get('xl/workbook.xml').matchAll(/<sheet [^>]*?name="([^"]*)"/gu)].map((x) => ({ t: texto(x[1]), titulo: true })) };

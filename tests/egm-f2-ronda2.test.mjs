@@ -67,3 +67,11 @@ test('ronda 12 · las guías dicen qué recibe cada paso, quién lo guarda, qué
   assert.match(spec, /^10\. Corré el Gate; si pasa,/mu);
   assert.match(leer('skills/ultracode.md'), /`bloqueado`[^\n]*Mientras esperás la respuesta, ponela en `blocked`/u);
 });
+
+test('ronda 13 · chico corre la ronda si la persona la pide, y el paso 5 se pasa al documento antes del EGM', () => {
+  const guia = leer('skills/brainstorm-egm.md');
+  assert.match(guia, /Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que\s+pida la persona \(un área de riesgo nunca es chico\)/u);
+  assert.match(guia, /chico \(alto requisito, `protocolo` o a pedido;/u);
+  assert.match(guia, /[Aa]l terminar el 5, la sesión principal pasa esa propuesta al documento, antes del EGM/u);
+  assert.match(leer('phases/05-spec.md'), /en nivel fuerte\. Volcá el resultado en `docs\/spec\.md` antes del paso 5/u);
+});

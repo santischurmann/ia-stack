@@ -300,3 +300,9 @@ test('una clave pasada como opción se tapa aunque el nombre tenga prefijo o ven
   tapar(`--${'a-'.repeat(100000)}`);
   assert.ok(Date.now() - antes < 4000, `${Date.now() - antes} ms`);
 });
+
+test('se tapan una contraseña de base con barra y las claves en XML, sin tocar otras direcciones ni código', () => {
+  const v = `zz${'99'}clave88`;
+  for (const t of [`invalid URL: postgres://${'app'}:ab/${v}@db.example.com:5432/x`, `<password>${v}</password>`, `<add key="ApiKey" value="${v}"/>`]) assert.ok(!tapar(t).includes(v), t);
+  for (const t of ['http://localhost:5173/@vite/client', 'postgres://db.example.com:5432/x', 'useState<Token>(valorInicial)', '<password>${env.CLAVE}</password>', '<add key="Idioma" value="castellano"/>']) assert.equal(tapar(t), t);
+});

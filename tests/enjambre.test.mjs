@@ -425,3 +425,16 @@ test('construir: una rama vieja sin commits igual reserva sus archivos, y un arc
   p.poner('suelto.js', 'x\n');
   assert.match(p.correr('construir', ...PROBAR).stderr, /sin commitear/u);
 }));
+
+test('construir: una tarea que falló en el nivel fuerte espera a la persona y sigue reservando sus archivos', () => proyecto([
+  tarea('A', { files_to_modify: ['src/comun.js'] }), tarea('B', { files_to_modify: ['src/comun.js'] }), tarea('C'),
+], (p) => {
+  const f = join(p.d, '.ia-stack', 'falla.md');
+  writeFileSync(f, 'FALLA');
+  p.git('add', '-A'); p.git('commit', '-qm', 'falla');
+  const r = p.plan('construir', ...PROBAR, '--falla', `A:fuerte:${f}`);
+  assert.match(motivo(r, 'A'), /preguntale a la persona/u);
+  assert.match(motivo(r, 'B'), /archivos con A/u);
+  assert.deepEqual(r.workflow.args.items.map((x) => x.id), ['C']);
+  assert.ok(p.plan('construir', ...PROBAR, '--falla', `A:medio:${f}`).workflow.args.items.some((x) => x.id === 'A'));
+}));

@@ -164,8 +164,8 @@ function construir(o) {
   const sello = randomBytes(4).toString('hex');
   const elegidas = [];
   const afuera = plan.tasks.filter((x) => !['pending', 'done'].includes(x.status)).map((x) => ({ id: x.id, motivo: `está en ${x.status}: sólo van las pending` }));
-  // Lo que ya se está tocando: tareas en curso y las que tienen una rama vieja y no se reintentan ahora. Una rama sin commits también cuenta: puede haber trabajo sin commitear en su worktree.
-  const ocupados = plan.tasks.filter((x) => x.status !== 'done' && !fallas.has(x.id) && (x.status !== 'pending' || ramas.some((r) => r.nombre.slice('enjambre/'.length + 9) === x.id)))
+  // Lo que ya se está tocando: tareas en curso y las que tienen una rama vieja y no se reintentan ahora (también la que falló en el nivel fuerte y espera a la persona). Una rama sin commits también cuenta: puede haber trabajo sin commitear en su worktree.
+  const ocupados = plan.tasks.filter((x) => x.status !== 'done' && (!fallas.has(x.id) || siguienteNivel(fallas.get(x.id).nivel) === null) && (x.status !== 'pending' || fallas.has(x.id) || ramas.some((r) => r.nombre.slice('enjambre/'.length + 9) === x.id)))
     .flatMap((t) => { try { return [{ t, planned: taskWriterSet(plan, t.id).planned }]; } catch {
       // Mal escrita: igual cuenta lo que declara, para no pisarla.
       return [{ t, planned: new Set([t.files_to_create, t.files_to_modify, t.test_files].flat().filter(Boolean).map((x) => String(x).replaceAll('\\', '/').toLowerCase())) }];

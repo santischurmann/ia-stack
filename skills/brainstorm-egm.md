@@ -17,10 +17,10 @@ Regla fija. Siempre nivel fuerte (Opus, `medium`), excepción al modelo más bar
 
 **Cuándo:** sola, en las fases de `rondas.fases` del contrato (2, 4 y 5; 7 por cada tarea de alto
 requisito o en área de riesgo, según `scripts/clasificar-tarea.mjs`; la 8 corre sólo EGM), al cambiar el propio protocolo y cuando la
-persona la pide. Chico no la corre, salvo la de una tarea de alto requisito y la del protocolo.
+persona la pide. Chico no la corre, salvo la de una tarea de alto requisito, la del protocolo y la que pida la persona (un área de riesgo nunca es chico).
 
 **Cómo:** un subagente por paso, en este orden y sin saltear. Cada paso recibe la salida del
-anterior; la sesión principal guarda cada salida en `.ia-stack/handoffs/<pieza>-paso-<n>.md`. Los pasos 2 y 4 atacan y no elogian. Se aplica lo hallado; no se resume.
+anterior; la sesión principal guarda cada salida en `.ia-stack/handoffs/<pieza>-paso-<n>.md`. Los pasos 2 y 4 atacan y no elogian. Se aplica lo hallado; no se resume. Al terminar el 5, la sesión principal pasa esa propuesta al documento, antes del EGM.
 
 ```
 paso: 1 brainstorming
@@ -45,7 +45,7 @@ Elephant Goldfish Model. El autor (elefante) recuerda todo el contexto y no ve l
 papel. Los lectores (goldfish) reciben **sólo el documento**, ya corregido por la ronda anterior.
 
 **Lectores por ronda (`ia-revisor`):** medio 2 (comprensión y alcance; implementación y diseño); grande 4 (uno por
-rol); chico (alto requisito o `protocolo`; `publicar` no llega a chico), 2. Siempre nuevos en cada ronda.
+rol); chico (alto requisito, `protocolo` o a pedido; `publicar` no llega a chico), 2. Siempre nuevos en cada ronda.
 - **Comprensión:** términos sin explicar, pasos donde no sabría qué hacer, cifras que no cierran.
 - **Alcance:** qué sobra, qué se puede fusionar, qué promete de más.
 - **Implementación:** decisiones sin definir, criterios que no se pueden medir, dependencias dudosas.

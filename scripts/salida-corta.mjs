@@ -28,6 +28,11 @@ const CLAVES = [
   [/\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|sk_test_|rk_live_|whsec_|sb_secret_|xox[abprs]-|glpat-|npm_(?=[A-Za-z0-9]{36})|AIza|AKIA|ASIA)[A-Za-z0-9_-]{12,}/gu, T],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/gu, T],
   [/(:\/\/[^\s:/@]*:)[^\s@/]+(?=@)/gu, `$1${T}`],
+  // Base de datos: la contraseña puede traer una barra sin codificar.
+  [/(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:/@]*:)[^\s@]+(?=@)/giu, `$1${T}`],
+  // XML: <password>…</password> y <add key="ApiKey" value="…"/>.
+  [/(<[\w.-]{0,40}(?:password|passphrase|secret|token|api-?key)>)(?![<[$])[^<\n]{6,}(?=<\/)/giu, `$1${T}`],
+  [/(\bkey="[^"\n]{0,60}(?:password|secret|token|api-?key)[^"\n]{0,60}"\s+value=")(?![[$])[^"\n]{6,}/giu, `$1${T}`],
   [/(\bBearer\s+)[\w.~+/-]{12,}=*/giu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)(["']))(?![<[$]|--[a-z])(?:(?!\2)[^\n]){6,}/gimu, `$1${T}`],
   [/((?:^|[\s"'])--(?:[\w-]{1,30}-)?(?:password|passphrase|pass|token|secret|api-key)(?:["']\s*,\s*|["']?\s+|=)["']?)(?![-<[$])[^\s"'`]{6,}/gimu, `$1${T}`],

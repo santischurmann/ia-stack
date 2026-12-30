@@ -425,3 +425,14 @@ test('un documento de más de 1 MB también se abre con esquema, y un JSON sin c
     assert.equal(correr('esquema', `vacio${i}.json`).stdout, 'JSON sin claves\n');
   }
 });
+
+test('una diapositiva borrada que quedó dentro del archivo no se muestra; si el orden no se entiende, van por número', () => {
+  const lamina = (t) => `<a:p><a:t>${t}</a:t></a:p>`;
+  const laminas = { 'ppt/slides/slide1.xml': lamina('uno'), 'ppt/slides/slide2.xml': lamina('borrada'), 'ppt/slides/slide3.xml': lamina('tres') };
+  const rels = (n3) => `<Relationship Id="r1" Target="slides/slide1.xml"/><Relationship Id="r3" Target="slides/${n3}.xml"/>`;
+  const lista = '<p:sldIdLst><p:sldId id="1" r:id="r3"/><p:sldId id="2" r:id="r1"/></p:sldIdLst>';
+  poner('b.pptx', zip({ 'ppt/presentation.xml': lista, 'ppt/_rels/presentation.xml.rels': rels('slide3'), ...laminas }));
+  assert.equal(correr('esquema', 'b.pptx').stdout, '2 diapositivas\n1 tres\n2 uno\n');
+  poner('b2.pptx', zip({ 'ppt/presentation.xml': lista, 'ppt/_rels/presentation.xml.rels': rels('slide9'), ...laminas }));
+  assert.match(correr('esquema', 'b2.pptx').stdout, /^3 diapositivas\n1 uno/u);
+});
