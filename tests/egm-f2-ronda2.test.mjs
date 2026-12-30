@@ -109,7 +109,7 @@ test('ronda 17 · si el archivo de producción todavía no existe, el ejemplo de
   const d = mkdtempSync(join(tmpdir(), 'rojo-nuevo-'));
   try {
     writeFileSync(join(d, 'package.json'), '{"type":"module"}');
-    writeFileSync(join(d, 'a.test.js'), `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
+    writeFileSync(join(d, 'a.test.js'), `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\nimport { resolve } from 'node:path';\nimport { pathToFileURL } from 'node:url';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
     const gate = fileURLToPath(new URL('../scripts/verify-red.mjs', import.meta.url));
     const r = spawnSync(process.execPath, [gate, 'check', '--test', 'a.test.js', '--command', 'node --test'], { cwd: d, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -121,7 +121,7 @@ test('ronda 18 · el ejemplo de la guía no esconde un archivo nuevo que está r
   const d = mkdtempSync(join(tmpdir(), 'rojo-roto-'));
   try {
     writeFileSync(join(d, 'package.json'), '{"type":"module"}');
-    writeFileSync(join(d, 'a.mjs'), `import assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\n${ejemplo}\n`);
+    writeFileSync(join(d, 'a.mjs'), `import assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\nimport { resolve } from 'node:path';\nimport { pathToFileURL } from 'node:url';\n${ejemplo}\n`);
     for (const [codigo, error] of [['export const suma = (;', /SyntaxError/u], ["import './falta.js';\nexport const suma = () => 1;", /falta\.js/u]]) {
       writeFileSync(join(d, 'suma.js'), codigo);
       assert.match(spawnSync(process.execPath, ['a.mjs'], { cwd: d, encoding: 'utf8' }).stderr, error);
@@ -140,8 +140,8 @@ test('ronda 18 · el encargo dice qué estado va con una falla y desde dónde si
 
 test('ronda 19 · la receta no importa lo que no existe (en Vitest el import literal corta antes de la aserción) y cubre pytest', () => {
   const t = leer('skills/tdd.md').replace(/\n\s*/gu, ' ');
-  assert.match(t, /En Node y Vitest \(con `import \{ existsSync \} from 'node:fs'`\)/u);
-  assert.match(t, /existsSync\(ruta\) \? await import\(ruta\.href\) : \{\}/u);
+  assert.match(t, /En Node y Vitest \(importando `existsSync` de `node:fs`, `resolve` de `node:path` y `pathToFileURL` de `node:url`\)/u);
+  assert.match(t, /existsSync\(ruta\) \? await import\(pathToFileURL\(ruta\)\.href\) : \{\}/u);
   assert.match(t, /assert Path\('app\/suma\.py'\)\.exists\(\)/u, 'por la ruta: find_spec revienta si la carpeta tampoco existe');
 });
 
@@ -173,7 +173,14 @@ test('ronda 21 · la misma receta sirve para una función nueva en un archivo qu
     writeFileSync(join(d, 'suma.js'), 'export const otra = 1;');
     writeFileSync(join(d, 'a.test.js'), `${encabezado}import { suma } from './suma.js';\ntest('suma', () => assert.equal(suma(1, 2), 3));\n`);
     assert.notEqual(probar(), 0, 'con el import arriba el control no lo acepta');
-    writeFileSync(join(d, 'a.test.js'), `${encabezado}import { existsSync } from 'node:fs';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
+    writeFileSync(join(d, 'a.test.js'), `${encabezado}import { existsSync } from 'node:fs';\nimport { resolve } from 'node:path';\nimport { pathToFileURL } from 'node:url';\ntest('suma', async () => { ${ejemplo} assert.equal(m.suma(1, 2), 3); });\n`);
     assert.equal(probar(), 0);
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('ronda 23 · la receta no usa new URL con import.meta.url: en Vitest con jsdom apunta a localhost y el rojo no se va nunca', () => {
+  const t = leer('skills/tdd.md');
+  assert.doesNotMatch(t, /import\.meta\.url/u);
+  assert.match(t, /const ruta = resolve\('suma\.js'\);/u);
+  assert.match(t, /con la ruta desde la carpeta donde corre la suite/u);
 });

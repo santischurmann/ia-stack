@@ -438,3 +438,13 @@ test('construir: una tarea que falló en el nivel fuerte espera a la persona y s
   assert.deepEqual(r.workflow.args.items.map((x) => x.id), ['C']);
   assert.ok(p.plan('construir', ...PROBAR, '--falla', `A:medio:${f}`).workflow.args.items.some((x) => x.id === 'A'));
 }));
+
+test('preparar y probar que entran a una subcarpeta no se pisan al integrar', { skip: !hayBash }, () => proyecto([tarea('A')], (p) => {
+  p.poner('web/listo.txt', 'x'); p.git('add', '-A'); p.git('commit', '-qm', 'web');
+  const r = p.plan('construir', '--preparar', 'cd web && test -f listo.txt', '--probar', 'cd web && test -f listo.txt');
+  const { comandos } = r.integrar[0];
+  const despues = comandos.slice(comandos.findIndex((c) => c.startsWith('git merge --no-ff')) + 1);
+  const s = spawnSync(process.platform === 'win32' ? gitBash : 'bash', ['-c', ['set -e', ...despues].join('\n')], { cwd: p.d, encoding: 'utf8' });
+  assert.equal(s.status, 0, s.stderr);
+  assert.match(readFileSync(join(r.workflow.args.carpeta, 'A.md'), 'utf8'), /Cada comando se corre desde la raíz de tu copia/u);
+}));
